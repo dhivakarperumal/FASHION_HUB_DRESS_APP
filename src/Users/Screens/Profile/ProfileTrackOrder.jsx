@@ -1,0 +1,135 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import SearchIcon from 'lucide-react-native/icons/search';
+import { colors } from '../../../theme/colors';
+
+export default function ProfileTrackOrder({
+  orders,
+  loading,
+  error: ordersError,
+  onRetry,
+  onOrderFound,
+}) {
+  const [reference, setReference] = useState('');
+  const [error, setError] = useState('');
+
+  const searchOrder = () => {
+    if (loading) return;
+    if (ordersError) {
+      setError('Load your orders before tracking one.');
+      return;
+    }
+    const value = reference.trim();
+    if (!value) {
+      setError('Enter your order ID or order number.');
+      return;
+    }
+
+    const normalized = value.toLowerCase();
+    const order = orders.find(
+      candidate =>
+        String(candidate.id) === value ||
+        String(candidate.order_no || '').trim().toLowerCase() === normalized,
+    );
+    if (!order) {
+      setError('We could not find that order. Check the ID or order number.');
+      return;
+    }
+
+    setError('');
+    onOrderFound(order);
+  };
+
+  return (
+    <View className="p-4">
+      <View className="border-b border-border pb-4">
+        <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-primary">
+          Order tracking
+        </Text>
+        <Text className="mt-1 font-serif text-xl font-extrabold text-primary-dark">
+          Find your order
+        </Text>
+        <Text className="mt-1 text-xs leading-5 text-muted">
+          Enter an order ID or order number to view its latest status and
+          delivery details.
+        </Text>
+      </View>
+
+      <View className="mt-5">
+        <Text className="text-xs font-bold text-primary-dark">
+          Order ID or order number
+        </Text>
+        <TextInput
+          accessibilityLabel="Order ID or order number"
+          value={reference}
+          onChangeText={value => {
+            setReference(value);
+            setError('');
+          }}
+          placeholder="e.g. 123 or FH-OR-0001"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={searchOrder}
+          className="mt-1 min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text"
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: loading }}
+          disabled={loading}
+          onPress={searchOrder}
+          className="mt-3 min-h-11 flex-row items-center justify-center rounded-xl bg-primary px-4"
+        >
+          {loading ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <SearchIcon color="#FFFFFF" size={16} />
+          )}
+          <Text className="ml-2 text-xs font-bold text-surface">
+            {loading ? 'Loading your orders...' : 'Track order'}
+          </Text>
+        </Pressable>
+
+        {error ? (
+          <Text accessibilityRole="alert" className="mt-3 text-xs text-danger">
+            {error}
+          </Text>
+        ) : null}
+        {ordersError ? (
+          <View className="mt-3 rounded-xl border border-danger/20 bg-danger/5 p-3">
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {ordersError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRetry}
+              className="mt-2 self-start"
+            >
+              <Text className="text-xs font-bold text-primary">
+                Retry loading orders
+              </Text>
+            </Pressable>
+          </View>
+        ) : !loading && orders.length === 0 ? (
+          <Text className="mt-3 text-xs text-muted">
+            No orders are available to track yet.
+          </Text>
+        ) : null}
+
+        {orders.length ? (
+          <Text className="mt-3 text-[10px] leading-4 text-muted">
+            Current status: {orders.length === 1 ? '1 order loaded' : `${orders.length} orders loaded`}.
+            Enter the number shown in your order confirmation.
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}

@@ -92,7 +92,7 @@ function normalizeCartItem(item) {
   };
 }
 
-export default function UserApp({ user, onLogout }) {
+export default function UserApp({ user, onLogout, onUserUpdate }) {
   const [route, setRoute] = useState('Home');
   const [previousRoute, setPreviousRoute] = useState('Shop');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -451,7 +451,12 @@ export default function UserApp({ user, onLogout }) {
           refreshKey={wishlistRefreshKey}
         />
       ) : route === 'Account' ? (
-        <Account user={user} onNavigate={navigate} />
+        <Account
+          user={user}
+          onNavigate={navigate}
+          onLogout={onLogout}
+          onUserUpdate={onUserUpdate}
+        />
       ) : route === 'Orders' ? (
         <Orders onNavigate={navigate} />
       ) : route === 'More' ? (

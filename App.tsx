@@ -230,6 +230,20 @@ function AdminApp() {
     navigate('Login');
   };
 
+  const handleUserUpdate = async (updates: Partial<AuthUser>) => {
+    const updatedUser = { ...user, ...updates };
+    setUser(updatedUser);
+    try {
+      await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
+    } catch (error) {
+      throw new Error(
+        error instanceof Error
+          ? `Profile saved, but this device could not save the updated session: ${error.message}`
+          : 'Profile saved, but this device could not save the updated session.',
+      );
+    }
+  };
+
   if (!sessionReady) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -243,7 +257,13 @@ function AdminApp() {
   }
 
   if (!isAdminRole(user.role)) {
-    return <UserApp user={user} onLogout={handleLogout} />;
+    return (
+      <UserApp
+        user={user}
+        onLogout={handleLogout}
+        onUserUpdate={handleUserUpdate}
+      />
+    );
   }
 
   return (
