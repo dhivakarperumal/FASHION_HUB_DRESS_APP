@@ -10,6 +10,7 @@ import {
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import XIcon from 'lucide-react-native/icons/x';
 import ZapIcon from 'lucide-react-native/icons/zap';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProductOptionsSelector from './ProductOptionsSelector';
 import {
   formatPrice,
@@ -46,6 +47,7 @@ export default function ProductQuickView({
   onAddToCart,
   onBuyNow,
 }) {
+  const insets = useSafeAreaInsets();
   const [variantIndex, setVariantIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -291,7 +293,10 @@ export default function ProductQuickView({
             ) : null}
           </ScrollView>
 
-          <View className="flex-row gap-2 border-t border-border bg-surface px-4 py-3">
+          <View
+            style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+            className="flex-row gap-2 border-t border-border bg-surface px-4 pt-3"
+          >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add selected product option to cart"
