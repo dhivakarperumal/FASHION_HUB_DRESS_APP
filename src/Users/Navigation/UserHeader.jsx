@@ -4,6 +4,7 @@ import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PageContainer from '../Components/PageContainer';
 
 const HEADER_WHITE = '#FFFFFF';
 
@@ -41,9 +42,9 @@ export default function UserHeader({
       style={{ height: insets.top + 64, marginTop: -insets.top }}
       className="border-b border-[#D8A940]"
     >
-      <View
+      <PageContainer
         style={{ paddingTop: insets.top }}
-        className="min-h-[64px] flex-1 flex-row items-center px-2"
+        className="min-h-[64px] flex-1 flex-row items-center"
       >
         <Pressable
           accessibilityRole="button"
@@ -95,8 +96,8 @@ export default function UserHeader({
               <UserRoundIcon color={HEADER_WHITE} size={19} strokeWidth={2} />
             )}
           </HeaderAction>
-        </View>
       </View>
+      </PageContainer>
     </ImageBackground>
   );
 }
