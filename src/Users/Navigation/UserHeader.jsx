@@ -13,7 +13,7 @@ function HeaderAction({ label, count, onPress, children }) {
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${label}, ${count} items` : label}
       onPress={onPress}
-      className="relative h-10 w-9 items-center justify-center rounded-full active:opacity-70"
+      className="relative h-10 w-10 items-center justify-center rounded-full border border-[#FFE28A] active:opacity-70"
     >
       {children}
       {count > 0 ? (
@@ -73,7 +73,7 @@ export default function UserHeader({
           </View>
         </Pressable>
 
-        <View className="ml-1 flex-row items-center">
+        <View className="ml-2 flex-row items-center gap-2">
           <HeaderAction label="Search products" onPress={() => onNavigate('Shop')}>
             <SearchIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
           </HeaderAction>
@@ -88,7 +88,7 @@ export default function UserHeader({
             onPress={() => onNavigate('Account')}
           >
             {user?.name || user?.username ? (
-              <Text className="text-sm font-extrabold text-[#FFE28A]">
+              <Text className="text-lg font-extrabold text-[#FFE28A]">
                 {(user.name || user.username).trim().charAt(0).toUpperCase()}
               </Text>
             ) : (
