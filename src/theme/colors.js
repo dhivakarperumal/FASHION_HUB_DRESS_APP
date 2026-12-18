@@ -1,0 +1,18 @@
+exports.colors = Object.freeze({
+  primary: '#7A284E',
+  'primary-light': '#A84F76',
+  'primary-dark': '#4A1730',
+  secondary: '#C9A45C',
+  'secondary-light': '#E3CB93',
+  'secondary-dark': '#92743B',
+  accent: '#D9786A',
+  background: '#FFF9F5',
+  surface: '#FFFFFF',
+  border: '#E8DAD4',
+  text: '#2C1B22',
+  muted: '#806F76',
+  success: '#367A57',
+  warning: '#B7791F',
+  danger: '#B83232',
+  info: '#3975A8',
+});
