@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, Text, View } from 'react-native';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
@@ -30,7 +30,12 @@ export default function UserHeader({
   onNavigate,
 }) {
   return (
-    <View className="min-h-[64px] flex-row items-center border-b border-border bg-surface px-2">
+    <ImageBackground
+      source={require('../../Images/mobilebg.png')}
+      resizeMode="cover"
+      accessible={false}
+      className="min-h-[64px] flex-row items-center border-b border-border px-2"
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go to Fashion Hub home"
@@ -76,6 +81,6 @@ export default function UserHeader({
           )}
         </HeaderAction>
       </View>
-    </View>
+    </ImageBackground>
   );
 }
