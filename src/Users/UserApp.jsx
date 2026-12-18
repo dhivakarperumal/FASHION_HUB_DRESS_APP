@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Text,
-  View,
-} from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../api';
 import Cart from './Screens/Cart';
@@ -31,7 +28,10 @@ function parseList(value) {
     const parsed = JSON.parse(value);
     return Array.isArray(parsed) ? parsed : [parsed];
   } catch {
-    return value.split(',').map((item) => item.trim()).filter(Boolean);
+    return value
+      .split(',')
+      .map(item => item.trim())
+      .filter(Boolean);
   }
 }
 
@@ -53,16 +53,19 @@ export default function UserApp({ user, onLogout }) {
     let active = true;
     if (userId == null) return undefined;
 
-    api.get(`/wishlist/${encodeURIComponent(userId)}`)
+    api
+      .get(`/wishlist/${encodeURIComponent(userId)}`)
       .then(({ data }) => {
         if (!Array.isArray(data)) {
           throw new TypeError('The wishlist response must be a list.');
         }
         if (active) {
-          setWishlistIds(new Set(data.map(getWishlistProductId).filter(Boolean).map(String)));
+          setWishlistIds(
+            new Set(data.map(getWishlistProductId).filter(Boolean).map(String)),
+          );
         }
       })
-      .catch((error) => {
+      .catch(error => {
         if (active && __DEV__) {
           console.warn('[Users] Could not load wishlist indicators:', error);
         }
@@ -83,16 +86,18 @@ export default function UserApp({ user, onLogout }) {
     setRoute(destination);
   };
 
-  const addToCart = (product) => {
+  const addToCart = product => {
     const productId = getProductId(product);
     const stock = getAvailableStock(product);
-    setCartItems((current) => {
-      const existing = current.find((item) => getProductId(item.product) === productId);
+    setCartItems(current => {
+      const existing = current.find(
+        item => getProductId(item.product) === productId,
+      );
       if (stock === 0 || (stock !== null && existing?.quantity >= stock)) {
         return current;
       }
       if (existing) {
-        return current.map((item) =>
+        return current.map(item =>
           getProductId(item.product) === productId
             ? { ...item, quantity: item.quantity + 1 }
             : item,
@@ -105,9 +110,9 @@ export default function UserApp({ user, onLogout }) {
   const changeQuantity = (product, change) => {
     const productId = getProductId(product);
     const stock = getAvailableStock(product);
-    setCartItems((current) =>
+    setCartItems(current =>
       current
-        .map((item) =>
+        .map(item =>
           getProductId(item.product) === productId
             ? {
                 ...item,
@@ -118,11 +123,11 @@ export default function UserApp({ user, onLogout }) {
               }
             : item,
         )
-        .filter((item) => item.quantity > 0),
+        .filter(item => item.quantity > 0),
     );
   };
 
-  const toggleWishlist = async (product) => {
+  const toggleWishlist = async product => {
     const rawProductId = getProductId(product);
     const productId = Number(rawProductId);
     if (!Number.isSafeInteger(productId) || productId < 1 || userId == null) {
@@ -133,16 +138,21 @@ export default function UserApp({ user, onLogout }) {
     setWishlistActionError('');
     try {
       if (wishlistIds.has(String(productId))) {
-        await api.delete(`/wishlist/${encodeURIComponent(userId)}/${productId}`);
-        setWishlistIds((current) => {
+        await api.delete(
+          `/wishlist/${encodeURIComponent(userId)}/${productId}`,
+        );
+        setWishlistIds(current => {
           const next = new Set(current);
           next.delete(String(productId));
           return next;
         });
       } else {
         const variants = parseList(product.variants);
-        const variant = variants.find((item) => item && typeof item === 'object') || {};
-        const colors = parseList(product.selectedColors ?? product.colors ?? product.color);
+        const variant =
+          variants.find(item => item && typeof item === 'object') || {};
+        const colors = parseList(
+          product.selectedColors ?? product.colors ?? product.color,
+        );
         const sizes = [
           ...parseList(variant.selectedSizes),
           ...parseList(variant.sizes),
@@ -151,12 +161,18 @@ export default function UserApp({ user, onLogout }) {
         ];
         const image = getProductImageUri(product);
         const images = parseList(product.images)
-          .map((item) => (typeof item === 'string' ? item : item?.url || item?.path || item?.src))
+          .map(item =>
+            typeof item === 'string'
+              ? item
+              : item?.url || item?.path || item?.src,
+          )
           .filter(Boolean);
         const price = getProductPrice(product);
         const mrp = Number(product.mrp ?? price) || price;
-        const color = variant.colorName || variant.color || colors[0] || 'Default';
-        const size = sizes[0] || Object.keys(variant.sizesStock || {})[0] || 'Free Size';
+        const color =
+          variant.colorName || variant.color || colors[0] || 'Default';
+        const size =
+          sizes[0] || Object.keys(variant.sizesStock || {})[0] || 'Free Size';
 
         await api.post('/wishlist', {
           user_id: userId,
@@ -168,37 +184,28 @@ export default function UserApp({ user, onLogout }) {
           images: images.length ? images : image ? [image] : [],
           mrp,
           offer_price: price,
-          offer_percentage: mrp > 0 ? Math.max(0, ((mrp - price) / mrp) * 100) : 0,
+          offer_percentage:
+            mrp > 0 ? Math.max(0, ((mrp - price) / mrp) * 100) : 0,
           category: product.category || '',
           ratings: Number(product.rating) || 0,
           email: user?.email || '',
           price,
         });
-        setWishlistIds((current) => new Set(current).add(String(productId)));
+        setWishlistIds(current => new Set(current).add(String(productId)));
       }
-      setWishlistRefreshKey((current) => current + 1);
+      setWishlistRefreshKey(current => current + 1);
     } catch (error) {
-      setWishlistActionError(error?.message || 'Could not update your wishlist. Please try again.');
+      setWishlistActionError(
+        error?.message || 'Could not update your wishlist. Please try again.',
+      );
     }
-  };
-
-  const removeWishlistIndicator = (productId) => {
-    setWishlistIds((current) => {
-      const next = new Set(current);
-      next.delete(String(productId));
-      return next;
-    });
-    setWishlistRefreshKey((current) => current + 1);
   };
 
   const wishlistCount = wishlistIds.size;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <UserHeader
-        user={user}
-        onNavigate={navigate}
-      />
+      <UserHeader user={user} onNavigate={navigate} />
       {wishlistActionError ? (
         <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -226,8 +233,8 @@ export default function UserApp({ user, onLogout }) {
         <Wishlist
           userId={userId}
           onAddToCart={addToCart}
+          onToggleWishlist={toggleWishlist}
           onNavigate={navigate}
-          onRemoveFromWishlist={removeWishlistIndicator}
           refreshKey={wishlistRefreshKey}
         />
       ) : route === 'Account' ? (

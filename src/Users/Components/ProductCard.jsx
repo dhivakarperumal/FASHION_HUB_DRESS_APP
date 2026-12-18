@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import HeartIcon from 'lucide-react-native/icons/heart';
+import ShirtIcon from 'lucide-react-native/icons/shirt';
 import {
   getAvailableStock,
   formatPrice,
@@ -19,13 +20,18 @@ export default function ProductCard({
   const imageUri = getProductImageUri(product);
   const stock = getAvailableStock(product);
   const isOutOfStock = stock !== null && stock <= 0;
+  const price = getProductPrice(product);
+  const mrp = Number(product?.mrp) || 0;
+  const discount =
+    mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  const rating = Number(product?.rating ?? product?.ratings);
 
   return (
     <View
       style={style}
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
     >
-      <View className="h-[150px] items-center justify-center bg-[#F6ECEF]">
+      <View className="h-[168px] items-center justify-center bg-[#F6ECEF]">
         {imageUri && !imageFailed ? (
           <Image
             source={{ uri: imageUri }}
@@ -36,12 +42,35 @@ export default function ProductCard({
             accessibilityLabel={product?.name || 'Fashion item'}
           />
         ) : (
-          <Text className="text-sm font-semibold text-muted">Fashion Hub</Text>
+          <View className="items-center">
+            <ShirtIcon color="#A84F76" size={30} strokeWidth={1.5} />
+            <Text className="mt-2 text-[10px] font-semibold text-muted">
+              Fashion Hub
+            </Text>
+          </View>
         )}
+        {discount > 0 ? (
+          <View className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1">
+            <Text className="text-[9px] font-extrabold text-surface">
+              {discount}% OFF
+            </Text>
+          </View>
+        ) : null}
+        {isOutOfStock ? (
+          <View className="absolute bottom-2 left-2 rounded-full bg-text/80 px-2.5 py-1">
+            <Text className="text-[9px] font-bold text-surface">
+              Out of stock
+            </Text>
+          </View>
+        ) : null}
         {onToggleWishlist ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isWishlisted ? `Remove ${product?.name || 'item'} from wishlist` : `Add ${product?.name || 'item'} to wishlist`}
+            accessibilityLabel={
+              isWishlisted
+                ? `Remove ${product?.name || 'item'} from wishlist`
+                : `Add ${product?.name || 'item'} to wishlist`
+            }
             accessibilityState={{ selected: isWishlisted }}
             onPress={() => onToggleWishlist(product)}
             className="absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-full bg-surface/95"
@@ -55,16 +84,45 @@ export default function ProductCard({
           </Pressable>
         ) : null}
       </View>
-      <View className="p-3">
-        <Text numberOfLines={1} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+      <View className="p-3.5">
+        <Text
+          numberOfLines={1}
+          className="text-[10px] font-bold uppercase tracking-wider text-muted"
+        >
           {product?.category || 'New style'}
         </Text>
-        <Text numberOfLines={2} className="mt-1 min-h-10 text-sm font-bold text-text">
+        <Text
+          numberOfLines={2}
+          className="mt-1 min-h-[38px] text-sm font-bold leading-[18px] text-text"
+        >
           {product?.name || 'Fashion item'}
         </Text>
-        <Text className="mt-1 text-base font-extrabold text-primary">
-          {formatPrice(getProductPrice(product))}
-        </Text>
+        {Number.isFinite(rating) && rating > 0 ? (
+          <View className="mt-1 flex-row items-center">
+            <Text className="text-[11px] text-secondary">★</Text>
+            <Text className="ml-1 text-[10px] font-semibold text-muted">
+              {Math.min(5, Math.max(0, rating)).toFixed(1)}
+            </Text>
+          </View>
+        ) : (
+          <View className="mt-1 h-[14px]" />
+        )}
+        <View className="mt-1 min-h-6 flex-row items-center">
+          <Text
+            numberOfLines={1}
+            className="text-base font-extrabold text-primary"
+          >
+            {formatPrice(price)}
+          </Text>
+          {discount > 0 ? (
+            <Text
+              numberOfLines={1}
+              className="ml-2 text-[10px] text-muted line-through"
+            >
+              {formatPrice(mrp)}
+            </Text>
+          ) : null}
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: isOutOfStock }}
@@ -79,7 +137,7 @@ export default function ProductCard({
               isOutOfStock ? 'text-muted' : 'text-surface'
             }`}
           >
-            {isOutOfStock ? 'Out of stock' : 'Add to bag'}
+            {isOutOfStock ? 'Unavailable' : 'Add to bag'}
           </Text>
         </Pressable>
       </View>

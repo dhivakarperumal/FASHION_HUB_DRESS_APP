@@ -39,7 +39,9 @@ export default function ProductCarouselSection({
             product={product}
             onAddToCart={onAddToCart}
             onToggleWishlist={onToggleWishlist}
-            isWishlisted={wishlistIds?.has(String(product.id ?? product.product_id))}
+            isWishlisted={wishlistIds?.has(
+              String(product.id ?? product.product_id),
+            )}
             style={styles.productCard}
           />
         ))}
