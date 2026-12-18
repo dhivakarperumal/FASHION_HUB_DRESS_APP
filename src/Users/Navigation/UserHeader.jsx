@@ -3,7 +3,9 @@ import { Image, ImageBackground, Pressable, Text, View } from 'react-native';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
-import { colors } from '../../theme/colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const HEADER_GOLD = '#FFE28A';
 
 function HeaderAction({ label, count, onPress, children }) {
   return (
@@ -29,57 +31,71 @@ export default function UserHeader({
   user,
   onNavigate,
 }) {
+  const insets = useSafeAreaInsets();
+
   return (
     <ImageBackground
       source={require('../../Images/mobilebg.png')}
       resizeMode="cover"
       accessible={false}
-      className="min-h-[64px] flex-row items-center border-b border-border px-2"
+      style={{ height: insets.top + 64, marginTop: -insets.top }}
+      className="border-b border-[#D8A940]"
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go to Fashion Hub home"
-        onPress={() => onNavigate('Home')}
-        className="min-w-0 flex-1 flex-row items-center"
+      <View
+        style={{ paddingTop: insets.top }}
+        className="min-h-[64px] flex-1 flex-row items-center px-2"
       >
-        <Image
-          source={require('../../Images/logo.jpeg')}
-          className="h-10 w-10 rounded-xl"
-          resizeMode="cover"
-          accessible={false}
-        />
-        <View className="ml-2 min-w-0 flex-1">
-          <Text numberOfLines={1} className="text-[13px] font-extrabold text-primary">
-            Fashion Hub
-          </Text>
-          <Text numberOfLines={1} className="text-[9px] font-medium text-muted">
-            &amp; Dress Studio
-          </Text>
-        </View>
-      </Pressable>
-
-      <View className="ml-1 flex-row items-center">
-        <HeaderAction label="Search products" onPress={() => onNavigate('Shop')}>
-          <SearchIcon color={colors.primary} size={19} strokeWidth={2} />
-        </HeaderAction>
-        <HeaderAction
-          label="My orders"
-          onPress={() => onNavigate('Account', { section: 'orders' })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go to Fashion Hub home"
+          onPress={() => onNavigate('Home')}
+          className="min-w-0 flex-1 flex-row items-center"
         >
-          <ClipboardListIcon color={colors.primary} size={19} strokeWidth={2} />
-        </HeaderAction>
-        <HeaderAction
-          label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
-          onPress={() => onNavigate('Account')}
-        >
-          {user?.name || user?.username ? (
-            <Text className="text-sm font-extrabold text-primary">
-              {(user.name || user.username).trim().charAt(0).toUpperCase()}
+          <Image
+            source={require('../../Images/logo.jpeg')}
+            className="h-10 w-10 rounded-xl"
+            resizeMode="cover"
+            accessible={false}
+          />
+          <View className="ml-2 min-w-0 flex-1">
+            <Text
+              numberOfLines={1}
+              className="font-serif text-[15px] font-extrabold text-[#FFE28A]"
+            >
+              Fashion Hub
             </Text>
-          ) : (
-            <UserRoundIcon color={colors.primary} size={19} strokeWidth={2} />
-          )}
-        </HeaderAction>
+            <Text
+              numberOfLines={1}
+              className="font-serif text-[10px] font-semibold text-[#FFE28A]"
+            >
+              &amp; Dress Studio
+            </Text>
+          </View>
+        </Pressable>
+
+        <View className="ml-1 flex-row items-center">
+          <HeaderAction label="Search products" onPress={() => onNavigate('Shop')}>
+            <SearchIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+          </HeaderAction>
+          <HeaderAction
+            label="My orders"
+            onPress={() => onNavigate('Account', { section: 'orders' })}
+          >
+            <ClipboardListIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+          </HeaderAction>
+          <HeaderAction
+            label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
+            onPress={() => onNavigate('Account')}
+          >
+            {user?.name || user?.username ? (
+              <Text className="text-sm font-extrabold text-[#FFE28A]">
+                {(user.name || user.username).trim().charAt(0).toUpperCase()}
+              </Text>
+            ) : (
+              <UserRoundIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+            )}
+          </HeaderAction>
+        </View>
       </View>
     </ImageBackground>
   );

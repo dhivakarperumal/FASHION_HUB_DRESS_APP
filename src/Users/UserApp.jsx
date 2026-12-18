@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StatusBar, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../api';
 import Cart from './Screens/Cart';
@@ -385,6 +385,11 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent
+      />
       <UserHeader user={user} onNavigate={navigate} />
       {wishlistActionError ? (
         <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
