@@ -45,6 +45,7 @@ export default function Home({
   onNavigate,
   onAddToCart,
   onBuyNow,
+  onOpenProduct,
   onToggleWishlist,
   wishlistIds,
 }) {
@@ -108,6 +109,7 @@ export default function Home({
         onNavigate={onNavigate}
         onAddToCart={onAddToCart}
         onBuyNow={onBuyNow}
+        onOpenProduct={onOpenProduct}
         onToggleWishlist={onToggleWishlist}
         wishlistIds={wishlistIds}
       />,

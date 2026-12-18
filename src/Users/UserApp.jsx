@@ -7,6 +7,7 @@ import Account from './Screens/Account';
 import Home from './Home/Home';
 import Shop from './Screens/Shop';
 import Wishlist from './Screens/Wishlist';
+import ProductDetails from './Screens/ProductDetails';
 import Orders from './Screens/Orders';
 import More from './Screens/More';
 import About from './Screens/About';
@@ -15,10 +16,10 @@ import PrivacyPolicy from './Screens/PrivacyPolicy';
 import UserHeader from './Navigation/UserHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
 import {
-  getAvailableStock,
   getProductId,
   getProductImageUri,
   getProductPrice,
+  getVariantAvailableStock,
 } from './utils/catalog';
 
 function parseList(value) {
@@ -39,8 +40,22 @@ function getWishlistProductId(item) {
   return item?.product_id ?? item?.productId ?? item?.id;
 }
 
+function getCartItemKey(product, variant, size) {
+  const variantId =
+    variant?.id ??
+    variant?.variant_id ??
+    variant?.colorName ??
+    variant?.color ??
+    'Default';
+  return `${String(getProductId(product))}:${String(variantId)}:${String(
+    size || 'Free Size',
+  )}`;
+}
+
 export default function UserApp({ user, onLogout }) {
   const [route, setRoute] = useState('Home');
+  const [previousRoute, setPreviousRoute] = useState('Shop');
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [cartItems, setCartItems] = useState([]);
   const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
@@ -86,43 +101,58 @@ export default function UserApp({ user, onLogout }) {
     setRoute(destination);
   };
 
-  const addToCart = product => {
-    const productId = getProductId(product);
-    const stock = getAvailableStock(product);
+  const openProduct = product => {
+    setPreviousRoute(route === 'ProductDetails' ? previousRoute : route);
+    setSelectedProduct(product);
+    setRoute('ProductDetails');
+  };
+
+  const addToCart = (product, variant, size, requestedQuantity = 1) => {
+    const stock = getVariantAvailableStock(product, variant, size);
+    const quantity = Math.max(1, Math.floor(Number(requestedQuantity) || 1));
+    const itemKey = getCartItemKey(product, variant, size);
+
     setCartItems(current => {
       const existing = current.find(
-        item => getProductId(item.product) === productId,
+        item => getCartItemKey(item.product, item.variant, item.size) === itemKey,
       );
       if (stock === 0 || (stock !== null && existing?.quantity >= stock)) {
         return current;
       }
+      const quantityToAdd =
+        stock === null
+          ? quantity
+          : Math.min(quantity, stock - (existing?.quantity || 0));
+      if (quantityToAdd <= 0) return current;
+
       if (existing) {
         return current.map(item =>
-          getProductId(item.product) === productId
-            ? { ...item, quantity: item.quantity + 1 }
+          getCartItemKey(item.product, item.variant, item.size) === itemKey
+            ? { ...item, quantity: item.quantity + quantityToAdd }
             : item,
         );
       }
-      return [...current, { product, quantity: 1 }];
+      return [...current, { product, variant, size, quantity: quantityToAdd }];
     });
   };
 
-  const buyNow = product => {
-    addToCart(product);
+  const buyNow = (product, variant, size, quantity) => {
+    addToCart(product, variant, size, quantity);
     setRoute('Cart');
   };
 
-  const changeQuantity = (product, change) => {
-    const productId = getProductId(product);
-    const stock = getAvailableStock(product);
+  const changeQuantity = (cartItem, change) => {
+    const { product, variant, size } = cartItem;
+    const stock = getVariantAvailableStock(product, variant, size);
+    const itemKey = getCartItemKey(product, variant, size);
     setCartItems(current =>
       current
         .map(item =>
-          getProductId(item.product) === productId
+          getCartItemKey(item.product, item.variant, item.size) === itemKey
             ? {
                 ...item,
                 quantity: Math.min(
-                  item.quantity + change,
+                  Math.max(0, item.quantity + change),
                   stock === null ? Number.POSITIVE_INFINITY : stock,
                 ),
               }
@@ -226,6 +256,7 @@ export default function UserApp({ user, onLogout }) {
           initialGender={shopFilters.gender}
           onAddToCart={addToCart}
           onBuyNow={buyNow}
+          onOpenProduct={openProduct}
           onToggleWishlist={toggleWishlist}
           wishlistIds={wishlistIds}
         />
@@ -240,6 +271,7 @@ export default function UserApp({ user, onLogout }) {
           userId={userId}
           onAddToCart={addToCart}
           onBuyNow={buyNow}
+          onOpenProduct={openProduct}
           onToggleWishlist={toggleWishlist}
           onNavigate={navigate}
           refreshKey={wishlistRefreshKey}
@@ -256,11 +288,23 @@ export default function UserApp({ user, onLogout }) {
         <Contact />
       ) : route === 'Privacy' ? (
         <PrivacyPolicy onNavigate={navigate} />
+      ) : route === 'ProductDetails' ? (
+        <ProductDetails
+          initialProduct={selectedProduct}
+          onBack={() => setRoute(previousRoute)}
+          onAddToCart={addToCart}
+          onBuyNow={buyNow}
+          onToggleWishlist={toggleWishlist}
+          isWishlisted={wishlistIds.has(
+            String(getProductId(selectedProduct)),
+          )}
+        />
       ) : (
         <Home
           onNavigate={navigate}
           onAddToCart={addToCart}
           onBuyNow={buyNow}
+          onOpenProduct={openProduct}
           onToggleWishlist={toggleWishlist}
           wishlistIds={wishlistIds}
         />

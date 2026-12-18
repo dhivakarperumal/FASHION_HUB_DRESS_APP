@@ -27,11 +27,19 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
       {items.length ? (
         <>
           <View className="mt-5 gap-3">
-            {items.map(({ product, quantity }) => {
-              const imageUri = getProductImageUri(product);
+            {items.map(cartItem => {
+              const { product, variant, size, quantity } = cartItem;
+              const imageUri = getProductImageUri(product, variant);
+              const selectedColor =
+                variant?.colorName || variant?.color || '';
+              const selectedOptions = [
+                selectedColor === 'Default' ? '' : selectedColor,
+                size === 'Free Size' ? '' : size,
+              ].filter(Boolean);
+
               return (
                 <View
-                  key={getProductId(product)}
+                  key={`${getProductId(product)}-${selectedColor}-${size}`}
                   className="flex-row items-center rounded-2xl border border-border bg-surface p-3"
                 >
                   {imageUri ? (
@@ -51,6 +59,11 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
                     <Text numberOfLines={2} className="text-sm font-bold text-text">
                       {product.name}
                     </Text>
+                    {selectedOptions.length ? (
+                      <Text className="mt-1 text-xs text-muted">
+                        {selectedOptions.join(' · ')}
+                      </Text>
+                    ) : null}
                     <Text className="mt-1 text-sm font-extrabold text-primary">
                       {formatPrice(getProductPrice(product) * quantity)}
                     </Text>
@@ -58,7 +71,7 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Remove one ${product.name}`}
-                        onPress={() => onChangeQuantity(product, -1)}
+                        onPress={() => onChangeQuantity(cartItem, -1)}
                         className="h-8 w-8 items-center justify-center rounded-full bg-background"
                       >
                         <Text className="text-base font-bold text-primary">−</Text>
@@ -67,7 +80,7 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Add one ${product.name}`}
-                        onPress={() => onChangeQuantity(product, 1)}
+                        onPress={() => onChangeQuantity(cartItem, 1)}
                         className="h-8 w-8 items-center justify-center rounded-full bg-background"
                       >
                         <Text className="text-base font-bold text-primary">+</Text>

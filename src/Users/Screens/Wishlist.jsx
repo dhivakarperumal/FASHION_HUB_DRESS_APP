@@ -15,6 +15,7 @@ export default function Wishlist({
   userId,
   onAddToCart,
   onBuyNow,
+  onOpenProduct,
   onToggleWishlist,
   onNavigate,
   refreshKey,
@@ -106,6 +107,7 @@ export default function Wishlist({
                   product={product}
                   onAddToCart={onAddToCart}
                   onBuyNow={onBuyNow}
+                  onOpenProduct={onOpenProduct}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted
                   style={styles.productCard}

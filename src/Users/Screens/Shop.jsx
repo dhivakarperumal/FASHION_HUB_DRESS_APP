@@ -16,6 +16,7 @@ import { getProductCategories } from '../utils/catalog';
 export default function Shop({
   onAddToCart,
   onBuyNow,
+  onOpenProduct,
   onToggleWishlist,
   wishlistIds,
   initialCategory,
@@ -178,6 +179,7 @@ export default function Shop({
                 product={product}
                 onAddToCart={onAddToCart}
                 onBuyNow={onBuyNow}
+                onOpenProduct={onOpenProduct}
                 onToggleWishlist={onToggleWishlist}
                 isWishlisted={wishlistIds?.has(
                   String(product.id ?? product.product_id),

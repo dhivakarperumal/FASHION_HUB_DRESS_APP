@@ -1,0 +1,574 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
+import HeartIcon from 'lucide-react-native/icons/heart';
+import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
+import ZapIcon from 'lucide-react-native/icons/zap';
+import api from '../../api';
+import { colors } from '../../theme/colors';
+import ProductOptionsSelector from '../Components/ProductOptionsSelector';
+import {
+  formatPrice,
+  getProductDescription,
+  getProductId,
+  getProductImageUri,
+  getProductImageUris,
+  getProductPrice,
+  getProductSizes,
+  getProductVariants,
+  getVariantAvailableStock,
+  parseProductOptions,
+} from '../utils/catalog';
+
+function printable(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return value.map(printable).filter(Boolean).join(', ');
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .map(([key, item]) => `${key}: ${printable(item)}`)
+      .filter(Boolean)
+      .join(' · ');
+  }
+  return String(value);
+}
+
+function DetailCard({ title, fields }) {
+  const visibleFields = fields.filter(([, value]) => printable(value));
+  if (!visibleFields.length) return null;
+
+  return (
+    <View className="mt-4 rounded-2xl border border-secondary/30 bg-surface p-4">
+      <Text className="text-base font-extrabold text-primary-dark">{title}</Text>
+      {visibleFields.map(([label, value]) => (
+        <View
+          key={label}
+          className="mt-3 flex-row justify-between gap-4 border-b border-border/70 pb-2 last:border-0"
+        >
+          <Text className="flex-1 text-xs text-muted">{label}</Text>
+          <Text className="flex-1 text-right text-xs font-semibold text-text">
+            {printable(value)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export default function ProductDetails({
+  initialProduct,
+  onBack,
+  onAddToCart,
+  onBuyNow,
+  onToggleWishlist,
+  isWishlisted = false,
+}) {
+  const productId = getProductId(initialProduct);
+  const [product, setProduct] = useState(initialProduct);
+  const [loading, setLoading] = useState(true);
+  const [productError, setProductError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState('');
+  const [reviewsRetryKey, setReviewsRetryKey] = useState(0);
+  const [variantIndex, setVariantIndex] = useState(0);
+  const [selectedSize, setSelectedSize] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [imageIndex, setImageIndex] = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setProduct(initialProduct);
+    setProductError('');
+    setLoading(true);
+
+    if (productId === null || productId === undefined) {
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    api
+      .get(`/products/public/${encodeURIComponent(productId)}`)
+      .then(({ data }) => {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new TypeError('Product details response is invalid.');
+        }
+        if (active) setProduct(data);
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Users] Could not load product details:', error);
+        setProductError(
+          error?.response?.data?.message || 'Could not load full product details.',
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialProduct, productId, retryKey]);
+
+  useEffect(() => {
+    let active = true;
+    setReviews([]);
+    setReviewsError('');
+    setReviewsLoading(true);
+
+    if (productId === null || productId === undefined) {
+      setReviewsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    api
+      .get('/reviews', { params: { product_id: productId } })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new TypeError('Product reviews response must be a list.');
+        }
+        if (active) {
+          setReviews(data.filter(review => review.status === 'Published'));
+        }
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Users] Could not load product reviews:', error);
+        setReviewsError(
+          error?.response?.data?.message || 'Could not load customer reviews.',
+        );
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [productId, reviewsRetryKey]);
+
+  const variants = useMemo(() => getProductVariants(product), [product]);
+  const variant = variants[variantIndex] || variants[0];
+  const sizes = getProductSizes(variant, product);
+  const images = getProductImageUris(product, variant);
+  const image = images[imageIndex] || images[0] || getProductImageUri(product);
+  const size = selectedSize || sizes[0] || 'Free Size';
+  const stock = getVariantAvailableStock(product, variant, size);
+  const safeQuantity = Math.min(quantity, stock ?? 99);
+  const description = getProductDescription(product);
+  const descriptionData =
+    product?.description && typeof product.description === 'object'
+      ? product.description
+      : {};
+  const productDetails = descriptionData.product_details || {};
+  const sizeFitDetails = descriptionData.size_fit || {};
+  const price = getProductPrice(product);
+  const mrp = Number(product?.mrp) || 0;
+  const discount =
+    mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  const rating = Number(product?.rating ?? product?.ratings) || 0;
+
+  const changeVariant = index => {
+    setVariantIndex(index);
+    setSelectedSize('');
+    setQuantity(1);
+    setImageIndex(0);
+    setImageFailed(false);
+  };
+
+  const handleAction = action => {
+    if (stock === 0) return;
+    const handler = action === 'buy' ? onBuyNow : onAddToCart;
+    handler?.(product, variant, size, safeQuantity);
+  };
+
+  if (!product) {
+    return (
+      <View className="flex-1 px-4 pt-5">
+        <Pressable
+          accessibilityRole="button"
+          onPress={onBack}
+          className="mb-5 flex-row items-center self-start"
+        >
+          <ArrowLeftIcon color={colors.primary} size={20} />
+          <Text className="ml-2 text-sm font-bold text-primary">Back</Text>
+        </Pressable>
+        {loading ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Text accessibilityRole="alert" className="text-sm text-danger">
+            {productError || 'Product details are unavailable.'}
+          </Text>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="px-4 pb-32 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
+      <Pressable
+        accessibilityRole="button"
+        onPress={onBack}
+        className="mb-4 flex-row items-center self-start rounded-full bg-surface px-3 py-2"
+      >
+        <ArrowLeftIcon color={colors.primary} size={18} />
+        <Text className="ml-2 text-xs font-bold text-primary">Back</Text>
+      </Pressable>
+
+      {productError ? (
+        <View className="mb-4 rounded-xl border border-danger/20 bg-surface p-3">
+          <Text accessibilityRole="alert" className="text-xs text-danger">
+            {productError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setRetryKey(current => current + 1)}
+            className="mt-2 self-start"
+          >
+            <Text className="text-xs font-bold text-primary">Try again</Text>
+          </Pressable>
+        </View>
+      ) : loading ? (
+        <View className="mb-3 flex-row items-center">
+          <ActivityIndicator color={colors.primary} size="small" />
+          <Text className="ml-2 text-xs text-muted">
+            Loading full product details...
+          </Text>
+        </View>
+      ) : null}
+
+      <View className="overflow-hidden rounded-[24px] border border-secondary/35 bg-surface shadow-sm">
+        <View className="aspect-square items-center justify-center bg-background">
+          {image && !imageFailed ? (
+            <Image
+              source={{ uri: image }}
+              className="h-full w-full"
+              resizeMode="contain"
+              onError={() => setImageFailed(true)}
+              accessible
+              accessibilityLabel={product.name || 'Fashion item'}
+            />
+          ) : (
+            <Text className="text-sm font-semibold text-muted">
+              Image unavailable
+            </Text>
+          )}
+          {discount > 0 ? (
+            <Text className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1.5 text-xs font-extrabold text-surface">
+              {discount}% OFF
+            </Text>
+          ) : null}
+          {images.length > 1 ? (
+            <Text className="absolute bottom-3 right-3 rounded-full bg-surface/90 px-3 py-1 text-[10px] font-bold text-primary-dark">
+              {imageIndex + 1} / {images.length}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      {images.length > 1 ? (
+        <ScrollView
+          horizontal
+          className="mt-3"
+          contentContainerClassName="gap-2"
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Product images"
+        >
+          {images.map((imageUri, index) => (
+            <Pressable
+              key={`${imageUri}-${index}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Show product image ${index + 1}`}
+              accessibilityState={{ selected: imageIndex === index }}
+              onPress={() => {
+                setImageIndex(index);
+                setImageFailed(false);
+              }}
+              className={`h-16 w-16 overflow-hidden rounded-xl border-2 bg-surface ${
+                imageIndex === index ? 'border-primary' : 'border-border'
+              }`}
+            >
+              <Image
+                source={{ uri: imageUri }}
+                className="h-full w-full"
+                resizeMode="contain"
+              />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      <View className="mt-4 rounded-[24px] border border-secondary/30 bg-surface p-4">
+        <View className="flex-row flex-wrap gap-2">
+          {[product.gender, product.category, product.subcategory]
+            .filter(Boolean)
+            .slice(0, 3)
+            .map(tag => (
+              <Text
+                key={tag}
+                className="rounded-full bg-background px-3 py-1 text-[10px] font-semibold text-primary"
+              >
+                {tag}
+              </Text>
+            ))}
+        </View>
+        <Text className="mt-3 text-2xl font-extrabold leading-8 text-primary-dark">
+          {product.name || 'Fashion Hub style'}
+        </Text>
+        <View className="mt-2 flex-row items-center">
+          <Text className="text-sm font-bold text-secondary">★★★★★</Text>
+          <Text className="ml-2 text-xs font-bold text-text">
+            {rating > 0 ? rating.toFixed(1) : 'New'}
+          </Text>
+          <Text className="mx-2 text-muted">·</Text>
+          <Text
+            className={`text-xs font-bold ${
+              stock === 0 ? 'text-danger' : 'text-success'
+            }`}
+          >
+            {stock === 0 ? 'Out of stock' : 'In stock'}
+          </Text>
+        </View>
+        <View className="mt-4 flex-row flex-wrap items-baseline gap-2 border-b border-secondary/30 pb-4">
+          <Text className="text-3xl font-extrabold text-primary">
+            {formatPrice(price)}
+          </Text>
+          {discount > 0 ? (
+            <>
+              <Text className="text-sm text-muted line-through">
+                {formatPrice(mrp)}
+              </Text>
+              <Text className="rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-surface">
+                {discount}% OFF
+              </Text>
+              <Text className="basis-full text-xs font-semibold text-muted">
+                You save {formatPrice(mrp - price)}
+              </Text>
+            </>
+          ) : null}
+        </View>
+
+        <ProductOptionsSelector
+          product={product}
+          variantIndex={variantIndex}
+          onSelectVariant={changeVariant}
+          selectedSize={selectedSize}
+          onSelectSize={sizeValue => {
+            setSelectedSize(sizeValue);
+            setQuantity(1);
+          }}
+          quantity={safeQuantity}
+          onChangeQuantity={setQuantity}
+          stock={stock}
+        />
+
+        <View className="mt-5 flex-row gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: stock === 0 }}
+            disabled={stock === 0}
+            onPress={() => handleAction('add')}
+            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-2 ${
+              stock === 0 ? 'bg-border' : 'bg-primary'
+            }`}
+          >
+            <ShoppingCartIcon
+              color={stock === 0 ? '#806F76' : '#FFFFFF'}
+              size={15}
+            />
+            <Text
+              className={`text-xs font-bold ${
+                stock === 0 ? 'text-muted' : 'text-surface'
+              }`}
+            >
+              Add to Cart
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: stock === 0 }}
+            disabled={stock === 0}
+            onPress={() => handleAction('buy')}
+            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-2 ${
+              stock === 0 ? 'bg-border' : 'bg-secondary'
+            }`}
+          >
+            <ZapIcon
+              color={stock === 0 ? '#806F76' : '#4A1730'}
+              fill={stock === 0 ? 'transparent' : '#4A1730'}
+              size={15}
+            />
+            <Text
+              className={`text-xs font-bold ${
+                stock === 0 ? 'text-muted' : 'text-primary-dark'
+              }`}
+            >
+              Buy Now
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              isWishlisted
+                ? 'Remove product from wishlist'
+                : 'Add product to wishlist'
+            }
+            accessibilityState={{ selected: isWishlisted }}
+            onPress={() => onToggleWishlist?.(product)}
+            className={`h-11 w-11 items-center justify-center rounded-full border border-secondary ${
+              isWishlisted ? 'bg-primary' : 'bg-surface'
+            }`}
+          >
+            <HeartIcon
+              color={isWishlisted ? '#FFFFFF' : '#7A284E'}
+              fill={isWishlisted ? '#FFFFFF' : 'transparent'}
+              size={18}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      <View className="mt-5 rounded-2xl border border-secondary/30 bg-surface p-4">
+        <Text className="text-lg font-extrabold text-primary-dark">
+          About this style
+        </Text>
+        <Text className="mt-2 text-sm leading-6 text-text">
+          {description ||
+            'A thoughtfully selected style from Fashion Hub Dress Studio.'}
+        </Text>
+        {parseProductOptions(product.highlights).length ? (
+          <View className="mt-3 flex-row flex-wrap gap-2">
+            {parseProductOptions(product.highlights).map((highlight, index) => (
+              <Text
+                key={`${String(highlight)}-${index}`}
+                className="rounded-full bg-background px-3 py-1 text-[10px] font-semibold text-primary"
+              >
+                {printable(highlight)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      <DetailCard
+        title="Product details"
+        fields={[
+          ['Fabric', product.fabric || product.material || productDetails.Fabric],
+          [
+            'Color',
+            variant?.colorName || variant?.color || product.color || productDetails.Color,
+          ],
+          ['Neckline', product.neckline || product.neck_type || productDetails.Neckline],
+          ['Bottom type', product.bottom_type || productDetails.BottomType],
+          ['Work', product.work_type],
+          ['Material', product.material || productDetails.material],
+        ]}
+      />
+      <DetailCard
+        title="Size & fit"
+        fields={[
+          ['Fit type', product.fit_type || sizeFitDetails.FitType],
+          ['Available sizes', sizes],
+          ['Model height', product.modelHeight || sizeFitDetails.ModelHeight],
+          ['Model wears', product.modelWears || sizeFitDetails.ModelWears],
+          ['Product length', product.gown_length || product.top_length || product.length],
+        ]}
+      />
+      <DetailCard
+        title="Care instructions"
+        fields={[
+          ['Wash care', product.wash_care],
+          ['Care instructions', product.care_instructions],
+          ['Material', product.material || product.fabric],
+        ]}
+      />
+      <DetailCard
+        title="Delivery & exchange"
+        fields={[
+          ['Dispatch time', product.dispatchTime || 'Fast dispatch'],
+          ['Delivery time', product.deliveryTime],
+          ['Shipping information', product.shipping_info || product.delivery_info],
+          ['Exchange policy', product.exchangePolicy || product.exchange_policy],
+        ]}
+      />
+
+      <View className="mt-5 rounded-2xl border border-secondary/30 bg-surface p-4">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-lg font-extrabold text-primary-dark">
+            Customer reviews
+          </Text>
+          {reviewsLoading ? (
+            <ActivityIndicator color={colors.primary} size="small" />
+          ) : null}
+        </View>
+        {reviewsError ? (
+          <View className="mt-3">
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {reviewsError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setReviewsRetryKey(current => current + 1)}
+              className="mt-2 self-start"
+            >
+              <Text className="text-xs font-bold text-primary">Try again</Text>
+            </Pressable>
+          </View>
+        ) : reviews.length ? (
+          reviews.map(review => (
+            <View
+              key={review.id}
+              className="mt-3 rounded-xl border border-border p-3"
+            >
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-bold text-primary-dark">
+                  {review.user_name || 'Customer'}
+                </Text>
+                <Text className="text-xs font-bold text-secondary">
+                  {'★'.repeat(
+                    Math.max(0, Math.min(5, Number(review.rating) || 0)),
+                  )}
+                </Text>
+              </View>
+              <Text className="mt-2 text-sm leading-5 text-text">
+                {review.comment || 'Shared their experience.'}
+              </Text>
+              {review.review_image ? (
+                <Image
+                  source={{
+                    uri: getProductImageUri({ image: review.review_image }),
+                  }}
+                  className="mt-3 h-44 w-full rounded-lg bg-background"
+                  resizeMode="cover"
+                  accessibilityLabel={`${review.user_name || 'Customer'} review image`}
+                />
+              ) : null}
+            </View>
+          ))
+        ) : !reviewsLoading ? (
+          <Text className="mt-2 text-sm text-muted">
+            No customer reviews yet.
+          </Text>
+        ) : null}
+      </View>
+    </ScrollView>
+  );
+}

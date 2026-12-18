@@ -4,6 +4,7 @@ import HeartIcon from 'lucide-react-native/icons/heart';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import ZapIcon from 'lucide-react-native/icons/zap';
+import ProductQuickView from './ProductQuickView';
 import {
   getAvailableStock,
   formatPrice,
@@ -15,11 +16,13 @@ export default function ProductCard({
   product,
   onAddToCart,
   onBuyNow,
+  onOpenProduct,
   onToggleWishlist,
   isWishlisted = false,
   style,
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [quickViewVisible, setQuickViewVisible] = useState(false);
   const imageUri = getProductImageUri(product);
   const stock = getAvailableStock(product);
   const isOutOfStock = stock !== null && stock <= 0;
@@ -35,23 +38,30 @@ export default function ProductCard({
       className="overflow-hidden rounded-[18px] border border-border bg-surface shadow-md"
     >
       <View className="aspect-square items-center justify-center overflow-hidden bg-background">
-        {imageUri && !imageFailed ? (
-          <Image
-            source={{ uri: imageUri }}
-            className="h-full w-full"
-            resizeMode="contain"
-            onError={() => setImageFailed(true)}
-            accessible
-            accessibilityLabel={product?.name || 'Fashion item'}
-          />
-        ) : (
-          <View className="items-center">
-            <ShirtIcon color="#A84F76" size={30} strokeWidth={1.5} />
-            <Text className="mt-2 text-[10px] font-semibold text-muted">
-              Fashion Hub
-            </Text>
-          </View>
-        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View ${product?.name || 'product'} details`}
+          onPress={() => onOpenProduct?.(product)}
+          className="h-full w-full items-center justify-center"
+        >
+          {imageUri && !imageFailed ? (
+            <Image
+              source={{ uri: imageUri }}
+              className="h-full w-full"
+              resizeMode="contain"
+              onError={() => setImageFailed(true)}
+              accessible
+              accessibilityLabel={product?.name || 'Fashion item'}
+            />
+          ) : (
+            <View className="items-center">
+              <ShirtIcon color="#A84F76" size={30} strokeWidth={1.5} />
+              <Text className="mt-2 text-[10px] font-semibold text-muted">
+                Fashion Hub
+              </Text>
+            </View>
+          )}
+        </Pressable>
         {product?.category ? (
           <View className="absolute left-2.5 top-2.5 rounded-full bg-primary-dark px-2.5 py-1">
             <Text
@@ -85,12 +95,18 @@ export default function ProductCard({
         ) : null}
       </View>
       <View className="p-3">
-        <Text
-          numberOfLines={1}
-          className="text-sm font-bold leading-5 text-text"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View ${product?.name || 'product'} details`}
+          onPress={() => onOpenProduct?.(product)}
         >
-          {product?.name || 'Fashion item'}
-        </Text>
+          <Text
+            numberOfLines={1}
+            className="text-sm font-bold leading-5 text-text"
+          >
+            {product?.name || 'Fashion item'}
+          </Text>
+        </Pressable>
         {discount > 0 ? (
           <View className="mt-1 self-start rounded-full bg-secondary-light/35 px-2 py-0.5">
             <Text className="text-[9px] font-extrabold uppercase tracking-wide text-primary-dark">
@@ -137,7 +153,7 @@ export default function ProductCard({
             accessibilityLabel={`Add ${product?.name || 'item'} to cart`}
             accessibilityState={{ disabled: isOutOfStock }}
             disabled={isOutOfStock}
-            onPress={() => onAddToCart?.(product)}
+            onPress={() => setQuickViewVisible(true)}
             className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg px-1 ${
               isOutOfStock ? 'bg-border' : 'bg-primary'
             }`}
@@ -160,7 +176,7 @@ export default function ProductCard({
             accessibilityLabel={`Buy ${product?.name || 'item'} now`}
             accessibilityState={{ disabled: isOutOfStock }}
             disabled={isOutOfStock}
-            onPress={() => onBuyNow?.(product)}
+            onPress={() => setQuickViewVisible(true)}
             className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg px-1 ${
               isOutOfStock ? 'bg-border' : 'bg-secondary'
             }`}
@@ -181,6 +197,16 @@ export default function ProductCard({
           </Pressable>
         </View>
       </View>
+      {quickViewVisible ? (
+        <ProductQuickView
+          visible
+          product={product}
+          onClose={() => setQuickViewVisible(false)}
+          onOpenProduct={onOpenProduct}
+          onAddToCart={onAddToCart}
+          onBuyNow={onBuyNow}
+        />
+      ) : null}
     </View>
   );
 }
