@@ -19,6 +19,7 @@ import {
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import './global.css';
 import Bottombar from './src/Admin/Navigation/Bottombar';
+import Home from './src/Admin/Screens/Home';
 import Topheader from './src/Admin/Navigation/Topheader';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
@@ -261,7 +262,7 @@ function AdminApp() {
           <Text style={styles.pageTitle}>{page.title}</Text>
           <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
           {route === 'Dashboard' ? (
-            <Dashboard onNavigate={navigate} />
+            <Home onNavigate={navigate} />
           ) : (
             <ModulePlaceholder title={page.title} />
           )}
@@ -280,60 +281,6 @@ function AdminApp() {
         onClose={() => setSidebarOpen(false)}
         onNavigate={navigate}
       />
-    </View>
-  );
-}
-
-function Dashboard({
-  onNavigate,
-}: {
-  onNavigate: (destination: string) => void;
-}) {
-  const shortcuts = [
-    { title: 'Products', description: 'Manage your catalog', route: 'Products' },
-    { title: 'Billing', description: 'Create and review bills', route: 'Billing' },
-    { title: 'Orders', description: 'View customer orders', route: 'Orders' },
-  ];
-
-  return (
-    <View style={styles.dashboard}>
-      <View style={styles.welcomeCard}>
-        <View style={styles.welcomeCopy}>
-          <Text style={styles.welcomeEyebrow}>ADMIN OVERVIEW</Text>
-          <Text style={styles.welcomeTitle}>Welcome to your workspace</Text>
-          <Text style={styles.welcomeSubtitle}>
-            Choose a module to manage your store.
-          </Text>
-        </View>
-        <View style={styles.welcomeAccent} />
-      </View>
-      <Text style={styles.sectionTitle}>Quick access</Text>
-      <View style={styles.shortcutList}>
-        {shortcuts.map((shortcut) => (
-          <Pressable
-            key={shortcut.route}
-            accessibilityRole="button"
-            onPress={() => onNavigate(shortcut.route)}
-            style={({ pressed }) => [
-              styles.shortcutCard,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.shortcutIcon}>
-              <Text style={styles.shortcutInitial}>
-                {shortcut.title.charAt(0)}
-              </Text>
-            </View>
-            <View style={styles.shortcutCopy}>
-              <Text style={styles.shortcutTitle}>{shortcut.title}</Text>
-              <Text style={styles.shortcutDescription}>
-                {shortcut.description}
-              </Text>
-            </View>
-            <Text style={styles.shortcutArrow}>›</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 }
@@ -485,106 +432,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 5,
   },
-  dashboard: {
-    marginTop: 24,
-  },
-  welcomeCard: {
-    minHeight: 150,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    padding: 22,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
-  },
-  welcomeCopy: {
-    maxWidth: 450,
-  },
-  welcomeEyebrow: {
-    color: '#B9D7D0',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-  },
-  welcomeTitle: {
-    color: COLORS.surface,
-    fontSize: 21,
-    fontWeight: '700',
-    marginTop: 10,
-  },
-  welcomeSubtitle: {
-    color: '#D6E6E1',
-    fontSize: 13,
-    marginTop: 6,
-  },
-  welcomeAccent: {
-    position: 'absolute',
-    right: -25,
-    bottom: -62,
-    width: 178,
-    height: 178,
-    borderWidth: 24,
-    borderColor: 'rgba(212, 160, 23, 0.22)',
-    borderRadius: 90,
-  },
-  sectionTitle: {
-    color: COLORS.primary,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 28,
-    marginBottom: 12,
-  },
-  shortcutList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -5,
-  },
-  shortcutCard: {
-    flexGrow: 1,
-    flexBasis: 220,
-    minHeight: 84,
-    flexDirection: 'row',
-    alignItems: 'center',
-    margin: 5,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    backgroundColor: COLORS.surface,
-  },
   pressed: {
     opacity: 0.72,
-  },
-  shortcutIcon: {
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 13,
-    backgroundColor: '#E9F2EF',
-  },
-  shortcutInitial: {
-    color: COLORS.primary,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  shortcutCopy: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  shortcutTitle: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  shortcutDescription: {
-    color: COLORS.muted,
-    fontSize: 11,
-    marginTop: 4,
-  },
-  shortcutArrow: {
-    color: COLORS.secondary,
-    fontSize: 24,
-    marginLeft: 8,
   },
   placeholder: {
     minHeight: 240,
