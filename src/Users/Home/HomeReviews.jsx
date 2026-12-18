@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { colors } from '../../theme/colors';
+import api from '../../api';
+import { getHomeImageUri } from './homeImages';
+
+export default function HomeReviews() {
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    api.get('/reviews')
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new TypeError('The customer reviews response must be an array.');
+        }
+        if (active) {
+          setReviews(data.filter((review) => review.status === 'Published').slice(0, 9));
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError?.message || 'Customer reviews are unavailable right now.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [retryKey]);
+
+  return (
+    <View className="mt-8 border-t border-secondary/30 pt-6">
+      <Text className="mb-4 text-center text-xl font-extrabold text-primary">
+        What Our Customers Say
+      </Text>
+      {loading ? (
+        <View className="h-28 items-center justify-center rounded-2xl bg-surface">
+          <ActivityIndicator color={colors.primary} />
+          <Text className="mt-2 text-xs text-muted">Loading customer stories...</Text>
+        </View>
+      ) : error ? (
+        <View className="rounded-2xl border border-danger/20 bg-surface p-4">
+          <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setLoading(true);
+              setError('');
+              setRetryKey((current) => current + 1);
+            }}
+            className="mt-3 self-start"
+          >
+            <Text className="text-sm font-bold text-primary">Try again</Text>
+          </Pressable>
+        </View>
+      ) : reviews.length ? (
+        <ScrollView
+          horizontal
+          contentContainerClassName="gap-3"
+          showsHorizontalScrollIndicator={false}
+        >
+          {reviews.map((review, index) => (
+            <ReviewCard key={review.id ?? `review-${index}`} review={review} />
+          ))}
+        </ScrollView>
+      ) : (
+        <View className="items-center rounded-2xl bg-surface px-5 py-6">
+          <Text className="text-sm font-bold text-primary">Your story could be next</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ReviewCard({ review }) {
+  const reviewer = String(review.user_name || '').trim() || 'Customer';
+  const rating = Math.min(5, Math.max(0, Number(review.rating) || 0));
+  const image = getHomeImageUri(review.review_image);
+
+  return (
+    <View className="min-h-32 w-[290px] flex-row items-center rounded-2xl border border-secondary/50 bg-surface p-3">
+      {image ? (
+        <Image
+          source={{ uri: image }}
+          className="h-[68px] w-[68px] rounded-full bg-background"
+          resizeMode="cover"
+          accessible={false}
+        />
+      ) : (
+        <View className="h-[68px] w-[68px] items-center justify-center rounded-full bg-primary">
+          <Text className="text-xl font-bold text-surface">{reviewer.charAt(0).toUpperCase()}</Text>
+        </View>
+      )}
+      <View className="ml-3 flex-1">
+        <Text numberOfLines={1} className="text-sm font-extrabold text-text">{reviewer}</Text>
+        <Text accessibilityLabel={`${rating} out of 5 stars`} className="mt-1 text-xs text-secondary">
+          {'★'.repeat(rating)}{'☆'.repeat(5 - rating)}
+        </Text>
+        <Text numberOfLines={3} className="mt-1 text-xs leading-4 text-muted">
+          {review.comment ? `“${review.comment}”` : 'A wonderful shopping experience!'}
+        </Text>
+      </View>
+    </View>
+  );
+}

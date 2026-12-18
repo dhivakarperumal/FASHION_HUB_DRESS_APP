@@ -13,23 +13,31 @@ import ProductCard from '../Components/ProductCard';
 import useProducts from '../hooks/useProducts';
 import { getProductCategories } from '../utils/catalog';
 
-export default function Shop({ onAddToCart, initialCategory }) {
+export default function Shop({ onAddToCart, initialCategory, initialGender }) {
   const { products, isLoading, error, retry } = useProducts();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(initialCategory || 'All');
+  const [gender, setGender] = useState(initialGender || 'All');
   const categories = ['All', ...getProductCategories(products)];
+  const genders = ['All', 'Men', 'Women', 'Kids', 'Unisex'];
   const visibleProducts = useMemo(() => {
     const searchTerm = search.trim().toLowerCase();
     return products.filter((product) => {
       const matchesCategory =
         category === 'All' ||
         String(product?.category || '').toLowerCase() === category.toLowerCase();
+      const productGender = String(product?.gender || '').trim().toLowerCase();
+      const selectedGender = gender.toLowerCase();
+      const matchesGender = selectedGender === 'all' ||
+        (selectedGender === 'kids'
+          ? ['kids', 'girls', 'boys'].includes(productGender)
+          : productGender === selectedGender);
       const searchableText = `${product?.name || ''} ${product?.category || ''} ${
         product?.description || ''
       }`.toLowerCase();
-      return matchesCategory && (!searchTerm || searchableText.includes(searchTerm));
+      return matchesCategory && matchesGender && (!searchTerm || searchableText.includes(searchTerm));
     });
-  }, [category, products, search]);
+  }, [category, gender, products, search]);
 
   return (
     <ScrollView
@@ -72,6 +80,34 @@ export default function Shop({ onAddToCart, initialCategory }) {
             >
               <Text className={`text-xs font-semibold ${selected ? 'text-surface' : 'text-text'}`}>
                 {item}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-wide text-muted">
+        Shop by gender
+      </Text>
+      <ScrollView
+        horizontal
+        contentContainerClassName="gap-2"
+        showsHorizontalScrollIndicator={false}
+      >
+        {genders.map((item) => {
+          const selected = gender === item;
+          return (
+            <Pressable
+              key={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => setGender(item)}
+              className={`rounded-full border px-4 py-2 ${
+                selected ? 'border-primary bg-primary' : 'border-border bg-surface'
+              }`}
+            >
+              <Text className={`text-xs font-semibold ${selected ? 'text-surface' : 'text-text'}`}>
+                {item === 'All' ? 'All genders' : item}
               </Text>
             </Pressable>
           );

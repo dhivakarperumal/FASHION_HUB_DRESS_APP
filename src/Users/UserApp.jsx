@@ -16,14 +16,15 @@ import { getAvailableStock, getProductId } from './utils/catalog';
 export default function UserApp({ user, onLogout }) {
   const [route, setRoute] = useState('Home');
   const [cartItems, setCartItems] = useState([]);
-  const [shopCategory, setShopCategory] = useState('');
+  const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const navigate = (destination, params) => {
-    if (destination === 'Shop' && params?.category) {
-      setShopCategory(params.category);
-    } else if (destination === 'Shop') {
-      setShopCategory('');
+    if (destination === 'Shop') {
+      setShopFilters({
+        category: params?.category || '',
+        gender: params?.gender || '',
+      });
     }
     setRoute(destination);
   };
@@ -89,8 +90,9 @@ export default function UserApp({ user, onLogout }) {
 
       {route === 'Shop' ? (
         <Shop
-          key={shopCategory}
-          initialCategory={shopCategory}
+          key={`${shopFilters.category}-${shopFilters.gender}`}
+          initialCategory={shopFilters.category}
+          initialGender={shopFilters.gender}
           onAddToCart={addToCart}
         />
       ) : route === 'Cart' ? (
@@ -101,7 +103,6 @@ export default function UserApp({ user, onLogout }) {
         />
       ) : (
         <Home
-          user={user}
           onNavigate={navigate}
           onAddToCart={addToCart}
         />

@@ -68,7 +68,11 @@ export default function CategorySection({ onNavigate }) {
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setRetryKey((current) => current + 1)}
+              onPress={() => {
+                setLoading(true);
+                setError('');
+                setRetryKey((current) => current + 1);
+              }}
             className="mt-3 self-start"
           >
             <Text className="text-sm font-bold text-primary">Try again</Text>

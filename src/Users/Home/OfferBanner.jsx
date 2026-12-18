@@ -1,0 +1,129 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  ImageBackground,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { colors } from '../../theme/colors';
+import api from '../../api';
+import { getHomeImageUri } from './homeImages';
+
+export default function OfferBanner({ onNavigate }) {
+  const [banner, setBanner] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    api.get('/banners', { params: { type: 'offer' } })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new TypeError('The offer banners response must be an array.');
+        }
+        const activeBanner = data.find(
+          (item) => item?.active && item?.type === 'offer' && item?.image,
+        );
+        if (active) setBanner(activeBanner || null);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError?.message || 'Could not load the special offer.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [retryKey]);
+
+  if (loading) {
+    return (
+      <View
+        accessibilityRole="progressbar"
+        className="mt-7 h-36 items-center justify-center rounded-[24px] bg-primary"
+      >
+        <ActivityIndicator color={colors.surface} />
+        <Text className="mt-2 text-xs text-surface">Loading special offers...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View className="mt-7 rounded-2xl border border-danger/20 bg-surface p-4">
+        <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setLoading(true);
+            setError('');
+            setRetryKey((current) => current + 1);
+          }}
+          className="mt-3 self-start"
+        >
+          <Text className="text-sm font-bold text-primary">Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!banner) return null;
+
+  const image = getHomeImageUri(banner.mobile_image || banner.image);
+  return (
+    <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
+      {image ? (
+        <ImageBackground
+          source={{ uri: image }}
+          resizeMode="cover"
+          className="flex-1"
+          imageStyle={styles.offerImage}
+        >
+          <OfferCopy banner={banner} onNavigate={onNavigate} />
+        </ImageBackground>
+      ) : (
+        <OfferCopy banner={banner} onNavigate={onNavigate} />
+      )}
+    </View>
+  );
+}
+
+function OfferCopy({ banner, onNavigate }) {
+  return (
+    <View className="flex-1 justify-center px-5 py-4">
+      {!!banner.subtitle && (
+        <Text numberOfLines={1} className="text-xs font-bold uppercase tracking-widest text-secondary-light">
+          {banner.subtitle}
+        </Text>
+      )}
+      <Text numberOfLines={2} className="mt-1 text-2xl font-extrabold text-surface">
+        {banner.title || 'A special offer for you'}
+      </Text>
+      {!!banner.description && (
+        <Text numberOfLines={2} className="mt-1 text-xs leading-5 text-surface">
+          {banner.description}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onNavigate('Shop')}
+        className="mt-3 min-h-9 flex-row items-center self-start rounded-full bg-secondary px-4"
+      >
+        <Text className="text-xs font-bold text-text">Shop now</Text>
+        <Text className="ml-2 text-sm font-bold text-text">→</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  offerImage: {
+    opacity: 0.45,
+  },
+});
