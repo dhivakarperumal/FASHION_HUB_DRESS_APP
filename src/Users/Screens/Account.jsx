@@ -205,28 +205,6 @@ export default function Account({
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : null}
           </View>
-          <View className="flex-row border-t border-white/15">
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setActiveSection('orders')}
-              className="flex-1 flex-row items-center justify-center py-3"
-            >
-              <ShoppingBagIcon color="#FFFFFF" size={15} />
-              <Text className="ml-2 text-[10px] font-bold text-surface">
-                My orders
-              </Text>
-            </Pressable>
-            <View className="w-px bg-white/15" />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onNavigate('Wishlist')}
-              className="flex-1 flex-row items-center justify-center py-3"
-            >
-              <Text className="text-[10px] font-bold text-surface">
-                My wishlist
-              </Text>
-            </Pressable>
-          </View>
         </View>
 
         {profileError ? (
