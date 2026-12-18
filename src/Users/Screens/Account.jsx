@@ -141,7 +141,15 @@ export default function Account({
         if (!Array.isArray(data)) {
           throw new TypeError('The orders response was invalid.');
         }
-        if (active) setOrders(data);
+        if (active) {
+          setOrders(data);
+          if (activeSection === 'orders' && data.length) {
+            const firstOrder = data[0];
+            setSelectedOrderId(current =>
+              current || String(firstOrder.id ?? firstOrder.order_no ?? 0),
+            );
+          }
+        }
       })
       .catch(error => {
         if (!active) return;

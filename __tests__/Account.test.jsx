@@ -1,0 +1,91 @@
+import React from 'react';
+import ReactTestRenderer, { act } from 'react-test-renderer';
+import { beforeEach, expect, jest, test } from '@jest/globals';
+import api from '../src/api';
+import Account from '../src/Users/Screens/Account';
+import ProfileOrders from '../src/Users/Screens/Profile/ProfileOrders';
+
+jest.mock('../src/api', () => ({
+  __esModule: true,
+  default: { get: jest.fn() },
+}));
+
+jest.mock('../src/Users/Screens/Profile/ProfileOrders', () => ({
+  __esModule: true,
+  default: jest.fn(() => null),
+}));
+jest.mock('../src/Users/Screens/Profile/ProfileInformation', () => () => null);
+jest.mock('../src/Users/Screens/Profile/ProfileAddresses', () => () => null);
+jest.mock('../src/Users/Screens/Profile/ProfileChangePassword', () => () => null);
+jest.mock('../src/Users/Screens/Profile/ProfileTrackOrder', () => () => null);
+
+jest.mock('lucide-react-native/icons/key-round', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/log-out', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/map-pin', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/package-search', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/shopping-bag', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/user-round', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/chevron-right', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/mail', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/pencil', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('lucide-react-native/icons/phone', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
+beforeEach(() => {
+  api.get.mockImplementation(path =>
+    Promise.resolve(
+      path === '/auth/me'
+        ? { data: { user: { id: 8, name: 'Customer' } } }
+        : { data: [{ id: 42, order_no: 'FH-42', items: [] }] },
+    ),
+  );
+  ProfileOrders.mockClear();
+});
+
+test('opens the first order detail when entering the Orders section', async () => {
+  await act(async () => {
+    ReactTestRenderer.create(
+      <Account
+        user={{ id: 8, name: 'Customer' }}
+        initialSection="orders"
+      />,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  const calls = ProfileOrders.mock.calls;
+  const latestProps = calls[calls.length - 1][0];
+  expect(latestProps.orders).toHaveLength(1);
+  expect(latestProps.selectedOrderId).toBe('42');
+  expect(latestProps.loading).toBe(false);
+});
