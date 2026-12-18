@@ -20,6 +20,8 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import './global.css';
 import Bottombar from './src/Admin/Navigation/Bottombar';
 import Home from './src/Admin/Screens/Home';
+import Products from './src/Admin/Screens/Products';
+import AddProducts from './src/Admin/Products/AddProducts';
 import Topheader from './src/Admin/Navigation/Topheader';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
@@ -97,6 +99,11 @@ type AuthUser = {
   role?: string;
   [key: string]: unknown;
 };
+type ProductRecord = {
+  id?: string | number;
+  _id?: string | number;
+  [key: string]: unknown;
+};
 
 const SIDEBAR_LINKS = [
   { label: 'Dashboard', route: 'Dashboard' },
@@ -134,12 +141,16 @@ function App() {
 function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const page = ROUTES[route] || ROUTES.Dashboard;
+  const isAddProductRoute = route === 'AddProduct';
+  const page = route === 'AddProduct' && editingProduct
+    ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
+    : ROUTES[route] || ROUTES.Dashboard;
 
   useEffect(() => {
     let active = true;
@@ -200,7 +211,14 @@ function AdminApp() {
   }, []);
 
   const navigate = (destination: string) => {
+    setEditingProduct(null);
     setRoute(isRoute(destination) ? destination : 'Dashboard');
+    setSidebarOpen(false);
+  };
+
+  const editProduct = (product: ProductRecord) => {
+    setEditingProduct(product);
+    setRoute('AddProduct');
     setSidebarOpen(false);
   };
 
@@ -242,37 +260,52 @@ function AdminApp() {
 
   return (
     <View style={styles.app}>
-      <Topheader
-        user={user}
-        username={undefined}
-        notificationCount={undefined}
-        onToggleSidebar={() => setSidebarOpen((open) => !open)}
-        onNavigate={navigate}
-        onLogout={handleLogout}
-        onNotificationPress={undefined}
-        sidebarOpen={sidebarOpen}
-      />
+      {!isAddProductRoute && (
+        <Topheader
+          user={user}
+          username={undefined}
+          notificationCount={undefined}
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+          onNotificationPress={undefined}
+          sidebarOpen={sidebarOpen}
+        />
+      )}
       <ScrollView
         style={styles.content}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[
+          styles.contentContainer,
+          isAddProductRoute && styles.productFormContentContainer,
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.page, { width: Math.min(width - 32, 1080) }]}>
-          <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
-          <Text style={styles.pageTitle}>{page.title}</Text>
-          <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
+          {!isAddProductRoute && (
+            <>
+              <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
+              <Text style={styles.pageTitle}>{page.title}</Text>
+              <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
+            </>
+          )}
           {route === 'Dashboard' ? (
             <Home onNavigate={navigate} />
+          ) : route === 'Products' ? (
+            <Products onNavigate={navigate} onEditProduct={editProduct} />
+          ) : route === 'AddProduct' ? (
+            <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
           ) : (
             <ModulePlaceholder title={page.title} />
           )}
         </View>
       </ScrollView>
-      <Bottombar
-        activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
-        onNavigate={navigate}
-        onQuickAction={navigate}
-      />
+      {!isAddProductRoute && (
+        <Bottombar
+          activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
+          onNavigate={navigate}
+          onQuickAction={navigate}
+        />
+      )}
       <SidebarDrawer
         visible={sidebarOpen}
         width={width}
@@ -410,6 +443,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 26,
     paddingBottom: 112,
+  },
+  productFormContentContainer: {
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   page: {
     alignSelf: 'center',
