@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageBackground, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HouseIcon from 'lucide-react-native/icons/house';
 import HeartIcon from 'lucide-react-native/icons/heart';
@@ -20,11 +20,8 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
   const insets = useSafeAreaInsets();
 
   return (
-    <ImageBackground
-      source={require('../../Images/mobilebg.png')}
-      resizeMode="cover"
-      accessible={false}
-      className="absolute bottom-0 left-0 right-0 border-t-2 border-[#D8A940] pt-1"
+    <View
+      className="absolute bottom-0 left-0 right-0 border-t-2 border-[#D8A940] bg-[#4A0034] pt-1"
       style={{ paddingBottom: Math.max(insets.bottom, 8) }}
     >
       <PageContainer className="flex-row justify-around gap-2 py-2">
@@ -77,6 +74,6 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
           );
         })}
       </PageContainer>
-    </ImageBackground>
+    </View>
   );
 }
