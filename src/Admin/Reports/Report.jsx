@@ -1,0 +1,339 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
+import BarChartIcon from 'lucide-react-native/icons/chart-bar';
+import CalendarIcon from 'lucide-react-native/icons/calendar-days';
+import ReceiptIcon from 'lucide-react-native/icons/receipt';
+import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
+import SearchIcon from 'lucide-react-native/icons/search';
+import ShirtIcon from 'lucide-react-native/icons/shirt';
+import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
+import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
+import UsersIcon from 'lucide-react-native/icons/users-round';
+import api from '../../api';
+import { colors } from '../../theme/colors';
+
+const TABS = [
+  { id: 'orders', label: 'Orders', icon: ShoppingBagIcon },
+  { id: 'billing', label: 'Billing', icon: ReceiptIcon },
+  { id: 'sales', label: 'Dress Sales', icon: TrendingUpIcon },
+  { id: 'inventory', label: 'Inventory', icon: ShirtIcon },
+  { id: 'customers', label: 'Customers', icon: UsersIcon },
+];
+
+const PAGE_SIZE = 25;
+
+function formatCurrency(value) {
+  const amount = Number(value);
+  return `₹${(Number.isFinite(amount) ? amount : 0).toLocaleString('en-IN', {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-IN');
+}
+
+function getColumns(type) {
+  if (type === 'billing') {
+    return [
+      ['invoice_no', 'Invoice'], ['customer_name', 'Customer'], ['created_at', 'Date', 'date'],
+      ['total_amount', 'Total', 'currency'], ['paid_amount', 'Paid', 'currency'],
+      ['balance_due', 'Balance', 'currency'], ['payment_status', 'Status'],
+    ];
+  }
+  if (type === 'sales') {
+    return [
+      ['product_code', 'Code'], ['product_name', 'Dress'], ['category', 'Category'],
+      ['units_sold', 'Units'], ['gross_sales', 'Sales', 'currency'], ['last_sold_at', 'Last Sold', 'date'],
+    ];
+  }
+  if (type === 'inventory') {
+    return [
+      ['product_code', 'Code'], ['name', 'Dress'], ['category', 'Category'],
+      ['stock', 'Stock'], ['stock_value', 'Stock Value', 'currency'], ['stock_health', 'Health'], ['status', 'Status'],
+    ];
+  }
+  if (type === 'customers') {
+    return [
+      ['customer_name', 'Customer'], ['phone', 'Mobile'], ['email', 'Email'],
+      ['orders_count', 'Orders'], ['total_spent', 'Spent', 'currency'], ['balance_due', 'Balance', 'currency'],
+      ['customer_status', 'Status'],
+    ];
+  }
+  return [
+    ['order_ref', 'Order'], ['customer_name', 'Customer'], ['customer_phone', 'Mobile'],
+    ['order_type', 'Type'], ['total_amount', 'Total', 'currency'], ['paid_amount', 'Paid', 'currency'],
+    ['payment_status', 'Payment'], ['order_status', 'Status'], ['created_at', 'Date', 'date'],
+  ];
+}
+
+function getSummaryCards(type, summary) {
+  const cards = {
+    orders: [
+      ['Total Orders', summary.total_orders, 'count'],
+      ['Delivered Orders', summary.delivered_orders, 'count'],
+      ['Delivered Amount', summary.total_revenue, 'currency'],
+      ['Collected', summary.collected_amount, 'currency'],
+    ],
+    billing: [
+      ['Total Bills', summary.total_bills, 'count'],
+      ['Billing Amount', summary.total_billing_amount, 'currency'],
+      ['Payments Received', summary.total_payments_received, 'currency'],
+      ['Pending Balance', summary.pending_payments, 'currency'],
+    ],
+    sales: [
+      ['Dresses Sold', summary.unique_dresses, 'count'],
+      ['Units Sold', summary.total_units_sold, 'count'],
+      ['Gross Sales', summary.gross_sales, 'currency'],
+      ['Avg Unit Price', summary.avg_unit_price, 'currency'],
+    ],
+    inventory: [
+      ['Total Dresses', summary.total_dresses, 'count'],
+      ['Stock Units', summary.total_stock_units, 'count'],
+      ['Inventory Value', summary.inventory_value, 'currency'],
+      ['Low / Out', summary.low_stock_count, 'count'],
+    ],
+    customers: [
+      ['Customers', summary.total_customers, 'count'],
+      ['Orders', summary.total_orders, 'count'],
+      ['Customer Spend', summary.total_spent, 'currency'],
+      ['Outstanding', summary.balance_due, 'currency'],
+    ],
+  };
+  return cards[type] || cards.orders;
+}
+
+function displayValue(row, column) {
+  const value = row?.[column[0]];
+  if (value == null || value === '') return '—';
+  if (column[2] === 'currency') return formatCurrency(value);
+  if (column[2] === 'date') return formatDate(value);
+  if (typeof value === 'number') return value.toLocaleString('en-IN');
+  return String(value);
+}
+
+export default function Report() {
+  const { width } = useWindowDimensions();
+  const [activeTab, setActiveTab] = useState('orders');
+  const [search, setSearch] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [status, setStatus] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [page, setPage] = useState(1);
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadReport = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const { data } = await api.get('/reports', {
+        params: {
+          type: activeTab,
+          search,
+          startDate,
+          endDate,
+          status,
+          paymentMethod,
+          page,
+          pageSize: PAGE_SIZE,
+        },
+      });
+      setReport(data);
+    } catch (requestError) {
+      setError(requestError?.message || 'Reports could not be loaded.');
+      setReport(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab, endDate, page, paymentMethod, search, startDate, status]);
+
+  useEffect(() => {
+    const timeout = setTimeout(loadReport, 250);
+    return () => clearTimeout(timeout);
+  }, [loadReport]);
+
+  const changeTab = (tab) => {
+    setActiveTab(tab);
+    setStatus('');
+    setPaymentMethod('');
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setStartDate('');
+    setEndDate('');
+    setStatus('');
+    setPaymentMethod('');
+    setPage(1);
+  };
+
+  const rows = useMemo(() => report?.rows || [], [report]);
+  const summary = report?.summary || {};
+  const cards = getSummaryCards(activeTab, summary);
+  const columns = getColumns(activeTab);
+  const totalPages = Number(report?.pagination?.totalPages) || 0;
+  const statusBreakdown = useMemo(() => {
+    const counts = {};
+    rows.forEach((row) => {
+      const key = activeTab === 'billing'
+        ? row.payment_status
+        : activeTab === 'sales'
+          ? row.category
+          : activeTab === 'inventory'
+            ? row.stock_health
+            : activeTab === 'customers'
+              ? row.customer_status
+              : row.order_status;
+      const label = String(key || 'Unknown');
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [activeTab, rows]);
+
+  return (
+    <View className="mt-5">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => changeTab(tab.id)}
+              className={`mr-2 h-11 flex-row items-center rounded-xl border px-3 ${active ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
+            >
+              <Icon color={active ? colors.surface : colors.primary} size={16} />
+              <Text className={`ml-2 text-xs font-bold ${active ? 'text-surface' : 'text-text'}`}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View className="mt-4 rounded-2xl border border-border bg-surface p-4">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-sm font-black text-text">Filters</Text>
+          <Pressable onPress={clearFilters}>
+            <Text className="text-xs font-bold text-primary">Clear filters</Text>
+          </Pressable>
+        </View>
+        <View className="mt-3 h-12 flex-row items-center rounded-xl border border-border px-3">
+          <SearchIcon color={colors.muted} size={16} />
+          <TextInput value={search} onChangeText={setSearch} placeholder="Search reports" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-sm text-text" />
+        </View>
+        <View className="mt-3 gap-3">
+          <View className="flex-row items-center rounded-xl border border-border px-3">
+            <CalendarIcon color={colors.muted} size={16} />
+            <TextInput value={startDate} onChangeText={setStartDate} placeholder="Start date YYYY-MM-DD" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-xs text-text" />
+          </View>
+          <View className="flex-row items-center rounded-xl border border-border px-3">
+            <CalendarIcon color={colors.muted} size={16} />
+            <TextInput value={endDate} onChangeText={setEndDate} placeholder="End date YYYY-MM-DD" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-xs text-text" />
+          </View>
+          <TextInput value={status} onChangeText={setStatus} placeholder="Status (optional)" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
+          {(activeTab === 'orders' || activeTab === 'billing') ? (
+            <TextInput value={paymentMethod} onChangeText={setPaymentMethod} placeholder="Payment method (optional)" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
+          ) : null}
+        </View>
+      </View>
+
+      <View className={width >= 700 ? 'mt-4 flex-row flex-wrap gap-3' : 'mt-4 gap-3'}>
+        {cards.map(([label, value, kind]) => (
+          <View key={label} className={`${width >= 700 ? 'w-[48%]' : 'w-full'} min-h-24 justify-between rounded-2xl border border-border bg-surface p-4`}>
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</Text>
+            <Text className="mt-2 text-xl font-black text-primary">
+              {kind === 'currency' ? formatCurrency(value) : Number(value || 0).toLocaleString('en-IN')}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {statusBreakdown.length > 0 ? (
+        <View className="mt-4 rounded-2xl border border-border bg-surface p-4">
+          <Text className="text-sm font-black text-text">Status breakdown</Text>
+          <Text className="mt-1 text-[11px] text-muted">Records on this page</Text>
+          {statusBreakdown.map(([label, count]) => (
+            <View key={label} className="mt-3">
+              <View className="flex-row justify-between">
+                <Text numberOfLines={1} className="flex-1 text-xs text-text">{label}</Text>
+                <Text className="text-xs font-bold text-primary">{count}</Text>
+              </View>
+              <View className="mt-1 h-2 overflow-hidden rounded-full bg-background">
+                <View className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(8, (count / Math.max(...statusBreakdown.map((entry) => entry[1]))) * 100)}%` }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <View className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
+        <View className="flex-row items-center justify-between border-b border-border px-4 py-4">
+          <View>
+            <Text className="text-sm font-black text-text">{TABS.find((tab) => tab.id === activeTab)?.label} records</Text>
+            <Text className="mt-1 text-[11px] text-muted">{report?.pagination?.totalRecords ?? 0} records</Text>
+          </View>
+          <Pressable onPress={loadReport} className="h-9 w-9 items-center justify-center rounded-xl bg-background">
+            <RefreshIcon color={colors.primary} size={16} />
+          </Pressable>
+        </View>
+
+        {loading ? (
+          <View className="min-h-52 items-center justify-center">
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : error ? (
+          <View className="min-h-52 items-center justify-center px-6">
+            <AlertCircleIcon color={colors.danger} size={28} />
+            <Text className="mt-3 text-center text-sm font-bold text-danger">{error}</Text>
+          </View>
+        ) : rows.length === 0 ? (
+          <View className="min-h-52 items-center justify-center px-6">
+            <BarChartIcon color={colors.muted} size={28} />
+            <Text className="mt-3 text-sm font-bold text-primary">No records match these filters</Text>
+          </View>
+        ) : (
+          <View className="gap-3 p-3">
+            {rows.map((row, index) => (
+              <View key={`${row.id || row.order_ref || row.invoice_no || index}-${index}`} className="rounded-xl border border-border bg-background p-3">
+                {columns.map((column) => (
+                  <View key={column[0]} className="flex-row justify-between gap-3 py-1">
+                    <Text className="w-[38%] text-[10px] font-bold text-muted">{column[1]}</Text>
+                    <Text className="flex-1 text-right text-xs font-semibold text-text">{displayValue(row, column)}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {totalPages > 0 ? (
+          <View className="flex-row items-center justify-between border-t border-border px-4 py-3">
+            <Text className="text-[11px] text-muted">Page {page} of {totalPages}</Text>
+            <View className="flex-row gap-2">
+              <Pressable disabled={page <= 1 || loading} onPress={() => setPage((current) => Math.max(1, current - 1))} className="h-9 items-center justify-center rounded-lg border border-border px-3 disabled:opacity-40">
+                <Text className="text-xs font-bold text-text">Previous</Text>
+              </Pressable>
+              <Pressable disabled={page >= totalPages || loading} onPress={() => setPage((current) => Math.min(totalPages, current + 1))} className="h-9 items-center justify-center rounded-lg border border-border px-3 disabled:opacity-40">
+                <Text className="text-xs font-bold text-text">Next</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}

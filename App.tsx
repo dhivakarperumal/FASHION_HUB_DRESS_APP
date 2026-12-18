@@ -32,6 +32,9 @@ import Order from './src/Admin/Screens/Order';
 import Orderdetails from './src/Admin/Orders/Orderdetails';
 import TopTageoffers from './src/Admin/Marketings/TopTageoffers';
 import BannerManagement from './src/Admin/Marketings/BannerManagement';
+import Coupen from './src/Admin/Marketings/Coupen';
+import VideoMnagement from './src/Admin/Marketings/VideoMnagement';
+import Report from './src/Admin/Reports/Report';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -102,6 +105,14 @@ const ROUTES = {
   BannerManagement: {
     title: 'Banner Management',
     subtitle: 'Manage hero and promotional banners.',
+  },
+  Coupons: {
+    title: 'Coupons',
+    subtitle: 'Manage discount coupons and eligibility.',
+  },
+  VideoManagement: {
+    title: 'Video Management',
+    subtitle: 'Manage showcase videos and thumbnails.',
   },
   Reports: {
     title: 'Reports',
@@ -194,6 +205,8 @@ function AdminApp() {
   const isStockRoute = route === 'Stock';
   const isTopTagOffersRoute = route === 'TopTagOffers';
   const isBannerManagementRoute = route === 'BannerManagement';
+  const isCouponsRoute = route === 'Coupons';
+  const isVideoManagementRoute = route === 'VideoManagement';
   const hidePageHeading =
     isAddProductRoute
     || isProductDetailsRoute
@@ -202,7 +215,9 @@ function AdminApp() {
     || isCategoriesRoute
     || isStockRoute
     || isTopTagOffersRoute
-    || isBannerManagementRoute;
+    || isBannerManagementRoute
+    || isCouponsRoute
+    || isVideoManagementRoute;
   const page = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -395,6 +410,20 @@ function AdminApp() {
             onBack={() => navigate(previousRoute === 'BannerManagement' ? 'More' : previousRoute)}
           />
         </View>
+      ) : isCouponsRoute ? (
+        <View style={styles.content}>
+          <Coupen
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Coupons' ? 'More' : previousRoute)}
+          />
+        </View>
+      ) : isVideoManagementRoute ? (
+        <View style={styles.content}>
+          <VideoMnagement
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'VideoManagement' ? 'More' : previousRoute)}
+          />
+        </View>
       ) : (
         <ScrollView
           style={styles.content}
@@ -429,6 +458,8 @@ function AdminApp() {
               <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
             ) : route === 'More' ? (
               <More onNavigate={navigate} />
+            ) : route === 'Reports' ? (
+              <Report />
             ) : route === 'Orders' ? (
               <Order onViewOrder={showOrderDetails} />
             ) : (

@@ -6,6 +6,8 @@ import TagsIcon from 'lucide-react-native/icons/tags';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import TagIcon from 'lucide-react-native/icons/tag';
 import ImageIcon from 'lucide-react-native/icons/image';
+import TicketIcon from 'lucide-react-native/icons/ticket';
+import VideoIcon from 'lucide-react-native/icons/video';
 import { colors } from '../../theme/colors';
 
 const MORE_ITEMS = [
@@ -14,6 +16,8 @@ const MORE_ITEMS = [
   { label: 'Stock', destination: 'Stock', icon: 'stock' },
   { label: 'Top Tag Offers', destination: 'TopTagOffers', icon: 'offers' },
   { label: 'Banner Management', destination: 'BannerManagement', icon: 'banners' },
+  { label: 'Coupons', destination: 'Coupons', icon: 'coupons' },
+  { label: 'Video Management', destination: 'VideoManagement', icon: 'videos' },
   { label: 'Reports', destination: 'Reports', icon: 'reports' },
   { label: 'Settings', destination: 'Settings', icon: 'settings' },
 ];
@@ -24,6 +28,8 @@ const ICONS = {
   stock: TagsIcon,
   offers: TagIcon,
   banners: ImageIcon,
+  coupons: TicketIcon,
+  videos: VideoIcon,
   reports: ChartNoAxesColumnIcon,
   settings: SettingsIcon,
 };
