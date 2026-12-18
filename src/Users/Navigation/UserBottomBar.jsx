@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HouseIcon from 'lucide-react-native/icons/house';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
+import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import PageContainer from '../Components/PageContainer';
@@ -13,6 +14,7 @@ const TABS = [
   { route: 'Shop', label: 'Shop', Icon: ShoppingBagIcon },
   { route: 'Cart', label: 'Cart', Icon: ShoppingCartIcon },
   { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon },
+  { route: 'Orders', label: 'Orders', Icon: ClipboardListIcon },
   { route: 'More', label: 'More', Icon: EllipsisIcon },
 ];
 
@@ -24,7 +26,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
       className="absolute bottom-0 left-0 right-0 border-t-2 border-[#D8A940] bg-[#4A0034] pt-1"
       style={{ paddingBottom: Math.max(insets.bottom, 8) }}
     >
-      <PageContainer className="flex-row justify-around gap-2 py-2">
+      <PageContainer className="flex-row justify-around gap-1 py-2">
         {TABS.map(({ route, label, Icon }) => {
           const selected = route === 'More'
             ? ['More', 'Account'].includes(activeRoute)
@@ -36,7 +38,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
               accessibilityLabel={label}
               accessibilityState={{ selected }}
               onPress={() => onNavigate(route)}
-              className={`min-h-[64px] min-w-0 flex-1 items-center justify-center rounded-[17px] border px-1 py-2 ${
+              className={`min-h-[64px] min-w-0 flex-1 items-center justify-center rounded-[17px] border px-0.5 py-2 ${
                 selected
                   ? 'border-[#FFE28A] bg-[#FFE28A]'
                   : 'border-[#9B126B] bg-[#4A0034]/50'
@@ -45,7 +47,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
               <View className="relative">
                 <Icon
                   color={selected ? '#4A0034' : '#FFFFFF'}
-                  size={route === 'Cart' ? 23 : 21}
+                  size={route === 'Cart' ? 21 : 19}
                   strokeWidth={2}
                 />
                 {route === 'Cart' && cartCount > 0 ? (
@@ -64,7 +66,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
                 ) : null}
               </View>
               <Text
-                className={`mt-1 text-[10px] font-bold ${
+                className={`mt-1 text-[9px] font-bold ${
                   selected ? 'text-[#4A0034]' : 'text-white'
                 }`}
               >

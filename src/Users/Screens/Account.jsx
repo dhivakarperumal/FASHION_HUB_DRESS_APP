@@ -78,6 +78,7 @@ export default function Account({
   onNavigate,
   onLogout,
   onUserUpdate,
+  onSectionChange,
 }) {
   const [profile, setProfile] = useState(user || {});
   const [profileLoading, setProfileLoading] = useState(true);
@@ -94,8 +95,14 @@ export default function Account({
   useEffect(() => {
     if (SECTIONS.some(section => section.id === initialSection)) {
       setActiveSection(initialSection);
+      onSectionChange?.(initialSection);
     }
-  }, [initialSection]);
+  }, [initialSection, onSectionChange]);
+
+  const selectSection = section => {
+    setActiveSection(section);
+    onSectionChange?.(section);
+  };
 
   useEffect(() => {
     let active = true;
@@ -157,7 +164,7 @@ export default function Account({
 
   const handleOrderFound = order => {
     setSelectedOrderId(String(order.id ?? order.order_no));
-    setActiveSection('orders');
+    selectSection('orders');
   };
 
   const activeSectionData =
@@ -267,7 +274,7 @@ export default function Account({
                 key={id}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
-                onPress={() => setActiveSection(id)}
+                onPress={() => selectSection(id)}
                 className={`min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border px-1 py-3 shadow-sm ${
                   selected
                     ? 'border-secondary bg-secondary-light/25'
@@ -289,7 +296,7 @@ export default function Account({
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: activeSection === 'password' }}
-          onPress={() => setActiveSection('password')}
+          onPress={() => selectSection('password')}
           className="mt-3 flex-row items-center self-end rounded-full border border-secondary-light bg-surface px-3 py-1.5"
         >
           <KeyRoundIcon color={colors.primary} size={13} />

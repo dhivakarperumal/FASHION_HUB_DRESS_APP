@@ -471,6 +471,7 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
             onNavigate={navigate}
             onLogout={onLogout}
             onUserUpdate={onUserUpdate}
+            onSectionChange={setAccountInitialSection}
           />
         ) : route === 'More' ? (
           <More user={user} onNavigate={navigate} onLogout={onLogout} />
@@ -504,7 +505,11 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
       </PageContainer>
 
       <UserBottomBar
-        activeRoute={route}
+        activeRoute={
+          route === 'Account' && accountInitialSection === 'orders'
+            ? 'Orders'
+            : route
+        }
         cartCount={cartCount}
         wishlistCount={wishlistCount}
         onNavigate={navigate}
