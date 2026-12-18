@@ -145,7 +145,7 @@ export default function Login({ onLogin, storageError }) {
               <View className="rounded-[26px] border border-border bg-surface px-5 py-6 shadow-lg">
                 <Text className="text-[25px] font-extrabold text-text">Welcome back</Text>
                 <Text className="mt-1.5 text-sm leading-5 text-muted">
-                  Sign in with your email or mobile number to continue.
+                  Sign in with your Fashion Hub account to continue.
                 </Text>
 
                 {storageError ? (
@@ -287,7 +287,7 @@ export default function Login({ onLogin, storageError }) {
                 </Pressable>
               </View>
               <Text className="mt-5 text-center text-[11px] leading-4 text-muted">
-                Secure access for Fashion Hub administrators.
+                Secure sign-in for Fashion Hub customers and administrators.
               </Text>
             </View>
           </View>

@@ -1,0 +1,105 @@
+import React from 'react';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  formatPrice,
+  getProductId,
+  getProductImageUri,
+  getProductPrice,
+} from '../utils/catalog';
+
+export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
+  const total = items.reduce(
+    (sum, item) => sum + getProductPrice(item.product) * item.quantity,
+    0,
+  );
+
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="px-4 pb-28 pt-5"
+      showsVerticalScrollIndicator={false}
+    >
+      <Text className="text-2xl font-extrabold text-primary">Your bag</Text>
+      <Text className="mt-1 text-sm text-muted">
+        {items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : 'Your bag is ready for something special.'}
+      </Text>
+
+      {items.length ? (
+        <>
+          <View className="mt-5 gap-3">
+            {items.map(({ product, quantity }) => {
+              const imageUri = getProductImageUri(product);
+              return (
+                <View
+                  key={getProductId(product)}
+                  className="flex-row items-center rounded-2xl border border-border bg-surface p-3"
+                >
+                  {imageUri ? (
+                    <Image
+                      source={{ uri: imageUri }}
+                      className="h-24 w-20 rounded-xl bg-background"
+                      resizeMode="cover"
+                      accessible
+                      accessibilityLabel={product.name || 'Fashion item'}
+                    />
+                  ) : (
+                    <View className="h-24 w-20 items-center justify-center rounded-xl bg-background">
+                      <Text className="text-[10px] font-semibold text-muted">Fashion Hub</Text>
+                    </View>
+                  )}
+                  <View className="ml-3 flex-1">
+                    <Text numberOfLines={2} className="text-sm font-bold text-text">
+                      {product.name}
+                    </Text>
+                    <Text className="mt-1 text-sm font-extrabold text-primary">
+                      {formatPrice(getProductPrice(product) * quantity)}
+                    </Text>
+                    <View className="mt-3 flex-row items-center">
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove one ${product.name}`}
+                        onPress={() => onChangeQuantity(product, -1)}
+                        className="h-8 w-8 items-center justify-center rounded-full bg-background"
+                      >
+                        <Text className="text-base font-bold text-primary">−</Text>
+                      </Pressable>
+                      <Text className="mx-3 text-sm font-bold text-text">{quantity}</Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add one ${product.name}`}
+                        onPress={() => onChangeQuantity(product, 1)}
+                        className="h-8 w-8 items-center justify-center rounded-full bg-background"
+                      >
+                        <Text className="text-base font-bold text-primary">+</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+          <View className="mt-5 rounded-2xl bg-surface p-4">
+            <View className="flex-row justify-between">
+              <Text className="text-sm font-semibold text-muted">Subtotal</Text>
+              <Text className="text-base font-extrabold text-primary">{formatPrice(total)}</Text>
+            </View>
+          </View>
+        </>
+      ) : (
+        <View className="mt-6 items-center rounded-2xl bg-surface px-5 py-8">
+          <Text className="text-base font-bold text-text">Your bag is empty</Text>
+          <Text className="mt-2 text-center text-sm leading-5 text-muted">
+            Browse the collection and add something you love.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onContinueShopping}
+            className="mt-5 min-h-11 items-center justify-center rounded-full bg-primary px-5"
+          >
+            <Text className="text-sm font-bold text-surface">Continue shopping</Text>
+          </Pressable>
+        </View>
+      )}
+    </ScrollView>
+  );
+}

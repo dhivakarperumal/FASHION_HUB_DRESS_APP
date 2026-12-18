@@ -22,6 +22,8 @@ import Bottombar from './src/Admin/Navigation/Bottombar';
 import Home from './src/Admin/Screens/Home';
 import Topheader from './src/Admin/Navigation/Topheader';
 import Login from './src/Auth/Login';
+import { isAdminRole } from './src/Auth/authRoles';
+import UserApp from './src/Users/UserApp';
 import { clearTokenCache, setTokenCache } from './src/api';
 
 const COLORS = {
@@ -238,6 +240,10 @@ function AdminApp() {
 
   if (!user || route === 'Login') {
     return <Login onLogin={handleLogin} storageError={sessionError} />;
+  }
+
+  if (!isAdminRole(user.role)) {
+    return <UserApp user={user} onLogout={handleLogout} />;
   }
 
   return (
