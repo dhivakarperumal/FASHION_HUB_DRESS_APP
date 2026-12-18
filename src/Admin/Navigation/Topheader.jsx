@@ -182,16 +182,7 @@ export default function Topheader({
               ) : null}
             </Pressable>
 
-            {displayName ? (
-              <Text
-                numberOfLines={1}
-                className={`ml-0.5 text-xs font-semibold text-text ${
-                  compact ? 'max-w-[62px] text-[11px]' : 'max-w-[118px]'
-                }`}
-              >
-                {displayName}
-              </Text>
-            ) : null}
+            
 
             <Pressable
               accessibilityRole="button"
@@ -242,7 +233,7 @@ export default function Topheader({
                   </View>
                 </View>
                 <View className="mb-[5px] h-px bg-border" />
-                <MenuRow icon="user" label="User Profile" onPress={showProfile} />
+                <MenuRow icon="user" label="Profile" onPress={showProfile} />
                 <MenuRow
                   icon="logout"
                   label="Logout"

@@ -10,6 +10,6 @@ module.exports = {
     '\\.css$': '<rootDir>/jest.styleMock.js',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(\\.pnpm/([^\\/]+/)?node_modules/)?((jest-)?react-native|@react-native(-community)?|react-native-css-interop|lucide-react-native)[\\/]|\\.store/((jest-)?react-native(-npm-[^\\/]+|-(?:virtual|patch|file|portal|link|exec|workspace)-[0-9a-f]+)|@react-native(-community)?(?:-[^-\\/]+)*(-npm-[^\\/]+|-(?:virtual|patch|file|portal|link|exec|workspace)-[0-9a-f]+))/package/)',
+    'node_modules/(?!(\\.pnpm/([^\\/]+/)?node_modules/)?((jest-)?react-native|@react-native(-community)?|@react-native-async-storage|react-native-css-interop|lucide-react-native)[\\/]|\\.store/((jest-)?react-native(-npm-[^\\/]+|-(?:virtual|patch|file|portal|link|exec|workspace)-[0-9a-f]+)|@react-native(-community)?(?:-[^-\\/]+)*(-npm-[^\\/]+|-(?:virtual|patch|file|portal|link|exec|workspace)-[0-9a-f]+))/package/)',
   ],
 };

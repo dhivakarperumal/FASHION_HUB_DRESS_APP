@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Modal,
   Pressable,
@@ -10,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
@@ -18,6 +20,8 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import './global.css';
 import Bottombar from './src/Admin/Navigation/Bottombar';
 import Topheader from './src/Admin/Navigation/Topheader';
+import Login from './src/Auth/Login';
+import { clearTokenCache, setTokenCache } from './src/api';
 
 const COLORS = {
   primary: '#004D40',
@@ -86,6 +90,12 @@ const ROUTES = {
 };
 
 type Route = keyof typeof ROUTES;
+type AuthUser = {
+  name?: string;
+  username?: string;
+  role?: string;
+  [key: string]: unknown;
+};
 
 const SIDEBAR_LINKS = [
   { label: 'Dashboard', route: 'Dashboard' },
@@ -121,26 +131,123 @@ function App() {
 }
 
 function AdminApp() {
-  const [route, setRoute] = useState<Route>('Dashboard');
+  const [route, setRoute] = useState<Route>('Login');
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const page = ROUTES[route] || ROUTES.Dashboard;
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        const [token, savedUser] = await Promise.all([
+          AsyncStorage.getItem('userToken'),
+          AsyncStorage.getItem('userData'),
+        ]);
+
+        if (token && savedUser) {
+          const parsedUser = JSON.parse(savedUser);
+          if (!parsedUser || typeof parsedUser !== 'object' || Array.isArray(parsedUser)) {
+            throw new Error('Saved sign-in information is invalid. Please sign in again.');
+          }
+
+          setTokenCache(token);
+          if (active) {
+            setUser(parsedUser);
+            setRoute('Dashboard');
+          }
+        } else {
+          clearTokenCache();
+          await Promise.all([
+            AsyncStorage.removeItem('userToken'),
+            AsyncStorage.removeItem('userData'),
+          ]);
+          if (active) setRoute('Login');
+        }
+      } catch (error) {
+        clearTokenCache();
+        let restoreError =
+          error instanceof Error ? error.message : 'Unable to restore the saved session.';
+        try {
+          await Promise.all([
+            AsyncStorage.removeItem('userToken'),
+            AsyncStorage.removeItem('userData'),
+          ]);
+        } catch (cleanupError) {
+          restoreError = cleanupError instanceof Error
+            ? cleanupError.message
+            : 'Unable to clear the saved sign-in session.';
+        }
+        if (active) {
+          setSessionError(restoreError);
+          setRoute('Login');
+        }
+      } finally {
+        if (active) setSessionReady(true);
+      }
+    };
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const navigate = (destination: string) => {
     setRoute(isRoute(destination) ? destination : 'Dashboard');
     setSidebarOpen(false);
   };
 
+  const handleLogin = (authenticatedUser: AuthUser, token: string) => {
+    setTokenCache(token);
+    setUser(authenticatedUser);
+    setSessionError('');
+    navigate('Dashboard');
+  };
+
+  const handleLogout = async () => {
+    clearTokenCache();
+    setUser(null);
+    try {
+      await Promise.all([
+        AsyncStorage.removeItem('userToken'),
+        AsyncStorage.removeItem('userData'),
+      ]);
+      setSessionError('');
+    } catch (error) {
+      setSessionError(
+        error instanceof Error ? error.message : 'Unable to clear the saved sign-in session.',
+      );
+    }
+    navigate('Login');
+  };
+
+  if (!sessionReady) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  if (!user || route === 'Login') {
+    return <Login onLogin={handleLogin} storageError={sessionError} />;
+  }
+
   return (
     <View style={styles.app}>
       <Topheader
-        user={undefined}
+        user={user}
         username={undefined}
         notificationCount={undefined}
         onToggleSidebar={() => setSidebarOpen((open) => !open)}
         onNavigate={navigate}
-        onLogout={undefined}
+        onLogout={handleLogout}
         onNotificationPress={undefined}
         sidebarOpen={sidebarOpen}
       />
