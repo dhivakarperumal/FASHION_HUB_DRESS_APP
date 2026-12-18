@@ -231,6 +231,9 @@ function AdminApp() {
     || isVideoManagementRoute
     || isReportsRoute
     || isReviewsRoute;
+  const activeRoutePage = route === 'AddProduct' && editingProduct
+    ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
+    : ROUTES[route] || ROUTES.Dashboard;
   useEffect(() => {
     if (route !== 'Login') {
       setVisitedRoutes((current) => (
@@ -520,13 +523,6 @@ function AdminApp() {
         <View style={[styles.page, {
           width: hideRouteHeading ? width : Math.min(width - 32, 1080),
         }]}>
-          {!hideRouteHeading && (
-            <>
-              <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
-              <Text style={styles.pageTitle}>{routePage.title}</Text>
-              <Text style={styles.pageSubtitle}>{routePage.subtitle}</Text>
-            </>
-          )}
           {cachedRoute === 'Dashboard' ? (
             <Home onNavigate={navigate} />
           ) : cachedRoute === 'Products' ? (
@@ -577,6 +573,8 @@ function AdminApp() {
         <Topheader
           user={user}
           username={undefined}
+          pageTitle={activeRoutePage.title}
+          pageSubtitle={activeRoutePage.subtitle}
           notificationCount={undefined}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           onNavigate={navigate}
@@ -715,7 +713,7 @@ function SidebarDrawer({
               />
             </View>
             <View style={styles.drawerBrandCopy}>
-              <Text style={styles.drawerBrandName}>Fashion Hub</Text>
+              <Text style={styles.drawerBrandName}>FASHION HUB &amp; DRESS STUDIO</Text>
               <Text style={styles.drawerBrandSubtitle}>&amp; Dress Studio</Text>
             </View>
             <Pressable

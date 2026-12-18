@@ -53,9 +53,8 @@ function MenuRow({ icon, label, onPress, destructive = false }) {
     >
       <HeaderIcon name={icon} color={color} size={19} />
       <Text
-        className={`ml-[11px] text-[13px] font-semibold ${
-          destructive ? 'text-danger' : 'text-text'
-        }`}
+        className={`ml-[11px] text-[13px] font-semibold ${destructive ? 'text-danger' : 'text-text'
+          }`}
       >
         {label}
       </Text>
@@ -154,17 +153,19 @@ export default function Topheader({
             />
           </View>
           <View className="ml-2 min-w-0 flex-1">
-            <Text numberOfLines={1} className="text-[14px] font-extrabold tracking-[0.1px] text-primary">
-              Fashion Hub
+            <Text
+              numberOfLines={1}
+              className="text-[14px] font-extrabold tracking-[0.1px] text-primary"
+            >
+              FASHION HUB &amp; DRESS STUDIO
             </Text>
-            {!compact ? (
-              <Text numberOfLines={1} className="mt-px text-[10px] font-medium text-muted">
-                &amp; Dress Studio
-              </Text>
-            ) : null}
+
+            <Text className="text-[12px] font-medium text-gray-500">
+              Hi, Welcome {displayName || 'User'} 👋
+            </Text>
           </View>
 
-          <View className="ml-1.5 flex-row items-center">
+          <View className="ml-1.5 shrink-0 flex-row items-center">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
@@ -182,7 +183,7 @@ export default function Topheader({
               ) : null}
             </Pressable>
 
-            
+
 
             <Pressable
               accessibilityRole="button"
@@ -212,11 +213,10 @@ export default function Topheader({
             className="absolute inset-0 bg-black/30"
           />
           <View
-            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${
-              openMenu === 'notifications'
+            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${openMenu === 'notifications'
                 ? 'max-h-[420px] w-[320px] max-w-[92%]'
                 : 'w-[248px]'
-            } mx-3`}
+              } mx-3`}
             style={{ marginTop: insets.top + 60 }}
           >
             {openMenu === 'profile' ? (
@@ -329,9 +329,8 @@ export default function Topheader({
                 accessibilityRole="button"
                 disabled={isLoggingOut}
                 onPress={() => setConfirmLogout(false)}
-                className={`mr-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-background active:opacity-70 ${
-                  isLoggingOut ? 'opacity-50' : ''
-                }`}
+                className={`mr-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-background active:opacity-70 ${isLoggingOut ? 'opacity-50' : ''
+                  }`}
               >
                 <Text className="text-[13px] font-semibold text-text">Cancel</Text>
               </Pressable>
@@ -339,9 +338,8 @@ export default function Topheader({
                 accessibilityRole="button"
                 disabled={isLoggingOut}
                 onPress={confirmSignOut}
-                className={`ml-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-primary active:opacity-70 ${
-                  isLoggingOut ? 'opacity-50' : ''
-                }`}
+                className={`ml-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-primary active:opacity-70 ${isLoggingOut ? 'opacity-50' : ''
+                  }`}
               >
                 {isLoggingOut ? (
                   <ActivityIndicator color={COLORS.background} size="small" />
