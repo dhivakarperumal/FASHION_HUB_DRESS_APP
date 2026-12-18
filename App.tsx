@@ -484,6 +484,26 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'Reports') {
+      return (
+        <View style={styles.content}>
+          <Report
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Reports' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'Reviews') {
+      return (
+        <View style={styles.content}>
+          <Review
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Reviews' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
 
     return (
       <ScrollView
@@ -520,9 +540,15 @@ function AdminApp() {
           ) : cachedRoute === 'More' ? (
             <More onNavigate={navigate} />
           ) : cachedRoute === 'Reports' ? (
-            <Report />
+            <Report
+              onNavigate={navigate}
+              onBack={() => navigate(previousRoute === 'Reports' ? 'More' : previousRoute)}
+            />
           ) : cachedRoute === 'Reviews' ? (
-            <Review />
+            <Review
+              onNavigate={navigate}
+              onBack={() => navigate(previousRoute === 'Reviews' ? 'More' : previousRoute)}
+            />
           ) : cachedRoute === 'Orders' ? (
             <Order onViewOrder={showOrderDetails} />
           ) : (

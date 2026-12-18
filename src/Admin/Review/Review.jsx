@@ -1,13 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -15,8 +18,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import MessageIcon from 'lucide-react-native/icons/message-square';
-import PlusIcon from 'lucide-react-native/icons/plus';
+import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import StarIcon from 'lucide-react-native/icons/star';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
@@ -32,7 +36,7 @@ function resolveReviewImage(image) {
   return `${origin}${image.startsWith('/') ? image : `/${image}`}`;
 }
 
-export default function Review() {
+export default function Review({ onNavigate, onBack }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [reviews, setReviews] = useState([]);
@@ -55,6 +59,27 @@ export default function Review() {
     comment: '',
     review_image: null,
   });
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
 
   const fetchReviews = useCallback(async (isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true);
@@ -190,7 +215,45 @@ export default function Review() {
   ];
 
   return (
-    <View className="mt-5">
+    <View className="w-full flex-1">
+      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
+        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="text-[18px] font-extrabold tracking-tight text-primary-dark">
+                Reviews
+              </Text>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                {loading ? 'Moderate customer feedback.' : `${reviews.length} reviews · ${stats?.pending_count || 0} pending`}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityLabel="Refresh reviews"
+            accessibilityRole="button"
+            disabled={loading || refreshing}
+            onPress={() => fetchReviews(true)}
+            className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
+          >
+            <RefreshIcon color={colors.primary} size={18} />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-28 pt-5"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="w-full max-w-[1080px] self-center px-4">
       <View className={width >= 700 ? 'flex-row gap-3' : 'gap-3'}>
         {statsCards.map((card) => (
           <View key={card.label} className={`${width >= 700 ? 'flex-1' : 'w-full'} min-h-24 justify-between rounded-2xl p-4`} style={{ backgroundColor: card.color }}>
@@ -205,9 +268,6 @@ export default function Review() {
           <SearchIcon color={colors.muted} size={18} />
           <TextInput value={search} onChangeText={setSearch} placeholder="Search reviews..." placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-sm text-text" />
         </View>
-        <Pressable onPress={() => setAddVisible(true)} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-          <PlusIcon color={colors.surface} size={20} />
-        </Pressable>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
@@ -276,6 +336,38 @@ export default function Review() {
         </View>
       )}
 
+      <View
+        pointerEvents="box-none"
+        style={[styles.fabContainer, { bottom: Math.max(insets.bottom, 8) + 78 }]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.fabPulse,
+            {
+              opacity: pulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.38, 0],
+              }),
+              transform: [{
+                scale: pulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.72, 1.75],
+                }),
+              }],
+            },
+          ]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add review"
+          onPress={() => setAddVisible(true)}
+          style={styles.fab}
+        >
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      </View>
+
       <Modal visible={Boolean(replyId)} transparent animationType="slide" onRequestClose={() => setReplyId(null)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 justify-end">
           <Pressable onPress={() => setReplyId(null)} className="absolute inset-0 bg-black/50" />
@@ -342,6 +434,43 @@ export default function Review() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+        </View>
+      </ScrollView>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fabContainer: {
+    position: 'absolute',
+    right: 20,
+    zIndex: 30,
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabPulse: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 3,
+    borderColor: '#D4A017',
+  },
+  fab: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    elevation: 8,
+  },
+  fabText: {
+    color: colors.surface,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '300',
+  },
+});
