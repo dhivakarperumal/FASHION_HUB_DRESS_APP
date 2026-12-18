@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
+import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { colors } from '../../theme/colors';
@@ -55,6 +56,12 @@ export default function UserHeader({
       <View className="ml-1 flex-row items-center">
         <HeaderAction label="Search products" onPress={() => onNavigate('Shop')}>
           <SearchIcon color={colors.primary} size={19} strokeWidth={2} />
+        </HeaderAction>
+        <HeaderAction
+          label="My orders"
+          onPress={() => onNavigate('Account', { section: 'orders' })}
+        >
+          <ClipboardListIcon color={colors.primary} size={19} strokeWidth={2} />
         </HeaderAction>
         <HeaderAction
           label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
