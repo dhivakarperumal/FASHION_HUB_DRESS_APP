@@ -22,7 +22,7 @@ const TABS = [
   { id: 'Home', label: 'Home', destination: 'Dashboard', icon: 'home' },
   { id: 'Products', label: 'Products', destination: 'Products', icon: 'products' },
   { id: 'Order', label: 'Order', destination: 'Orders', icon: 'orders' },
-  { id: 'More', label: 'More', destination: null, icon: 'more' },
+  { id: 'More', label: 'More', destination: 'More', icon: 'more' },
 ];
 
 const QUICK_ACTIONS = [
@@ -30,13 +30,6 @@ const QUICK_ACTIONS = [
   { label: 'Create Bill', destination: 'Billing', icon: 'billing' },
   { label: 'Add Order', destination: 'AddOrder', icon: 'orders' },
   { label: 'Add Customer', destination: 'AddCustomer', icon: 'customer' },
-];
-
-const MORE_LINKS = [
-  { label: 'Customers', destination: 'Customers', icon: 'customer' },
-  { label: 'Categories', destination: 'Categories', icon: 'categories' },
-  { label: 'Reports', destination: 'Reports', icon: 'reports' },
-  { label: 'Settings', destination: 'Settings', icon: 'settings' },
 ];
 
 const ICONS = {
@@ -149,11 +142,6 @@ export default function Bottombar({
     navigate(item.destination, activeKey);
   };
 
-  const selectMoreLink = (item) => {
-    setOpenMenu(null);
-    navigate(item.destination, 'More');
-  };
-
   return (
     <>
       <View
@@ -198,9 +186,8 @@ export default function Bottombar({
               active={currentTab === tab.id}
               onPress={() => {
                 if (tab.id === 'More') {
-                  setSelectedTab('More');
-                  setOpenMenu('more');
-                  return;
+                    navigate(tab.destination, tab.id);
+                    return;
                 }
                 navigate(tab.destination, tab.id);
               }}
@@ -215,15 +202,6 @@ export default function Bottombar({
         items={QUICK_ACTIONS}
         onClose={() => setOpenMenu(null)}
         onSelect={selectQuickAction}
-        insets={insets}
-      />
-      <MenuSheet
-        visible={openMenu === 'more'}
-        title="More"
-        subtitle="Explore admin tools"
-        items={MORE_LINKS}
-        onClose={() => setOpenMenu(null)}
-        onSelect={selectMoreLink}
         insets={insets}
       />
     </>

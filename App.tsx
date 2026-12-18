@@ -24,6 +24,11 @@ import Products from './src/Admin/Screens/Products';
 import AddProducts from './src/Admin/Products/AddProducts';
 import ProductsDetails from './src/Admin/Products/ProductsDetails';
 import Topheader from './src/Admin/Navigation/Topheader';
+import More from './src/Admin/Screens/More';
+import Categery from './src/Admin/Products/Categery';
+import Customer from './src/Admin/Customers/Customer';
+import Stock from './src/Admin/Products/Stock';
+import Order from './src/Admin/Screens/Order';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -79,6 +84,10 @@ const ROUTES = {
     title: 'Categories',
     subtitle: 'Organize your product catalog.',
   },
+  Stock: {
+    title: 'Stock',
+    subtitle: 'Manage inventory and stock levels.',
+  },
   Reports: {
     title: 'Reports',
     subtitle: 'Review your store reports.',
@@ -86,6 +95,10 @@ const ROUTES = {
   Settings: {
     title: 'Settings',
     subtitle: 'Manage your admin preferences.',
+  },
+  More: {
+    title: 'More',
+    subtitle: 'Manage additional store tools.',
   },
   Profile: {
     title: 'User Profile',
@@ -129,6 +142,7 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   Billing: 'More',
   Orders: 'Order',
   AddOrder: 'Order',
+  More: 'More',
 };
 
 function isRoute(destination: string): destination is Route {
@@ -331,6 +345,16 @@ function AdminApp() {
               />
             ) : route === 'AddProduct' ? (
               <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
+            ) : route === 'More' ? (
+              <More onNavigate={navigate} />
+            ) : route === 'Categories' ? (
+              <Categery />
+            ) : route === 'Customers' ? (
+              <Customer />
+            ) : route === 'Stock' ? (
+              <Stock />
+            ) : route === 'Orders' ? (
+              <Order />
             ) : (
               <ModulePlaceholder title={page.title} />
             )}
