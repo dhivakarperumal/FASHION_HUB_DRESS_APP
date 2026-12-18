@@ -5,7 +5,7 @@ import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const HEADER_GOLD = '#FFE28A';
+const HEADER_WHITE = '#FFFFFF';
 
 function HeaderAction({ label, count, onPress, children }) {
   return (
@@ -60,13 +60,13 @@ export default function UserHeader({
           <View className="ml-2 min-w-0 flex-1">
             <Text
               numberOfLines={1}
-              className="font-serif text-[15px] font-extrabold text-[#FFE28A]"
+              className="font-serif text-[15px] font-extrabold text-white"
             >
               Fashion Hub
             </Text>
             <Text
               numberOfLines={1}
-              className="font-serif text-[10px] font-semibold text-[#FFE28A]"
+              className="font-serif text-[10px] font-semibold text-white"
             >
               &amp; Dress Studio
             </Text>
@@ -75,24 +75,24 @@ export default function UserHeader({
 
         <View className="ml-2 flex-row items-center gap-2">
           <HeaderAction label="Search products" onPress={() => onNavigate('Shop')}>
-            <SearchIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+            <SearchIcon color={HEADER_WHITE} size={19} strokeWidth={2} />
           </HeaderAction>
           <HeaderAction
             label="My orders"
             onPress={() => onNavigate('Account', { section: 'orders' })}
           >
-            <ClipboardListIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+            <ClipboardListIcon color={HEADER_WHITE} size={19} strokeWidth={2} />
           </HeaderAction>
           <HeaderAction
             label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
             onPress={() => onNavigate('Account')}
           >
             {user?.name || user?.username ? (
-              <Text className="text-lg font-extrabold text-[#FFE28A]">
+              <Text className="text-lg font-extrabold text-white">
                 {(user.name || user.username).trim().charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <UserRoundIcon color={HEADER_GOLD} size={19} strokeWidth={2} />
+              <UserRoundIcon color={HEADER_WHITE} size={19} strokeWidth={2} />
             )}
           </HeaderAction>
         </View>
