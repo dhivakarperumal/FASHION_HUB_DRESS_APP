@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
 import GiftIcon from 'lucide-react-native/icons/gift';
@@ -21,6 +22,7 @@ import HeartIcon from 'lucide-react-native/icons/heart';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
 import PercentIcon from 'lucide-react-native/icons/percent';
 import PlusIcon from 'lucide-react-native/icons/plus';
+import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
@@ -54,7 +56,7 @@ const EMPTY_FORM = {
   show_in_header: false,
 };
 
-export default function TopTageoffers() {
+export default function TopTageoffers({ onNavigate, onBack }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [offers, setOffers] = useState(null);
@@ -178,15 +180,6 @@ export default function TopTageoffers() {
     }
   };
 
-  if (loading && offers === null) {
-    return (
-      <View className="mt-5 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="mt-3 text-xs font-bold text-muted">Loading offers...</Text>
-      </View>
-    );
-  }
-
   const allOffers = offers || [];
   const activeCount = allOffers.filter((offer) => offer.status === 'active').length;
   const inactiveCount = allOffers.filter((offer) => offer.status !== 'active').length;
@@ -201,8 +194,70 @@ export default function TopTageoffers() {
   ];
 
   return (
-    <View className="mt-5">
-      <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+    <View className="w-full flex-1">
+      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
+        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
+              >
+                Top Tag Offers
+              </Text>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                {loading && offers === null
+                  ? 'Manage promotions and website header offers.'
+                  : `${allOffers.length} offers · ${headerOfferCount} in header`}
+              </Text>
+            </View>
+          </View>
+
+          <View className="shrink-0 flex-row items-center gap-2">
+            <Pressable
+              accessibilityLabel="Refresh offers"
+              accessibilityRole="button"
+              className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
+              disabled={loading}
+              onPress={fetchOffers}
+            >
+              <RefreshIcon color={colors.primary} size={18} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Add offer"
+              accessibilityRole="button"
+              onPress={() => openForm()}
+              className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-3 active:opacity-80"
+            >
+              <PlusIcon color={colors.surface} size={16} />
+              <Text className="text-xs font-bold text-surface">Add</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-28 pt-5"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="w-full max-w-[1080px] self-center px-4">
+          {loading && offers === null ? (
+            <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
+              <ActivityIndicator color={colors.primary} />
+              <Text className="mt-3 text-xs font-bold text-muted">Loading offers...</Text>
+            </View>
+          ) : (
+            <>
+              <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           const selected = statusFilter === stat.key;
@@ -303,6 +358,10 @@ export default function TopTageoffers() {
           })}
         </View>
       )}
+            </>
+          )}
+        </View>
+      </ScrollView>
 
       <Modal visible={Boolean(dialog)} transparent animationType="slide" onRequestClose={() => setDialog(null)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 justify-end">

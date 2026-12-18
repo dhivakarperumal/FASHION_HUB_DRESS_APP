@@ -31,6 +31,7 @@ import Stock from './src/Admin/Products/Stock';
 import Order from './src/Admin/Screens/Order';
 import Orderdetails from './src/Admin/Orders/Orderdetails';
 import TopTageoffers from './src/Admin/Marketings/TopTageoffers';
+import BannerManagement from './src/Admin/Marketings/BannerManagement';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -97,6 +98,10 @@ const ROUTES = {
   TopTagOffers: {
     title: 'Top Tag Offers',
     subtitle: 'Manage promotions and website header offers.',
+  },
+  BannerManagement: {
+    title: 'Banner Management',
+    subtitle: 'Manage hero and promotional banners.',
   },
   Reports: {
     title: 'Reports',
@@ -188,6 +193,7 @@ function AdminApp() {
   const isCategoriesRoute = route === 'Categories';
   const isStockRoute = route === 'Stock';
   const isTopTagOffersRoute = route === 'TopTagOffers';
+  const isBannerManagementRoute = route === 'BannerManagement';
   const hidePageHeading =
     isAddProductRoute
     || isProductDetailsRoute
@@ -195,7 +201,8 @@ function AdminApp() {
     || isCustomersRoute
     || isCategoriesRoute
     || isStockRoute
-    || isTopTagOffersRoute;
+    || isTopTagOffersRoute
+    || isBannerManagementRoute;
   const page = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -376,15 +383,17 @@ function AdminApp() {
         </View>
       ) : isTopTagOffersRoute ? (
         <View style={styles.content}>
-          <ScrollView
-            style={styles.content}
-            contentContainerStyle={styles.contentContainer}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={[styles.page, { width: Math.min(width - 32, 1080) }]}>
-              <TopTageoffers />
-            </View>
-          </ScrollView>
+          <TopTageoffers
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'TopTagOffers' ? 'More' : previousRoute)}
+          />
+        </View>
+      ) : isBannerManagementRoute ? (
+        <View style={styles.content}>
+          <BannerManagement
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'BannerManagement' ? 'More' : previousRoute)}
+          />
         </View>
       ) : (
         <ScrollView
