@@ -12,6 +12,9 @@ import Shop from './Screens/Shop';
 import Wishlist from './Screens/Wishlist';
 import Orders from './Screens/Orders';
 import More from './Screens/More';
+import About from './Screens/About';
+import Contact from './Screens/Contact';
+import PrivacyPolicy from './Screens/PrivacyPolicy';
 import UserHeader from './Navigation/UserHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
 import {
@@ -233,6 +236,12 @@ export default function UserApp({ user, onLogout }) {
         <Orders onNavigate={navigate} />
       ) : route === 'More' ? (
         <More user={user} onNavigate={navigate} onLogout={onLogout} />
+      ) : route === 'About' ? (
+        <About onNavigate={navigate} />
+      ) : route === 'Contact' ? (
+        <Contact />
+      ) : route === 'Privacy' ? (
+        <PrivacyPolicy onNavigate={navigate} />
       ) : (
         <Home
           onNavigate={navigate}

@@ -61,6 +61,21 @@ export default function More({ user, onNavigate, onLogout }) {
             description="Browse the latest collections."
             onPress={() => onNavigate('Shop')}
           />
+          <MoreLink
+            title="About Us"
+            description="Learn about our story, values, and team."
+            onPress={() => onNavigate('About')}
+          />
+          <MoreLink
+            title="Contact Us"
+            description="Get in touch with Fashion Hub & Dress Studio."
+            onPress={() => onNavigate('Contact')}
+          />
+          <MoreLink
+            title="Privacy Policy"
+            description="Read how we handle your information."
+            onPress={() => onNavigate('Privacy')}
+          />
         </View>
 
         <Pressable
