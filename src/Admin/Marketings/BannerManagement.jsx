@@ -1,13 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
   TextInput,
@@ -21,7 +24,6 @@ import BoxIcon from 'lucide-react-native/icons/image';
 import FileTextIcon from 'lucide-react-native/icons/file-text';
 import LinkIcon from 'lucide-react-native/icons/link';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
-import PlusIcon from 'lucide-react-native/icons/plus';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
@@ -62,6 +64,27 @@ export default function BannerManagement({ onNavigate, onBack }) {
   const [banner, setBanner] = useState(EMPTY_BANNER);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
 
   const fetchBanners = useCallback(async (isRefresh = false) => {
     setLoading(!isRefresh);
@@ -229,15 +252,6 @@ export default function BannerManagement({ onNavigate, onBack }) {
             >
               <RefreshIcon color={colors.primary} size={18} />
             </Pressable>
-            <Pressable
-              accessibilityLabel="Add banner"
-              accessibilityRole="button"
-              onPress={openAdd}
-              className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-3 active:opacity-80"
-            >
-              <PlusIcon color={colors.surface} size={16} />
-              <Text className="text-xs font-bold text-surface">Add</Text>
-            </Pressable>
           </View>
         </View>
       </View>
@@ -287,9 +301,6 @@ export default function BannerManagement({ onNavigate, onBack }) {
         </View>
         <Pressable onPress={() => fetchBanners(true)} className="h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
           <RefreshIcon color={colors.primary} size={18} />
-        </Pressable>
-        <Pressable onPress={openAdd} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-          <PlusIcon color={colors.surface} size={20} />
         </Pressable>
       </View>
 
@@ -368,6 +379,38 @@ export default function BannerManagement({ onNavigate, onBack }) {
         </View>
       </ScrollView>
 
+      <View
+        pointerEvents="box-none"
+        style={[styles.fabContainer, { bottom: Math.max(insets.bottom, 8) + 78 }]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.fabPulse,
+            {
+              opacity: pulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.38, 0],
+              }),
+              transform: [{
+                scale: pulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.72, 1.75],
+                }),
+              }],
+            },
+          ]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add banner"
+          onPress={openAdd}
+          style={styles.fab}
+        >
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      </View>
+
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => !saving && setModalVisible(false)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 justify-end">
           <Pressable onPress={() => !saving && setModalVisible(false)} className="absolute inset-0 bg-black/50" />
@@ -440,3 +483,38 @@ export default function BannerManagement({ onNavigate, onBack }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fabContainer: {
+    position: 'absolute',
+    right: 20,
+    zIndex: 30,
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabPulse: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 3,
+    borderColor: '#D4A017',
+  },
+  fab: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    elevation: 8,
+  },
+  fabText: {
+    color: colors.surface,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '300',
+  },
+});
