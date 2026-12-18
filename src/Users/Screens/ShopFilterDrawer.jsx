@@ -3,11 +3,13 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  StatusBar,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import XIcon from 'lucide-react-native/icons/x';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
 
 const GENDERS = ['All', 'Women', 'Men', 'Girls', 'Boys', 'Kids', 'Unisex'];
@@ -40,6 +42,7 @@ export default function ShopFilterDrawer({
   resultsCount,
   onClear,
 }) {
+  const insets = useSafeAreaInsets();
   const priceValue = priceLimit == null ? '' : String(priceLimit);
 
   return (
@@ -50,14 +53,19 @@ export default function ShopFilterDrawer({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View className="flex-1 flex-row">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close filters"
-          onPress={onClose}
-          className="absolute inset-0 bg-black/50"
+      <View
+        className="flex-1 bg-background"
+        style={{
+          paddingTop: insets.top,
+          paddingBottom: Math.max(insets.bottom, 8),
+        }}
+      >
+        <StatusBar
+          barStyle="dark-content"
+          backgroundColor="transparent"
+          translucent
         />
-        <View className="h-full w-[88%] max-w-[420px] bg-background">
+        <View className="flex-1 bg-background">
           <View className="flex-row items-center justify-between border-b border-border bg-surface px-5 py-4">
             <View>
               <Text className="text-xl font-extrabold text-primary">

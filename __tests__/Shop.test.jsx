@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { beforeEach, expect, jest, test } from '@jest/globals';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import useProducts from '../src/Users/hooks/useProducts';
 import Shop from '../src/Users/Screens/Shop';
 
@@ -63,7 +64,11 @@ beforeEach(() => {
 test('opens the filter sidebar and filters products by gender', async () => {
   let screen;
   await act(() => {
-    screen = ReactTestRenderer.create(<Shop wishlistIds={new Set()} />);
+    screen = ReactTestRenderer.create(
+      <SafeAreaProvider>
+        <Shop wishlistIds={new Set()} />
+      </SafeAreaProvider>,
+    );
   });
 
   act(() => {
