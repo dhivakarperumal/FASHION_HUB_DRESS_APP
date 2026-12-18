@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import LogOutIcon from 'lucide-react-native/icons/log-out';
 import { colors } from '../theme/colors';
 import Cart from './Screens/Cart';
-import Home from './Screens/Home';
+import Home from './Home/Home';
 import Shop from './Screens/Shop';
 import UserBottomBar from './Navigation/UserBottomBar';
 import { getAvailableStock, getProductId } from './utils/catalog';
