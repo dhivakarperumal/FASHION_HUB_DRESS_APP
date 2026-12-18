@@ -54,7 +54,7 @@ export default function Wishlist({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-28 pt-5"
+      contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
     >
       <Text className="text-2xl font-extrabold text-primary">My Wishlist</Text>

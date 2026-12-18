@@ -695,7 +695,7 @@ export default function Checkout({
 
   if (isLoading && !items.length) {
     return (
-      <View className="flex-1 items-center justify-center px-6">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color={colors.primary} />
         <Text className="mt-3 text-sm text-muted">Loading your cart...</Text>
       </View>
@@ -704,7 +704,7 @@ export default function Checkout({
 
   if (cartError && !items.length) {
     return (
-      <View className="flex-1 justify-center px-5">
+      <View className="flex-1 justify-center">
         <Text accessibilityRole="alert" className="text-sm text-danger">
           {cartError}
         </Text>
@@ -721,7 +721,7 @@ export default function Checkout({
 
   if (!items.length) {
     return (
-      <View className="flex-1 items-center justify-center px-6">
+      <View className="flex-1 items-center justify-center">
         <Text className="text-lg font-extrabold text-primary-dark">
           Your cart is empty
         </Text>
@@ -735,7 +735,7 @@ export default function Checkout({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-32 pt-5"
+      contentContainerClassName="pb-32 pt-5"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >

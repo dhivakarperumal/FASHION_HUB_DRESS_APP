@@ -135,7 +135,7 @@ export default function Home({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-28 pt-5"
+      contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
     >
       <BannerSection onNavigate={onNavigate} />

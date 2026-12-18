@@ -58,7 +58,7 @@ export default function Shop({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-28 pt-5"
+      contentContainerClassName="pb-28 pt-5"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >

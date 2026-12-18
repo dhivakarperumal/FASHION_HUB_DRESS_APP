@@ -167,7 +167,7 @@ export default function Account({
     <>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-4 pb-32 pt-5"
+        contentContainerClassName="pb-32 pt-5"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

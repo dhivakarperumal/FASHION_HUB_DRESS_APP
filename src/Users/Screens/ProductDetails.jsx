@@ -198,7 +198,7 @@ export default function ProductDetails({
 
   if (!product) {
     return (
-      <View className="flex-1 px-4 pt-5">
+      <View className="flex-1 pt-5">
         <Pressable
           accessibilityRole="button"
           onPress={onBack}
@@ -221,7 +221,7 @@ export default function ProductDetails({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="px-4 pb-32 pt-4"
+      contentContainerClassName="pb-32 pt-4"
       showsVerticalScrollIndicator={false}
     >
       <Pressable
