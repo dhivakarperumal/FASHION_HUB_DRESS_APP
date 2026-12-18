@@ -13,7 +13,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BellIcon from 'lucide-react-native/icons/bell';
 import LogOutIcon from 'lucide-react-native/icons/log-out';
 import MenuIcon from 'lucide-react-native/icons/menu';
+import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import UserIcon from 'lucide-react-native/icons/user-round';
+import api from '../../api';
 import { colors } from '../../theme/colors';
 
 const COLORS = {
@@ -79,6 +81,9 @@ export default function Topheader({
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [lowStockLoading, setLowStockLoading] = useState(false);
+  const [lowStockError, setLowStockError] = useState('');
+  const [lowStockProducts, setLowStockProducts] = useState([]);
   const displayName = getDisplayName(user, username);
   const initial = displayName.trim().charAt(0).toUpperCase() || '?';
   const notificationList = Array.isArray(notifications) ? notifications : [];
@@ -127,6 +132,36 @@ export default function Topheader({
     onNotificationPress?.(notification);
   };
 
+  const getStockLevel = (product) => {
+    const stock = Number(product?.total_stock ?? product?.stock ?? product?.total_quantity ?? 0);
+    return Number.isFinite(stock) ? Math.max(0, stock) : 0;
+  };
+
+  const isLowStockProduct = (product) => {
+    const stock = getStockLevel(product);
+    return stock > 0 && stock < 10;
+  };
+
+  const showLowStockPopup = async () => {
+    setOpenMenu(openMenu === 'lowStock' ? null : 'lowStock');
+    setLowStockLoading(true);
+    setLowStockError('');
+    try {
+      const { data } = await api.get('/products/mine', {
+        params: { page: 1, limit: 100, status: 'Low Stock' },
+      });
+      const rows = Array.isArray(data) ? data : data?.products;
+      setLowStockProducts(
+        (Array.isArray(rows) ? rows : []).filter(isLowStockProduct),
+      );
+    } catch (error) {
+      setLowStockProducts([]);
+      setLowStockError(error?.message || 'Could not load low stock products.');
+    } finally {
+      setLowStockLoading(false);
+    }
+  };
+
   return (
     <>
       <View
@@ -166,6 +201,19 @@ export default function Topheader({
           </View>
 
           <View className="ml-1.5 shrink-0 flex-row items-center">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show low stock products"
+              onPress={showLowStockPopup}
+              className="h-10 flex-row items-center justify-center rounded-xl px-1.5 active:opacity-70"
+            >
+              <TrendingDownIcon color={COLORS.secondary} size={20} />
+              {!compact ? (
+                <Text className="ml-1 text-[11px] font-bold text-secondary">
+                  Low Stock
+                </Text>
+              ) : null}
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
@@ -213,7 +261,7 @@ export default function Topheader({
             className="absolute inset-0 bg-black/30"
           />
           <View
-            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${openMenu === 'notifications'
+            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${openMenu === 'notifications' || openMenu === 'lowStock'
                 ? 'max-h-[420px] w-[320px] max-w-[92%]'
                 : 'w-[248px]'
               } mx-3`}
@@ -240,6 +288,56 @@ export default function Topheader({
                   destructive
                   onPress={requestLogout}
                 />
+              </>
+            ) : openMenu === 'lowStock' ? (
+              <>
+                <View className="flex-row items-center justify-between border-b border-border pb-2.5">
+                  <View>
+                    <Text className="text-[15px] font-bold text-primary">Low Stock Products</Text>
+                    <Text className="mt-0.5 text-[10px] text-muted">
+                      {lowStockLoading ? 'Loading...' : `${lowStockProducts.length} products`}
+                    </Text>
+                  </View>
+                </View>
+                {lowStockLoading ? (
+                  <View className="items-center py-7">
+                    <ActivityIndicator color={COLORS.primary} />
+                  </View>
+                ) : lowStockError ? (
+                  <Text className="py-6 text-center text-xs text-danger">{lowStockError}</Text>
+                ) : lowStockProducts.length ? (
+                  <ScrollView className="shrink" showsVerticalScrollIndicator={false}>
+                    {lowStockProducts.map((product, index) => (
+                      <Pressable
+                        key={product?.id || product?._id || `${product?.name || 'product'}-${index}`}
+                        onPress={() => {
+                          closeMenu();
+                          onNavigate?.('Stock');
+                        }}
+                        className="flex-row items-center border-b border-border py-3 active:opacity-70"
+                      >
+                        <View className="mr-2.5 h-9 w-9 items-center justify-center rounded-xl bg-[#FFF7E6]">
+                          <TrendingDownIcon color="#B45309" size={18} />
+                        </View>
+                        <View className="min-w-0 flex-1">
+                          <Text numberOfLines={1} className="text-xs font-semibold text-text">
+                            {product?.name || product?.title || 'Unnamed product'}
+                          </Text>
+                          <Text numberOfLines={1} className="mt-0.5 text-[10px] text-muted">
+                            {product?.sku || product?.category || 'Low stock item'}
+                          </Text>
+                        </View>
+                        <Text className="ml-2 text-base font-black text-[#B45309]">
+                          {getStockLevel(product)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <View className="items-center py-[26px]">
+                    <Text className="text-[13px] font-semibold text-text">No low stock products</Text>
+                  </View>
+                )}
               </>
             ) : (
               <>

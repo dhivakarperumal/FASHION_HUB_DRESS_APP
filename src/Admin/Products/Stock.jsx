@@ -80,12 +80,12 @@ function normalizeVariants(product) {
   }));
 }
 
-export default function Stock({ onNavigate, onBack }) {
+export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [viewMode, setViewMode] = useState('card');
   const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState([]);
@@ -104,6 +104,11 @@ export default function Stock({ onNavigate, onBack }) {
     const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => clearTimeout(timeout);
   }, [search]);
+
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+    setCurrentPage(1);
+  }, [initialStatus]);
 
   const fetchProducts = useCallback(async (isRefresh = false) => {
     setLoading(!isRefresh);

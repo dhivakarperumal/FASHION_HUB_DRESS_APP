@@ -203,6 +203,7 @@ function AdminApp() {
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [visitedRoutes, setVisitedRoutes] = useState<Route[]>(['Dashboard']);
+  const [stockInitialStatus, setStockInitialStatus] = useState('All');
   const productFabPulse = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -331,10 +332,25 @@ function AdminApp() {
     if (nextRoute !== route && route !== 'Login') {
       setPreviousRoute(route);
     }
+    if (nextRoute === 'Stock') {
+      setStockInitialStatus('All');
+    }
     setEditingProduct(null);
     setSelectedProduct(null);
     setSelectedOrder(null);
     setRoute(nextRoute);
+    setSidebarOpen(false);
+  };
+
+  const showLowStock = () => {
+    if (route !== 'Login' && route !== 'Stock') {
+      setPreviousRoute(route);
+    }
+    setEditingProduct(null);
+    setSelectedProduct(null);
+    setSelectedOrder(null);
+    setStockInitialStatus('Low Stock');
+    setRoute('Stock');
     setSidebarOpen(false);
   };
 
@@ -441,6 +457,7 @@ function AdminApp() {
       return (
         <View style={styles.content}>
           <Stock
+            initialStatus={stockInitialStatus}
             onNavigate={navigate}
             onBack={() => navigate(previousRoute === 'Stock' ? 'More' : previousRoute)}
           />
@@ -578,6 +595,7 @@ function AdminApp() {
           notificationCount={undefined}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           onNavigate={navigate}
+          onLowStockPress={showLowStock}
           onLogout={handleLogout}
           onNotificationPress={undefined}
           sidebarOpen={sidebarOpen}
