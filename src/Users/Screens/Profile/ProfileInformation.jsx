@@ -11,7 +11,7 @@ import { colors } from '../../../theme/colors';
 import api from '../../../api';
 
 const FIELD_CLASS =
-  'mt-1 min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text';
+  'mt-1 min-h-11 rounded-xl border border-secondary bg-[#FFF9F0] px-3 text-sm text-text';
 
 export default function ProfileInformation({ profile, onProfileChange }) {
   const [form, setForm] = useState({
@@ -84,7 +84,7 @@ export default function ProfileInformation({ profile, onProfileChange }) {
   };
 
   return (
-    <View className="p-4">
+    <View className="bg-[#FFFCF5] p-4">
       <View className="mt-5 gap-4">
         <ProfileField
           label="Full name"
@@ -113,7 +113,7 @@ export default function ProfileInformation({ profile, onProfileChange }) {
         />
         <View>
           <Text className="text-xs font-bold text-primary-dark">Username</Text>
-          <View className={`${FIELD_CLASS} justify-center bg-background`}>
+          <View className={`${FIELD_CLASS} justify-center`}>
             <Text className="text-sm text-muted">
               {profile.username || 'Not set'}
             </Text>
@@ -142,7 +142,7 @@ export default function ProfileInformation({ profile, onProfileChange }) {
         accessibilityState={{ disabled: saving }}
         disabled={saving}
         onPress={saveProfile}
-        className="mt-5 min-h-12 flex-row items-center justify-center rounded-xl bg-primary px-4"
+        className="mt-5 min-h-12 flex-row items-center justify-center rounded-xl border border-secondary bg-primary-dark px-4 shadow-sm"
       >
         {saving ? (
           <>

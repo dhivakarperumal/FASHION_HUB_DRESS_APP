@@ -14,6 +14,10 @@ import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import PackageSearchIcon from 'lucide-react-native/icons/package-search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
+import MailIcon from 'lucide-react-native/icons/mail';
+import PencilIcon from 'lucide-react-native/icons/pencil';
+import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { getProductImageUri } from '../utils/catalog';
@@ -59,6 +63,13 @@ const SECTIONS = [
     description: 'Update your password and keep your account secure.',
     Icon: KeyRoundIcon,
   },
+];
+
+const QUICK_LINKS = [
+  { id: 'profile', label: 'My Profile', Icon: UserRoundIcon },
+  { id: 'orders', label: 'My Orders', Icon: ShoppingBagIcon },
+  { id: 'track', label: 'Track Order', Icon: PackageSearchIcon },
+  { id: 'address', label: 'My Address', Icon: MapPinIcon },
 ];
 
 export default function Account({
@@ -171,48 +182,67 @@ export default function Account({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text className="text-2xl font-extrabold text-primary">My Account</Text>
-        <Text className="mt-1 text-sm text-muted">
-          Your profile, orders, addresses, and account security.
-        </Text>
+        <View>
+          <Text className="font-serif text-[27px] font-extrabold text-primary-dark">
+            My Account
+          </Text>
+          <View className="mt-1 h-[3px] w-24 rounded-full bg-secondary" />
+          <Text className="mt-2 text-sm leading-5 text-muted">
+            Your profile, orders, addresses, and account security.
+          </Text>
+        </View>
 
-        <View className="mt-5 overflow-hidden rounded-2xl bg-primary-dark">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit your profile"
+          onPress={() => setActiveSection('profile')}
+          className="mt-5 overflow-hidden rounded-[24px] border border-secondary bg-primary-dark shadow-md"
+        >
           <View className="flex-row items-center p-4">
-            <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-secondary">
+            <View className="relative h-[66px] w-[66px] items-center justify-center rounded-full border-[3px] border-surface bg-secondary-light">
               {avatarUri ? (
                 <Image
                   source={{ uri: avatarUri }}
-                  className="h-full w-full"
+                  className="h-full w-full rounded-full"
                   resizeMode="cover"
                   accessibilityLabel={`${displayName}'s profile photo`}
                 />
               ) : (
-                <Text className="text-xl font-extrabold text-primary-dark">
+                <Text className="font-serif text-3xl font-extrabold text-primary-dark">
                   {initials || 'U'}
                 </Text>
               )}
+              <View className="absolute -bottom-1 -right-1 h-7 w-7 items-center justify-center rounded-full border-2 border-primary-dark bg-surface">
+                <PencilIcon color={colors.primary} size={13} />
+              </View>
             </View>
-            <View className="ml-3 min-w-0 flex-1">
+            <View className="ml-4 min-w-0 flex-1">
               <Text
                 numberOfLines={1}
-                className="text-base font-extrabold text-surface"
+                className="font-serif text-xl font-extrabold text-surface"
               >
                 {displayName}
               </Text>
-              <Text numberOfLines={1} className="mt-1 text-xs text-surface/75">
-                {profile.email || 'Email not provided'}
-              </Text>
-              {profile.phone ? (
-                <Text numberOfLines={1} className="mt-1 text-[10px] text-surface/70">
-                  {profile.phone}
+              <View className="mt-2 flex-row items-center">
+                <MailIcon color="#FFFFFF" size={15} />
+                <Text numberOfLines={1} className="ml-2 flex-1 text-xs text-surface/90">
+                  {profile.email || 'Email not provided'}
                 </Text>
+              </View>
+              {profile.phone ? (
+                <View className="mt-1 flex-row items-center">
+                  <PhoneIcon color="#FFFFFF" size={14} />
+                  <Text numberOfLines={1} className="ml-2 text-xs text-surface/90">
+                    {profile.phone}
+                  </Text>
+                </View>
               ) : null}
             </View>
-            {profileLoading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : null}
+            {profileLoading ? <ActivityIndicator color="#FFFFFF" size="small" /> : null}
+            <View className="mx-3 h-14 w-px bg-secondary" />
+            <ChevronRightIcon color="#FFFFFF" size={25} />
           </View>
-        </View>
+        </Pressable>
 
         {profileError ? (
           <View className="mt-3 rounded-xl border border-danger/20 bg-danger/5 p-3">
@@ -229,14 +259,8 @@ export default function Account({
           </View>
         ) : null}
 
-        <ScrollView
-          horizontal
-          className="mt-5"
-          contentContainerClassName="gap-2"
-          showsHorizontalScrollIndicator={false}
-          accessibilityLabel="Profile sections"
-        >
-          {SECTIONS.map(({ id, label, Icon }) => {
+        <View className="mt-4 flex-row gap-2">
+          {QUICK_LINKS.map(({ id, label, Icon }) => {
             const selected = id === activeSection;
             return (
               <Pressable
@@ -244,33 +268,46 @@ export default function Account({
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => setActiveSection(id)}
-                className={`min-h-10 flex-row items-center rounded-full border px-3 ${
+                className={`min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border px-1 py-3 shadow-sm ${
                   selected
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-surface'
+                    ? 'border-secondary bg-secondary-light/25'
+                    : 'border-secondary-light bg-surface'
                 }`}
               >
-                <Icon color={selected ? '#FFFFFF' : colors.primary} size={14} />
+                <Icon color={colors.primary} size={21} strokeWidth={2.5} />
                 <Text
-                  className={`ml-1.5 text-[10px] font-bold ${
-                    selected ? 'text-surface' : 'text-primary-dark'
-                  }`}
+                  numberOfLines={1}
+                  className="mt-2 text-center text-[9px] font-bold text-primary-dark"
                 >
                   {label}
                 </Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        <View className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeSection === 'password' }}
+          onPress={() => setActiveSection('password')}
+          className="mt-3 flex-row items-center self-end rounded-full border border-secondary-light bg-surface px-3 py-1.5"
+        >
+          <KeyRoundIcon color={colors.primary} size={13} />
+          <Text className="ml-1.5 text-[10px] font-bold text-primary-dark">
+            Change password
+          </Text>
+        </Pressable>
+
+        <View className="mt-4 overflow-hidden rounded-[24px] border border-secondary bg-surface shadow-md">
           <View className="flex-row items-center bg-primary-dark px-4 py-4">
-            <ActiveIcon color="#FFFFFF" size={20} />
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
+              <ActiveIcon color="#FFFFFF" size={22} />
+            </View>
             <View className="ml-3 flex-1">
-              <Text className="font-serif text-lg font-extrabold text-surface">
+              <Text className="font-serif text-xl font-extrabold text-surface">
                 {activeSectionData.title}
               </Text>
-              <Text className="mt-0.5 text-[10px] text-surface/75">
+              <Text className="mt-0.5 text-xs leading-4 text-surface/80">
                 {activeSectionData.description}
               </Text>
             </View>
