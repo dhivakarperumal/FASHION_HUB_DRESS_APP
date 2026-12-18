@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
   TextInput,
@@ -21,7 +24,6 @@ import GiftIcon from 'lucide-react-native/icons/gift';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
 import PercentIcon from 'lucide-react-native/icons/percent';
-import PlusIcon from 'lucide-react-native/icons/plus';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
@@ -68,6 +70,27 @@ export default function TopTageoffers({ onNavigate, onBack }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [deletingId, setDeletingId] = useState(null);
   const [updatingHeaderIds, setUpdatingHeaderIds] = useState([]);
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
 
   const fetchOffers = useCallback(async () => {
     setLoading(true);
@@ -231,15 +254,6 @@ export default function TopTageoffers({ onNavigate, onBack }) {
             >
               <RefreshIcon color={colors.primary} size={18} />
             </Pressable>
-            <Pressable
-              accessibilityLabel="Add offer"
-              accessibilityRole="button"
-              onPress={() => openForm()}
-              className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-3 active:opacity-80"
-            >
-              <PlusIcon color={colors.surface} size={16} />
-              <Text className="text-xs font-bold text-surface">Add</Text>
-            </Pressable>
           </View>
         </View>
       </View>
@@ -292,9 +306,6 @@ export default function TopTageoffers({ onNavigate, onBack }) {
             className="h-12 flex-1 px-3 text-sm text-text"
           />
         </View>
-        <Pressable onPress={() => openForm()} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-          <PlusIcon color={colors.surface} size={20} />
-        </Pressable>
       </View>
 
       {filteredOffers.length === 0 ? (
@@ -362,6 +373,38 @@ export default function TopTageoffers({ onNavigate, onBack }) {
           )}
         </View>
       </ScrollView>
+
+      <View
+        pointerEvents="box-none"
+        style={[styles.fabContainer, { bottom: Math.max(insets.bottom, 8) + 78 }]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.fabPulse,
+            {
+              opacity: pulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.38, 0],
+              }),
+              transform: [{
+                scale: pulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.72, 1.75],
+                }),
+              }],
+            },
+          ]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add offer"
+          onPress={() => openForm()}
+          style={styles.fab}
+        >
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      </View>
 
       <Modal visible={Boolean(dialog)} transparent animationType="slide" onRequestClose={() => setDialog(null)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 justify-end">
@@ -445,3 +488,38 @@ export default function TopTageoffers({ onNavigate, onBack }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fabContainer: {
+    position: 'absolute',
+    right: 20,
+    zIndex: 30,
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabPulse: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 3,
+    borderColor: '#D4A017',
+  },
+  fab: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    elevation: 8,
+  },
+  fabText: {
+    color: colors.surface,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '300',
+  },
+});

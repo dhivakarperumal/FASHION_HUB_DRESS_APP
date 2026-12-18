@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -157,6 +159,27 @@ export default function Customer({ onNavigate, onBack }) {
     role: 'user',
     status: 'Active',
   });
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -477,6 +500,58 @@ export default function Customer({ onNavigate, onBack }) {
       )}
         </View>
       </ScrollView>
+
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          right: 20,
+          bottom: Math.max(insets.bottom, 8) + 78,
+          zIndex: 30,
+          width: 58,
+          height: 58,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: 58,
+            height: 58,
+            borderRadius: 29,
+            borderWidth: 3,
+            borderColor: '#D4A017',
+            opacity: pulse.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0.38, 0],
+            }),
+            transform: [{
+              scale: pulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.72, 1.75],
+              }),
+            }],
+          }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add customer"
+          onPress={openAdd}
+          style={{
+            width: 58,
+            height: 58,
+            borderRadius: 29,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.primary,
+            elevation: 8,
+          }}
+        >
+          <Text style={{ color: colors.surface, fontSize: 34, lineHeight: 38, fontWeight: '300' }}>+</Text>
+        </Pressable>
+      </View>
 
       <Modal visible={Boolean(viewingCustomer)} transparent animationType="slide" onRequestClose={() => setViewingCustomer(null)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
