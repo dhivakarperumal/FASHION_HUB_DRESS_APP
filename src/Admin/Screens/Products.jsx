@@ -147,7 +147,7 @@ function getStatusClasses(status) {
   }
 }
 
-export default function Products({ onNavigate, onEditProduct }) {
+export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
   const { width } = useWindowDimensions();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -291,6 +291,14 @@ export default function Products({ onNavigate, onEditProduct }) {
     setEditPrice(String(
       product.final_selling_price ?? product.offer_price ?? product.mrp ?? '',
     ));
+  };
+
+  const openView = (product) => {
+    if (onViewProduct) {
+      onViewProduct(product);
+      return;
+    }
+    setViewProduct(product);
   };
 
   const saveEdit = async () => {
@@ -572,7 +580,7 @@ export default function Products({ onNavigate, onEditProduct }) {
                 product={product}
                 viewMode={viewMode}
                 widthClass={viewMode === 'grid' ? productWidthClass : 'w-full'}
-                onView={() => setViewProduct(product)}
+                onView={() => openView(product)}
                 onEdit={() => openEdit(product)}
                 onStock={() => openStockEditor(product)}
                 onDelete={() => deleteProduct(product)}

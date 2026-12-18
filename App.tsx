@@ -22,6 +22,7 @@ import Bottombar from './src/Admin/Navigation/Bottombar';
 import Home from './src/Admin/Screens/Home';
 import Products from './src/Admin/Screens/Products';
 import AddProducts from './src/Admin/Products/AddProducts';
+import ProductsDetails from './src/Admin/Products/ProductsDetails';
 import Topheader from './src/Admin/Navigation/Topheader';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
@@ -49,6 +50,10 @@ const ROUTES = {
   AddProduct: {
     title: 'Add Product',
     subtitle: 'Create a new product listing.',
+  },
+  ProductDetails: {
+    title: 'Product Details',
+    subtitle: 'View product information and stock.',
   },
   Billing: {
     title: 'Billing',
@@ -120,6 +125,7 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   Dashboard: 'Home',
   Products: 'Products',
   AddProduct: 'Products',
+  ProductDetails: 'Products',
   Billing: 'More',
   Orders: 'Order',
   AddOrder: 'Order',
@@ -142,12 +148,15 @@ function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isAddProductRoute = route === 'AddProduct';
+  const isProductDetailsRoute = route === 'ProductDetails';
+  const hidePageHeading = isAddProductRoute || isProductDetailsRoute;
   const page = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -212,11 +221,19 @@ function AdminApp() {
 
   const navigate = (destination: string) => {
     setEditingProduct(null);
+    setSelectedProduct(null);
     setRoute(isRoute(destination) ? destination : 'Dashboard');
     setSidebarOpen(false);
   };
 
+  const showProductDetails = (product: ProductRecord) => {
+    setSelectedProduct(product);
+    setRoute('ProductDetails');
+    setSidebarOpen(false);
+  };
+
   const editProduct = (product: ProductRecord) => {
+    setSelectedProduct(null);
     setEditingProduct(product);
     setRoute('AddProduct');
     setSidebarOpen(false);
@@ -260,7 +277,7 @@ function AdminApp() {
 
   return (
     <View style={styles.app}>
-      {!isAddProductRoute && (
+      {!hidePageHeading ? (
         <Topheader
           user={user}
           username={undefined}
@@ -271,41 +288,56 @@ function AdminApp() {
           onNotificationPress={undefined}
           sidebarOpen={sidebarOpen}
         />
+      ) : (
+        <View style={{ height: insets.top, backgroundColor: COLORS.surface }} />
       )}
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={[
-          styles.contentContainer,
-          isAddProductRoute && {
-            ...styles.productFormContentContainer,
-            paddingTop: insets.top + 16,
-            paddingBottom: insets.bottom + 24,
-          },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[styles.page, {
-          width: isAddProductRoute ? width : Math.min(width - 32, 1080),
-        }]}>
-          {!isAddProductRoute && (
-            <>
-              <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
-              <Text style={styles.pageTitle}>{page.title}</Text>
-              <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
-            </>
-          )}
-          {route === 'Dashboard' ? (
-            <Home onNavigate={navigate} />
-          ) : route === 'Products' ? (
-            <Products onNavigate={navigate} onEditProduct={editProduct} />
-          ) : route === 'AddProduct' ? (
-            <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
-          ) : (
-            <ModulePlaceholder title={page.title} />
-          )}
+      {isProductDetailsRoute ? (
+        <View style={styles.content}>
+          <ProductsDetails
+            product={selectedProduct}
+            onNavigate={navigate}
+            onEditProduct={editProduct}
+          />
         </View>
-      </ScrollView>
-      {!isAddProductRoute && (
+      ) : (
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={[
+            styles.contentContainer,
+            hidePageHeading && styles.productFormContentContainer,
+            isAddProductRoute && {
+              paddingBottom: insets.bottom + 24,
+            },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.page, {
+            width: hidePageHeading ? width : Math.min(width - 32, 1080),
+          }]}>
+            {!hidePageHeading && (
+              <>
+                <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
+                <Text style={styles.pageTitle}>{page.title}</Text>
+                <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
+              </>
+            )}
+            {route === 'Dashboard' ? (
+              <Home onNavigate={navigate} />
+            ) : route === 'Products' ? (
+              <Products
+                onNavigate={navigate}
+                onEditProduct={editProduct}
+                onViewProduct={showProductDetails}
+              />
+            ) : route === 'AddProduct' ? (
+              <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
+            ) : (
+              <ModulePlaceholder title={page.title} />
+            )}
+          </View>
+        </ScrollView>
+      )}
+      {!isAddProductRoute && !isProductDetailsRoute && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
           onNavigate={navigate}
@@ -451,7 +483,7 @@ const styles = StyleSheet.create({
     paddingBottom: 112,
   },
   productFormContentContainer: {
-    paddingTop: 16,
+    paddingTop: 0,
     paddingBottom: 24,
   },
   page: {

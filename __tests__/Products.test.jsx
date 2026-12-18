@@ -29,10 +29,13 @@ test('loads products and opens product details', async () => {
     },
   });
   let renderer;
+  const onViewProduct = jest.fn();
 
   try {
     ReactTestRenderer.act(() => {
-      renderer = ReactTestRenderer.create(<Products onNavigate={jest.fn()} />);
+      renderer = ReactTestRenderer.create(
+        <Products onNavigate={jest.fn()} onViewProduct={onViewProduct} />,
+      );
     });
     await ReactTestRenderer.act(async () => {
       await Promise.resolve();
@@ -59,6 +62,11 @@ test('loads products and opens product details', async () => {
     expect(renderer.root.findByType(Image).props.source).toEqual({
       uri: 'https://example.test/uploads/silk-dress.jpg',
     });
+    const viewButton = renderer.root.findByProps({
+      accessibilityLabel: 'View Silk dress',
+    });
+    ReactTestRenderer.act(() => viewButton.props.onPress());
+    expect(onViewProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 'product-1' }));
 
   } finally {
     if (renderer) {

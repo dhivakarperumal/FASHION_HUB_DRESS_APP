@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import CheckIcon from 'lucide-react-native/icons/check';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import ImagePlusIcon from 'lucide-react-native/icons/image-plus';
@@ -20,7 +21,6 @@ import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import api from '../../api';
 import { colors } from '../../theme/colors';
-import PageHeader from '../Commencomponents/PageHeader';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const DEFAULT_DETAILS = {
@@ -801,35 +801,56 @@ export default function AddProducts({ onNavigate, user, product = null }) {
   const discountOptions = (discountTypes.length ? discountTypes : ['Percentage', 'Fixed Amount'])
     .map((option) => ({ label: getOptionLabel(option), value: getOptionLabel(option) }));
 
+  const isSaveDisabled = saving || loadingOptions || loadingProduct;
+
   return (
     <View className="w-full pb-8">
-      <PageHeader
-        title={productId ? 'Edit product' : 'Add a product'}
-        subtitle={productId ? 'Update your product listing.' : 'Create a complete dress listing.'}
-        backLabel="Back to products"
-        onBack={() => onNavigate?.('Products')}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Save product"
-          className={`ml-2 flex-row items-center rounded-xl px-3 py-3 ${
-            saving || loadingOptions || loadingProduct ? 'bg-muted' : 'bg-primary'
-          }`}
-          disabled={saving || loadingOptions || loadingProduct}
-          onPress={saveProduct}
-        >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <>
-              <SaveIcon color="#FFFFFF" size={16} />
-              <Text className="ml-2 text-xs font-bold text-white">
-                {productId ? 'Update' : 'Save'}
+      <View className="mb-5 w-full border-b border-border bg-surface shadow-sm">
+        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityLabel="Back to products"
+              accessibilityRole="button"
+              onPress={() => onNavigate?.('Products')}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
+              >
+                {productId ? 'Edit Product' : 'Add Product'}
               </Text>
-            </>
-          )}
-        </Pressable>
-      </PageHeader>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                {productId ? 'Update your product listing.' : 'Create a complete dress listing.'}
+              </Text>
+            </View>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Save product"
+            className={`min-h-10 shrink-0 flex-row items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 active:opacity-80 ${
+              isSaveDisabled ? 'bg-muted/60' : 'bg-primary'
+            }`}
+            disabled={isSaveDisabled}
+            onPress={saveProduct}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <SaveIcon color="#FFFFFF" size={16} />
+            )}
+            <Text className="text-xs font-bold text-white">
+              {saving
+                ? (productId ? 'Updating…' : 'Saving…')
+                : (productId ? 'Update' : 'Save')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
 
       <View className="w-full max-w-[1080px] self-center px-4">
       {loadingOptions || loadingProduct ? (
