@@ -186,6 +186,7 @@ export default function Checkout({
   onChangeQuantity,
   onRemoveItem,
   user,
+  onNavigationLockChange,
   onOrderComplete,
 }) {
   const [pricing, setPricing] = useState(INITIAL_PRICING);
@@ -224,6 +225,16 @@ export default function Checkout({
   const [paymentResolutionRequired, setPaymentResolutionRequired] =
     useState(false);
   const checkoutReference = useRef(createCheckoutReference());
+  const navigationLocked = checkoutBusy || Boolean(pendingPayment);
+
+  useEffect(() => {
+    onNavigationLockChange?.(navigationLocked);
+  }, [navigationLocked, onNavigationLockChange]);
+
+  useEffect(
+    () => () => onNavigationLockChange?.(false),
+    [onNavigationLockChange],
+  );
 
   useEffect(() => {
     let active = true;

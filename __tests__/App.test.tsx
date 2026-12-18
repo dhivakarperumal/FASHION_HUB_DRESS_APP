@@ -11,6 +11,14 @@ jest.mock('react-native-razorpay', () => ({
   default: { open: jest.fn() },
 }));
 
+jest.mock('react-native-geolocation-service', () => ({
+  __esModule: true,
+  default: {
+    getCurrentPosition: jest.fn(),
+    requestAuthorization: jest.fn(),
+  },
+}));
+
 test('renders correctly', async () => {
   await ReactTestRenderer.act(() => {
     ReactTestRenderer.create(<App />);

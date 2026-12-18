@@ -99,6 +99,8 @@ export default function UserApp({ user, onLogout }) {
   const [cartItems, setCartItems] = useState([]);
   const [cartLoading, setCartLoading] = useState(true);
   const [cartActionError, setCartActionError] = useState('');
+  const [checkoutNavigationLocked, setCheckoutNavigationLocked] =
+    useState(false);
   const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
@@ -170,6 +172,9 @@ export default function UserApp({ user, onLogout }) {
   }, [userId, wishlistRefreshKey]);
 
   const navigate = (destination, params) => {
+    if (route === 'Checkout' && checkoutNavigationLocked && destination !== 'Checkout') {
+      return;
+    }
     if (destination === 'Shop') {
       setShopFilters({
         category: params?.category || '',
@@ -428,9 +433,11 @@ export default function UserApp({ user, onLogout }) {
           onChangeQuantity={changeQuantity}
           onRemoveItem={removeCartItem}
           user={user}
-          onOrderComplete={async () => {
-            await fetchCart();
+          onNavigationLockChange={setCheckoutNavigationLocked}
+          onOrderComplete={() => {
+            setCheckoutNavigationLocked(false);
             setRoute('Orders');
+            fetchCart();
           }}
         />
       ) : route === 'Wishlist' ? (
