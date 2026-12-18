@@ -107,6 +107,11 @@ export default function UserApp({ user, onLogout }) {
     });
   };
 
+  const buyNow = product => {
+    addToCart(product);
+    setRoute('Cart');
+  };
+
   const changeQuantity = (product, change) => {
     const productId = getProductId(product);
     const stock = getAvailableStock(product);
@@ -220,6 +225,7 @@ export default function UserApp({ user, onLogout }) {
           initialCategory={shopFilters.category}
           initialGender={shopFilters.gender}
           onAddToCart={addToCart}
+          onBuyNow={buyNow}
           onToggleWishlist={toggleWishlist}
           wishlistIds={wishlistIds}
         />
@@ -233,6 +239,7 @@ export default function UserApp({ user, onLogout }) {
         <Wishlist
           userId={userId}
           onAddToCart={addToCart}
+          onBuyNow={buyNow}
           onToggleWishlist={toggleWishlist}
           onNavigate={navigate}
           refreshKey={wishlistRefreshKey}
@@ -253,6 +260,7 @@ export default function UserApp({ user, onLogout }) {
         <Home
           onNavigate={navigate}
           onAddToCart={addToCart}
+          onBuyNow={buyNow}
           onToggleWishlist={toggleWishlist}
           wishlistIds={wishlistIds}
         />

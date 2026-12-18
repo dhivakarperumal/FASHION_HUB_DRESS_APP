@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
+import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
+import ZapIcon from 'lucide-react-native/icons/zap';
 import {
   getAvailableStock,
   formatPrice,
@@ -12,6 +14,7 @@ import {
 export default function ProductCard({
   product,
   onAddToCart,
+  onBuyNow,
   onToggleWishlist,
   isWishlisted = false,
   style,
@@ -29,14 +32,14 @@ export default function ProductCard({
   return (
     <View
       style={style}
-      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
+      className="overflow-hidden rounded-[18px] border border-border bg-surface shadow-md"
     >
-      <View className="h-[168px] items-center justify-center bg-[#F6ECEF]">
+      <View className="aspect-square items-center justify-center overflow-hidden bg-background">
         {imageUri && !imageFailed ? (
           <Image
             source={{ uri: imageUri }}
             className="h-full w-full"
-            resizeMode="cover"
+            resizeMode="contain"
             onError={() => setImageFailed(true)}
             accessible
             accessibilityLabel={product?.name || 'Fashion item'}
@@ -49,17 +52,13 @@ export default function ProductCard({
             </Text>
           </View>
         )}
-        {discount > 0 ? (
-          <View className="absolute left-2 top-2 rounded-full bg-primary px-2.5 py-1">
-            <Text className="text-[9px] font-extrabold text-surface">
-              {discount}% OFF
-            </Text>
-          </View>
-        ) : null}
-        {isOutOfStock ? (
-          <View className="absolute bottom-2 left-2 rounded-full bg-text/80 px-2.5 py-1">
-            <Text className="text-[9px] font-bold text-surface">
-              Out of stock
+        {product?.category ? (
+          <View className="absolute left-2.5 top-2.5 rounded-full bg-primary-dark px-2.5 py-1">
+            <Text
+              numberOfLines={1}
+              className="text-[9px] font-bold uppercase tracking-wide text-surface"
+            >
+              {product.category}
             </Text>
           </View>
         ) : null}
@@ -73,73 +72,114 @@ export default function ProductCard({
             }
             accessibilityState={{ selected: isWishlisted }}
             onPress={() => onToggleWishlist(product)}
-            className="absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-full bg-surface/95"
+            className={`absolute right-2.5 top-2.5 h-8 w-8 items-center justify-center rounded-full shadow-sm ${
+              isWishlisted ? 'bg-primary' : 'bg-surface/90'
+            }`}
           >
             <HeartIcon
-              color={isWishlisted ? '#B83232' : '#806F76'}
-              fill={isWishlisted ? '#B83232' : 'transparent'}
-              size={18}
-              strokeWidth={2}
+              color={isWishlisted ? '#FFFFFF' : '#4A1730'}
+              fill={isWishlisted ? '#FFFFFF' : 'transparent'}
+              size={15}
             />
           </Pressable>
         ) : null}
       </View>
-      <View className="p-3.5">
+      <View className="p-3">
         <Text
           numberOfLines={1}
-          className="text-[10px] font-bold uppercase tracking-wider text-muted"
-        >
-          {product?.category || 'New style'}
-        </Text>
-        <Text
-          numberOfLines={2}
-          className="mt-1 min-h-[38px] text-sm font-bold leading-[18px] text-text"
+          className="text-sm font-bold leading-5 text-text"
         >
           {product?.name || 'Fashion item'}
         </Text>
-        {Number.isFinite(rating) && rating > 0 ? (
-          <View className="mt-1 flex-row items-center">
-            <Text className="text-[11px] text-secondary">★</Text>
-            <Text className="ml-1 text-[10px] font-semibold text-muted">
-              {Math.min(5, Math.max(0, rating)).toFixed(1)}
+        {discount > 0 ? (
+          <View className="mt-1 self-start rounded-full bg-secondary-light/35 px-2 py-0.5">
+            <Text className="text-[9px] font-extrabold uppercase tracking-wide text-primary-dark">
+              {discount}% OFF
             </Text>
           </View>
-        ) : (
-          <View className="mt-1 h-[14px]" />
-        )}
-        <View className="mt-1 min-h-6 flex-row items-center">
+        ) : null}
+        <View className="mt-1.5 flex-row items-center">
+          <View className="flex-row items-center">
+            {[1, 2, 3, 4, 5].map(star => (
+              <Text
+                key={star}
+                className={`text-xs ${
+                  star <= Math.round(rating) ? 'text-secondary' : 'text-border'
+                }`}
+              >
+                ★
+              </Text>
+            ))}
+          </View>
+          <Text className="ml-1.5 text-[10px] font-bold text-muted">
+            {rating > 0 ? rating : 'New'}
+          </Text>
+        </View>
+        <View className="mt-2.5 min-h-9 flex-row items-end gap-2 border-t border-border pt-2">
           <Text
             numberOfLines={1}
-            className="text-base font-extrabold text-primary"
+            className="text-lg font-extrabold text-primary-dark"
           >
             {formatPrice(price)}
           </Text>
           {discount > 0 ? (
             <Text
               numberOfLines={1}
-              className="ml-2 text-[10px] text-muted line-through"
+              className="mb-0.5 text-[10px] text-muted line-through"
             >
               {formatPrice(mrp)}
             </Text>
           ) : null}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isOutOfStock }}
-          disabled={isOutOfStock}
-          onPress={() => onAddToCart?.(product)}
-          className={`mt-3 min-h-10 items-center justify-center rounded-xl px-2 ${
-            isOutOfStock ? 'bg-border' : 'bg-primary'
-          }`}
-        >
-          <Text
-            className={`text-xs font-bold ${
-              isOutOfStock ? 'text-muted' : 'text-surface'
+        <View className="mt-2.5 flex-row gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product?.name || 'item'} to cart`}
+            accessibilityState={{ disabled: isOutOfStock }}
+            disabled={isOutOfStock}
+            onPress={() => onAddToCart?.(product)}
+            className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg px-1 ${
+              isOutOfStock ? 'bg-border' : 'bg-primary'
             }`}
           >
-            {isOutOfStock ? 'Unavailable' : 'Add to bag'}
-          </Text>
-        </Pressable>
+            <ShoppingCartIcon
+              color={isOutOfStock ? '#806F76' : '#FFFFFF'}
+              size={12}
+            />
+            <Text
+              numberOfLines={1}
+              className={`text-[9px] font-bold ${
+                isOutOfStock ? 'text-muted' : 'text-surface'
+              }`}
+            >
+              {isOutOfStock ? 'Unavailable' : 'Add to Cart'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Buy ${product?.name || 'item'} now`}
+            accessibilityState={{ disabled: isOutOfStock }}
+            disabled={isOutOfStock}
+            onPress={() => onBuyNow?.(product)}
+            className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg px-1 ${
+              isOutOfStock ? 'bg-border' : 'bg-secondary'
+            }`}
+          >
+            <ZapIcon
+              color={isOutOfStock ? '#806F76' : '#4A1730'}
+              fill={isOutOfStock ? 'transparent' : '#4A1730'}
+              size={12}
+            />
+            <Text
+              numberOfLines={1}
+              className={`text-[9px] font-bold ${
+                isOutOfStock ? 'text-muted' : 'text-primary-dark'
+              }`}
+            >
+              {isOutOfStock ? 'Unavailable' : 'Buy Now'}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );

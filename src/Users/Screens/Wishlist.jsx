@@ -14,6 +14,7 @@ import ProductCard from '../Components/ProductCard';
 export default function Wishlist({
   userId,
   onAddToCart,
+  onBuyNow,
   onToggleWishlist,
   onNavigate,
   refreshKey,
@@ -104,6 +105,7 @@ export default function Wishlist({
                   key={productId ?? `${item.name}-${index}`}
                   product={product}
                   onAddToCart={onAddToCart}
+                  onBuyNow={onBuyNow}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted
                   style={styles.productCard}

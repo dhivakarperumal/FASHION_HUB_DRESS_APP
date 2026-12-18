@@ -8,6 +8,7 @@ export default function ProductCarouselSection({
   products,
   onNavigate,
   onAddToCart,
+  onBuyNow,
   onToggleWishlist,
   wishlistIds,
 }) {
@@ -38,6 +39,7 @@ export default function ProductCarouselSection({
             key={product.id ?? product.product_id ?? `${product.name}-${index}`}
             product={product}
             onAddToCart={onAddToCart}
+            onBuyNow={onBuyNow}
             onToggleWishlist={onToggleWishlist}
             isWishlisted={wishlistIds?.has(
               String(product.id ?? product.product_id),
