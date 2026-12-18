@@ -2,7 +2,9 @@ import React from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from 'react-native';
@@ -13,6 +15,7 @@ import CircleXIcon from 'lucide-react-native/icons/circle-x';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
 import PackageCheckIcon from 'lucide-react-native/icons/package-check';
 import TruckIcon from 'lucide-react-native/icons/truck';
+import XIcon from 'lucide-react-native/icons/x';
 import { colors } from '../../../theme/colors';
 import { formatCheckoutCurrency } from '../../utils/checkoutPricing';
 import { getProductImageUri } from '../../utils/catalog';
@@ -83,7 +86,7 @@ function OrderDetail({ order }) {
   const step = TRACKING_STEPS.indexOf(displayStatus);
 
   return (
-    <View className="mt-4 border-t border-border pt-4">
+    <View>
       {displayStatus !== 'Cancelled' ? (
         <View className="mb-4 rounded-xl bg-background px-3 py-4">
           <View className="flex-row items-center">
@@ -149,6 +152,10 @@ function OrderDetail({ order }) {
         <DetailRow
           label="Delivery"
           value={formatCheckoutCurrency(order.delivery_charge || 0)}
+        />
+        <DetailRow
+          label="Order total"
+          value={formatCheckoutCurrency(order.total_amount || 0)}
         />
         {order.delivery_distance_km != null ? (
           <DetailRow
@@ -257,6 +264,15 @@ export default function ProfileOrders({
   selectedOrderId,
   onSelectOrder,
 }) {
+  const selectedOrderEntry = orders.find(
+    (order, index) =>
+      String(order.id ?? order.order_no ?? index) === selectedOrderId,
+  );
+  const selectedOrderNumber = selectedOrderEntry
+    ? selectedOrderEntry.order_no ||
+      `Order ${selectedOrderEntry.id ?? orders.indexOf(selectedOrderEntry) + 1}`
+    : '';
+
   if (loading) {
     return (
       <View className="min-h-44 items-center justify-center">
@@ -310,70 +326,118 @@ export default function ProfileOrders({
   }
 
   return (
-    <View className="mt-4 gap-3">
-      {orders.map((order, index) => {
-        const orderId = String(order.id ?? order.order_no ?? index);
-        const orderNumber = order.order_no || `Order ${order.id ?? index + 1}`;
-        const status = getDisplayStatus(order.status || order.order_status);
-        const StatusIcon = STATUS_ICONS[status] || PackageCheckIcon;
-        const expanded = selectedOrderId === orderId;
-        const itemCount = Array.isArray(order.items)
-          ? order.items.reduce(
-              (total, item) => total + Number(item.quantity || 0),
-              0,
-            )
-          : 0;
-        return (
-          <View
-            key={orderId}
-            className="rounded-2xl border border-border bg-surface p-4"
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              onPress={() => onSelectOrder(expanded ? '' : orderId)}
-              className="flex-row items-start"
+    <>
+      <View className="mt-4 gap-3">
+        {orders.map((order, index) => {
+          const orderId = String(order.id ?? order.order_no ?? index);
+          const orderNumber = order.order_no || `Order ${order.id ?? index + 1}`;
+          const status = getDisplayStatus(order.status || order.order_status);
+          const StatusIcon = STATUS_ICONS[status] || PackageCheckIcon;
+          const itemCount = Array.isArray(order.items)
+            ? order.items.reduce(
+                (total, item) => total + Number(item.quantity || 0),
+                0,
+              )
+            : 0;
+          return (
+            <View
+              key={orderId}
+              className="rounded-2xl border border-border bg-surface p-4"
             >
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/5">
-                <StatusIcon color={colors.primary} size={19} />
-              </View>
-              <View className="ml-3 min-w-0 flex-1">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Opens order details."
+                accessibilityState={{ selected: selectedOrderId === orderId }}
+                onPress={() => onSelectOrder(orderId)}
+                className="flex-row items-start"
+              >
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/5">
+                  <StatusIcon color={colors.primary} size={19} />
+                </View>
+                <View className="ml-3 min-w-0 flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="text-sm font-extrabold text-primary-dark"
+                  >
+                    {orderNumber}
+                  </Text>
+                  <Text className="mt-1 text-[10px] text-muted">
+                    {formatOrderDate(order.created_at)}
+                    {itemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}
+                  </Text>
+                </View>
+                <View className="ml-2 items-end">
+                  <Text
+                    className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${
+                      status === 'Delivered'
+                        ? 'bg-success/10 text-success'
+                        : status === 'Cancelled'
+                          ? 'bg-danger/10 text-danger'
+                          : 'bg-primary/10 text-primary'
+                    }`}
+                  >
+                    {status}
+                  </Text>
+                  <Text className="mt-2 text-xs font-extrabold text-primary-dark">
+                    {formatCheckoutCurrency(order.total_amount || 0)}
+                  </Text>
+                </View>
+                <View className="ml-1.5 mt-2.5">
+                  <ChevronDownIcon color={colors.muted} size={16} />
+                </View>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+
+      <Modal
+        visible={Boolean(selectedOrderEntry)}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => onSelectOrder('')}
+      >
+        <View className="flex-1 justify-end bg-primary-dark/55">
+          <View className="max-h-[92%] overflow-hidden rounded-t-2xl bg-surface">
+            <View className="flex-row items-start justify-between border-b border-border px-4 py-4">
+              <View className="min-w-0 flex-1">
+                <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-primary">
+                  Order details
+                </Text>
                 <Text
                   numberOfLines={1}
-                  className="text-sm font-extrabold text-primary-dark"
+                  className="mt-1 font-serif text-xl font-extrabold text-primary-dark"
                 >
-                  {orderNumber}
+                  {selectedOrderNumber}
                 </Text>
-                <Text className="mt-1 text-[10px] text-muted">
-                  {formatOrderDate(order.created_at)}
-                  {itemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}
-                </Text>
+                {selectedOrderEntry ? (
+                  <Text className="mt-1 text-xs text-muted">
+                    {formatOrderDate(selectedOrderEntry.created_at)}
+                  </Text>
+                ) : null}
               </View>
-              <View className="ml-2 items-end">
-                <Text
-                  className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${
-                    status === 'Delivered'
-                      ? 'bg-success/10 text-success'
-                      : status === 'Cancelled'
-                        ? 'bg-danger/10 text-danger'
-                        : 'bg-primary/10 text-primary'
-                  }`}
-                >
-                  {status}
-                </Text>
-                <Text className="mt-2 text-xs font-extrabold text-primary-dark">
-                  {formatCheckoutCurrency(order.total_amount || 0)}
-                </Text>
-              </View>
-              <View className="ml-1.5 mt-2.5">
-                <ChevronDownIcon color={colors.muted} size={16} />
-              </View>
-            </Pressable>
-            {expanded ? <OrderDetail order={order} /> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close order details"
+                onPress={() => onSelectOrder('')}
+                className="ml-3 h-9 w-9 items-center justify-center rounded-full bg-background"
+              >
+                <XIcon color={colors.muted} size={18} />
+              </Pressable>
+            </View>
+            <ScrollView
+              contentContainerClassName="px-4 py-4"
+              showsVerticalScrollIndicator={false}
+            >
+              {selectedOrderEntry ? (
+                <OrderDetail order={selectedOrderEntry} />
+              ) : null}
+            </ScrollView>
           </View>
-        );
-      })}
-    </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
