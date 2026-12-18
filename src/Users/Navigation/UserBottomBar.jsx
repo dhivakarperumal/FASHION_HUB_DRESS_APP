@@ -13,8 +13,8 @@ const TABS = [
   { route: 'Home', label: 'Home', Icon: HouseIcon },
   { route: 'Shop', label: 'Shop', Icon: ShoppingBagIcon },
   { route: 'Cart', label: 'Cart', Icon: ShoppingCartIcon },
-  { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon },
   { route: 'Orders', label: 'Orders', Icon: ClipboardListIcon },
+  { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon },
   { route: 'More', label: 'More', Icon: EllipsisIcon },
 ];
 
@@ -35,7 +35,12 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
             <Pressable
               key={route}
               accessibilityRole="button"
-              accessibilityLabel={label}
+              accessibilityLabel={route === 'Orders' ? 'My Orders' : label}
+              accessibilityHint={
+                route === 'Orders'
+                  ? 'Opens your order history in My Account.'
+                  : undefined
+              }
               accessibilityState={{ selected }}
               onPress={() => onNavigate(route)}
               className={`min-h-[64px] min-w-0 flex-1 items-center justify-center rounded-[17px] border px-0.5 py-2 ${
