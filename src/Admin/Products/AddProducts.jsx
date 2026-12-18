@@ -802,7 +802,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
     .map((option) => ({ label: getOptionLabel(option), value: getOptionLabel(option) }));
 
   return (
-    <View className="pb-8">
+    <View className="w-full pb-8">
       <PageHeader
         title={productId ? 'Edit product' : 'Add a product'}
         subtitle={productId ? 'Update your product listing.' : 'Create a complete dress listing.'}
@@ -831,6 +831,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
         </Pressable>
       </PageHeader>
 
+      <View className="w-full max-w-[1080px] self-center px-4">
       {loadingOptions || loadingProduct ? (
         <View className="items-center rounded-2xl border border-border bg-surface p-8">
           <ActivityIndicator color={colors.primary} />
@@ -1129,6 +1130,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
           </Pressable>
         </>
       )}
+      </View>
       <OptionModal choice={choice} onClose={() => setChoice(null)} />
     </View>
   );

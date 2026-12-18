@@ -11,7 +11,7 @@ export default function PageHeader({
   children,
 }) {
   return (
-    <View className="mb-4 flex-row items-center rounded-3xl border border-border bg-surface px-4 py-4 shadow-sm">
+    <View className="mb-4 min-h-20 w-full flex-row items-center border border-border bg-surface p-2 shadow-sm">
       <Pressable
         accessibilityLabel={backLabel}
         accessibilityRole="button"

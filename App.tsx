@@ -276,11 +276,17 @@ function AdminApp() {
         style={styles.content}
         contentContainerStyle={[
           styles.contentContainer,
-          isAddProductRoute && styles.productFormContentContainer,
+          isAddProductRoute && {
+            ...styles.productFormContentContainer,
+            paddingTop: insets.top + 16,
+            paddingBottom: insets.bottom + 24,
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.page, { width: Math.min(width - 32, 1080) }]}>
+        <View style={[styles.page, {
+          width: isAddProductRoute ? width : Math.min(width - 32, 1080),
+        }]}>
           {!isAddProductRoute && (
             <>
               <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
