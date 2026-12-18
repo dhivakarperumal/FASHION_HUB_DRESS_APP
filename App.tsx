@@ -22,6 +22,7 @@ import Bottombar from './src/Admin/Navigation/Bottombar';
 import Home from './src/Admin/Screens/Home';
 import Topheader from './src/Admin/Navigation/Topheader';
 import Login from './src/Auth/Login';
+import Register from './src/Auth/Register';
 import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
 import { clearTokenCache, setTokenCache } from './src/api';
@@ -136,6 +137,9 @@ function App() {
 function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authIdentifier, setAuthIdentifier] = useState('');
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -210,7 +214,15 @@ function AdminApp() {
     setTokenCache(token);
     setUser(authenticatedUser);
     setSessionError('');
+    setAuthNotice('');
+    setAuthIdentifier('');
     navigate('Dashboard');
+  };
+
+  const handleRegistrationComplete = (identifier: string) => {
+    setAuthIdentifier(identifier);
+    setAuthNotice('Registration successful. Please sign in.');
+    setAuthScreen('login');
   };
 
   const handleLogout = async () => {
@@ -253,7 +265,28 @@ function AdminApp() {
   }
 
   if (!user || route === 'Login') {
-    return <Login onLogin={handleLogin} storageError={sessionError} />;
+    if (authScreen === 'register') {
+      return (
+        <Register
+          onBackToLogin={() => setAuthScreen('login')}
+          onRegistered={handleRegistrationComplete}
+        />
+      );
+    }
+
+    return (
+      <Login
+        onLogin={handleLogin}
+        onRegister={() => {
+          setAuthNotice('');
+          setAuthIdentifier('');
+          setAuthScreen('register');
+        }}
+        storageError={sessionError}
+        notice={authNotice}
+        initialIdentifier={authIdentifier}
+      />
+    );
   }
 
   if (!isAdminRole(user.role)) {

@@ -21,9 +21,15 @@ import { colors } from '../theme/colors';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
-export default function Login({ onLogin, storageError }) {
+export default function Login({
+  onLogin,
+  storageError,
+  onRegister,
+  notice,
+  initialIdentifier = '',
+}) {
   const loginRequestInFlight = useRef(false);
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -32,12 +38,19 @@ export default function Login({ onLogin, storageError }) {
   const [feedbackType, setFeedbackType] = useState('error');
 
   useEffect(() => {
+    if (notice) {
+      setFeedback(notice);
+      setFeedbackType('notice');
+    }
+  }, [notice]);
+
+  useEffect(() => {
     let active = true;
 
     AsyncStorage.getItem(REMEMBERED_IDENTIFIER_KEY)
       .then((savedIdentifier) => {
         if (active && savedIdentifier) {
-          setIdentifier(savedIdentifier);
+          if (!initialIdentifier) setIdentifier(savedIdentifier);
           setRememberMe(true);
         }
       })
@@ -51,7 +64,7 @@ export default function Login({ onLogin, storageError }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialIdentifier]);
 
   const handleForgotPassword = () => {
     setFeedback('Contact Fashion Hub studio support or your administrator to reset your password.');
@@ -286,6 +299,18 @@ export default function Login({ onLogin, storageError }) {
                   )}
                 </Pressable>
               </View>
+              {onRegister ? (
+                <View className="mt-5 flex-row items-center justify-center">
+                  <Text className="text-xs text-muted">New to Fashion Hub?</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={onRegister}
+                    className="ml-1.5 rounded-md py-1"
+                  >
+                    <Text className="text-xs font-bold text-primary">Create account</Text>
+                  </Pressable>
+                </View>
+              ) : null}
               <Text className="mt-5 text-center text-[11px] leading-4 text-muted">
                 Secure sign-in for Fashion Hub customers and administrators.
               </Text>
