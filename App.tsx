@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Image,
   Modal,
   Pressable,
@@ -35,6 +37,7 @@ import BannerManagement from './src/Admin/Marketings/BannerManagement';
 import Coupen from './src/Admin/Marketings/Coupen';
 import VideoMnagement from './src/Admin/Marketings/VideoMnagement';
 import Report from './src/Admin/Reports/Report';
+import Review from './src/Admin/Review/Review';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -118,6 +121,10 @@ const ROUTES = {
     title: 'Reports',
     subtitle: 'Review your store reports.',
   },
+  Reviews: {
+    title: 'Reviews',
+    subtitle: 'Moderate customer reviews and replies.',
+  },
   Settings: {
     title: 'Settings',
     subtitle: 'Manage your admin preferences.',
@@ -195,6 +202,8 @@ function AdminApp() {
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [visitedRoutes, setVisitedRoutes] = useState<Route[]>(['Dashboard']);
+  const productFabPulse = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isAddProductRoute = route === 'AddProduct';
@@ -207,6 +216,8 @@ function AdminApp() {
   const isBannerManagementRoute = route === 'BannerManagement';
   const isCouponsRoute = route === 'Coupons';
   const isVideoManagementRoute = route === 'VideoManagement';
+  const isReportsRoute = route === 'Reports';
+  const isReviewsRoute = route === 'Reviews';
   const hidePageHeading =
     isAddProductRoute
     || isProductDetailsRoute
@@ -217,10 +228,42 @@ function AdminApp() {
     || isTopTagOffersRoute
     || isBannerManagementRoute
     || isCouponsRoute
-    || isVideoManagementRoute;
-  const page = route === 'AddProduct' && editingProduct
-    ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
-    : ROUTES[route] || ROUTES.Dashboard;
+    || isVideoManagementRoute
+    || isReportsRoute
+    || isReviewsRoute;
+  useEffect(() => {
+    if (route !== 'Login') {
+      setVisitedRoutes((current) => (
+        current.includes(route) ? current : [...current, route]
+      ));
+    }
+  }, [route]);
+
+  useEffect(() => {
+    if (route !== 'Products') {
+      productFabPulse.stopAnimation();
+      productFabPulse.setValue(0);
+      return;
+    }
+
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(productFabPulse, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(productFabPulse, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    pulse.start();
+    return () => pulse.stop();
+  }, [productFabPulse, route]);
 
   useEffect(() => {
     let active = true;
@@ -335,6 +378,161 @@ function AdminApp() {
     navigate('Login');
   };
 
+  const renderCachedRoute = (cachedRoute: Route) => {
+    const hideRouteHeading =
+      cachedRoute === 'AddProduct'
+      || cachedRoute === 'ProductDetails'
+      || cachedRoute === 'OrderDetails'
+      || cachedRoute === 'Customers'
+      || cachedRoute === 'Categories'
+      || cachedRoute === 'Stock'
+      || cachedRoute === 'TopTagOffers'
+      || cachedRoute === 'BannerManagement'
+      || cachedRoute === 'Coupons'
+      || cachedRoute === 'VideoManagement'
+      || cachedRoute === 'Reports'
+      || cachedRoute === 'Reviews';
+    const routePage = cachedRoute === 'AddProduct' && editingProduct
+      ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
+      : ROUTES[cachedRoute] || ROUTES.Dashboard;
+
+    if (cachedRoute === 'ProductDetails') {
+      return (
+        <View style={styles.content}>
+          <ProductsDetails
+            product={selectedProduct}
+            onNavigate={navigate}
+            onEditProduct={editProduct}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'OrderDetails') {
+      return (
+        <View style={styles.content}>
+          <Orderdetails order={selectedOrder} onNavigate={navigate} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'Customers') {
+      return (
+        <View style={styles.content}>
+          <Customer
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Customers' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'Categories') {
+      return (
+        <View style={styles.content}>
+          <Categery
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Categories' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'Stock') {
+      return (
+        <View style={styles.content}>
+          <Stock
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Stock' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'TopTagOffers') {
+      return (
+        <View style={styles.content}>
+          <TopTageoffers
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'TopTagOffers' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'BannerManagement') {
+      return (
+        <View style={styles.content}>
+          <BannerManagement
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'BannerManagement' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'Coupons') {
+      return (
+        <View style={styles.content}>
+          <Coupen
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Coupons' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+    if (cachedRoute === 'VideoManagement') {
+      return (
+        <View style={styles.content}>
+          <VideoMnagement
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'VideoManagement' ? 'More' : previousRoute)}
+          />
+        </View>
+      );
+    }
+
+    return (
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={[
+          styles.contentContainer,
+          hideRouteHeading && styles.productFormContentContainer,
+          cachedRoute === 'AddProduct' && {
+            paddingBottom: insets.bottom + 24,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.page, {
+          width: hideRouteHeading ? width : Math.min(width - 32, 1080),
+        }]}>
+          {!hideRouteHeading && (
+            <>
+              <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
+              <Text style={styles.pageTitle}>{routePage.title}</Text>
+              <Text style={styles.pageSubtitle}>{routePage.subtitle}</Text>
+            </>
+          )}
+          {cachedRoute === 'Dashboard' ? (
+            <Home onNavigate={navigate} />
+          ) : cachedRoute === 'Products' ? (
+            <Products
+              onNavigate={navigate}
+              onEditProduct={editProduct}
+              onViewProduct={showProductDetails}
+            />
+          ) : cachedRoute === 'AddProduct' ? (
+            <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
+          ) : cachedRoute === 'More' ? (
+            <More onNavigate={navigate} />
+          ) : cachedRoute === 'Reports' ? (
+            <Report />
+          ) : cachedRoute === 'Reviews' ? (
+            <Review />
+          ) : cachedRoute === 'Orders' ? (
+            <Order onViewOrder={showOrderDetails} />
+          ) : (
+            <ModulePlaceholder title={routePage.title} />
+          )}
+        </View>
+      </ScrollView>
+    );
+  };
+
   if (!sessionReady) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -363,111 +561,51 @@ function AdminApp() {
       ) : (
         <View style={{ height: insets.top, backgroundColor: COLORS.surface }} />
       )}
-      {isProductDetailsRoute ? (
-        <View style={styles.content}>
-          <ProductsDetails
-            product={selectedProduct}
-            onNavigate={navigate}
-            onEditProduct={editProduct}
-          />
-        </View>
-      ) : isOrderDetailsRoute ? (
-        <View style={styles.content}>
-          <Orderdetails order={selectedOrder} onNavigate={navigate} />
-        </View>
-      ) : isCustomersRoute ? (
-        <View style={styles.content}>
-          <Customer
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'Customers' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isCategoriesRoute ? (
-        <View style={styles.content}>
-          <Categery
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'Categories' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isStockRoute ? (
-        <View style={styles.content}>
-          <Stock
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'Stock' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isTopTagOffersRoute ? (
-        <View style={styles.content}>
-          <TopTageoffers
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'TopTagOffers' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isBannerManagementRoute ? (
-        <View style={styles.content}>
-          <BannerManagement
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'BannerManagement' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isCouponsRoute ? (
-        <View style={styles.content}>
-          <Coupen
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'Coupons' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : isVideoManagementRoute ? (
-        <View style={styles.content}>
-          <VideoMnagement
-            onNavigate={navigate}
-            onBack={() => navigate(previousRoute === 'VideoManagement' ? 'More' : previousRoute)}
-          />
-        </View>
-      ) : (
-        <ScrollView
-          style={styles.content}
-          contentContainerStyle={[
-            styles.contentContainer,
-            hidePageHeading && styles.productFormContentContainer,
-            isAddProductRoute && {
-              paddingBottom: insets.bottom + 24,
-            },
+      {visitedRoutes.map((cachedRoute) => (
+        <View
+          key={cachedRoute}
+          style={[
+            styles.routeCacheHost,
+            cachedRoute !== route && styles.routeCacheHidden,
           ]}
-          showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.page, {
-            width: hidePageHeading ? width : Math.min(width - 32, 1080),
-          }]}>
-            {!hidePageHeading && (
-              <>
-                <Text style={styles.eyebrow}>FASHION HUB &amp; DRESS STUDIO</Text>
-                <Text style={styles.pageTitle}>{page.title}</Text>
-                <Text style={styles.pageSubtitle}>{page.subtitle}</Text>
-              </>
-            )}
-            {route === 'Dashboard' ? (
-              <Home onNavigate={navigate} />
-            ) : route === 'Products' ? (
-              <Products
-                onNavigate={navigate}
-                onEditProduct={editProduct}
-                onViewProduct={showProductDetails}
-              />
-            ) : route === 'AddProduct' ? (
-              <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
-            ) : route === 'More' ? (
-              <More onNavigate={navigate} />
-            ) : route === 'Reports' ? (
-              <Report />
-            ) : route === 'Orders' ? (
-              <Order onViewOrder={showOrderDetails} />
-            ) : (
-              <ModulePlaceholder title={page.title} />
-            )}
-          </View>
-        </ScrollView>
-      )}
+          {renderCachedRoute(cachedRoute)}
+        </View>
+      ))}
+      {route === 'Products' ? (
+        <View
+          pointerEvents="box-none"
+          style={[styles.productFabContainer, { bottom: Math.max(insets.bottom, 8) + 78 }]}
+        >
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.productFabPulse,
+              {
+                opacity: productFabPulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.38, 0],
+                }),
+                transform: [{
+                  scale: productFabPulse.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.72, 1.75],
+                  }),
+                }],
+              },
+            ]}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add product"
+            onPress={() => navigate('AddProduct')}
+            className="active:opacity-85"
+            style={styles.productFab}
+          >
+            <Text style={styles.productFabText}>+</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {!hidePageHeading && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
@@ -604,6 +742,48 @@ const styles = StyleSheet.create({
   app: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  routeCacheHost: {
+    flex: 1,
+  },
+  routeCacheHidden: {
+    display: 'none',
+  },
+  productFabContainer: {
+    position: 'absolute',
+    right: 20,
+    zIndex: 30,
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productFabPulse: {
+    position: 'absolute',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 3,
+    borderColor: '#D4A017',
+  },
+  productFab: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    shadowColor: '#10251F',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  productFabText: {
+    color: COLORS.surface,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '300',
   },
   content: {
     flex: 1,
