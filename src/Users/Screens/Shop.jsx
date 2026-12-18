@@ -13,7 +13,13 @@ import ProductCard from '../Components/ProductCard';
 import useProducts from '../hooks/useProducts';
 import { getProductCategories } from '../utils/catalog';
 
-export default function Shop({ onAddToCart, initialCategory, initialGender }) {
+export default function Shop({
+  onAddToCart,
+  onToggleWishlist,
+  wishlistIds,
+  initialCategory,
+  initialGender,
+}) {
   const { products, isLoading, error, retry } = useProducts();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(initialCategory || 'All');
@@ -137,6 +143,8 @@ export default function Shop({ onAddToCart, initialCategory, initialGender }) {
                 key={product.id ?? product.product_id ?? `${product.name}-${index}`}
                 product={product}
                 onAddToCart={onAddToCart}
+                onToggleWishlist={onToggleWishlist}
+                isWishlisted={wishlistIds?.has(String(product.id ?? product.product_id))}
                 style={styles.productCard}
               />
             ))}

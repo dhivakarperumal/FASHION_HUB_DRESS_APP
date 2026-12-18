@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
+import HeartIcon from 'lucide-react-native/icons/heart';
 import {
   getAvailableStock,
   formatPrice,
@@ -7,7 +8,13 @@ import {
   getProductPrice,
 } from '../utils/catalog';
 
-export default function ProductCard({ product, onAddToCart, style }) {
+export default function ProductCard({
+  product,
+  onAddToCart,
+  onToggleWishlist,
+  isWishlisted = false,
+  style,
+}) {
   const [imageFailed, setImageFailed] = useState(false);
   const imageUri = getProductImageUri(product);
   const stock = getAvailableStock(product);
@@ -31,6 +38,22 @@ export default function ProductCard({ product, onAddToCart, style }) {
         ) : (
           <Text className="text-sm font-semibold text-muted">Fashion Hub</Text>
         )}
+        {onToggleWishlist ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isWishlisted ? `Remove ${product?.name || 'item'} from wishlist` : `Add ${product?.name || 'item'} to wishlist`}
+            accessibilityState={{ selected: isWishlisted }}
+            onPress={() => onToggleWishlist(product)}
+            className="absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-full bg-surface/95"
+          >
+            <HeartIcon
+              color={isWishlisted ? '#B83232' : '#806F76'}
+              fill={isWishlisted ? '#B83232' : 'transparent'}
+              size={18}
+              strokeWidth={2}
+            />
+          </Pressable>
+        ) : null}
       </View>
       <View className="p-3">
         <Text numberOfLines={1} className="text-[11px] font-semibold uppercase tracking-wide text-muted">

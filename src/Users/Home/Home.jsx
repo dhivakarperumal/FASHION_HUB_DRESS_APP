@@ -41,7 +41,7 @@ function matchesGender(productGender, genderFilter) {
     : gender === filter;
 }
 
-export default function Home({ onNavigate, onAddToCart }) {
+export default function Home({ onNavigate, onAddToCart, onToggleWishlist, wishlistIds }) {
   const { products, isLoading, error, retry } = useProducts();
   const [homeSections, setHomeSections] = useState(DEFAULT_HOME_SECTIONS);
 
@@ -101,6 +101,8 @@ export default function Home({ onNavigate, onAddToCart }) {
         products={availableProductSections[section.id]}
         onNavigate={onNavigate}
         onAddToCart={onAddToCart}
+        onToggleWishlist={onToggleWishlist}
+        wishlistIds={wishlistIds}
       />,
     );
 

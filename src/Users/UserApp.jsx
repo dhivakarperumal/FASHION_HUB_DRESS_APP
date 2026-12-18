@@ -1,23 +1,74 @@
 import React, { useState } from 'react';
 import {
-  Pressable,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import LogOutIcon from 'lucide-react-native/icons/log-out';
-import { colors } from '../theme/colors';
+import api from '../api';
 import Cart from './Screens/Cart';
+import Account from './Screens/Account';
 import Home from './Home/Home';
 import Shop from './Screens/Shop';
+import Wishlist from './Screens/Wishlist';
+import Orders from './Screens/Orders';
+import More from './Screens/More';
+import UserHeader from './Navigation/UserHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
-import { getAvailableStock, getProductId } from './utils/catalog';
+import {
+  getAvailableStock,
+  getProductId,
+  getProductImageUri,
+  getProductPrice,
+} from './utils/catalog';
+
+function parseList(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return value.split(',').map((item) => item.trim()).filter(Boolean);
+  }
+}
+
+function getWishlistProductId(item) {
+  return item?.product_id ?? item?.productId ?? item?.id;
+}
 
 export default function UserApp({ user, onLogout }) {
   const [route, setRoute] = useState('Home');
   const [cartItems, setCartItems] = useState([]);
   const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
+  const [wishlistIds, setWishlistIds] = useState(() => new Set());
+  const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
+  const [wishlistActionError, setWishlistActionError] = useState('');
+  const userId = user?.user_id ?? user?.id;
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  React.useEffect(() => {
+    let active = true;
+    if (userId == null) return undefined;
+
+    api.get(`/wishlist/${encodeURIComponent(userId)}`)
+      .then(({ data }) => {
+        if (!Array.isArray(data)) {
+          throw new TypeError('The wishlist response must be a list.');
+        }
+        if (active) {
+          setWishlistIds(new Set(data.map(getWishlistProductId).filter(Boolean).map(String)));
+        }
+      })
+      .catch((error) => {
+        if (active && __DEV__) {
+          console.warn('[Users] Could not load wishlist indicators:', error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, wishlistRefreshKey]);
 
   const navigate = (destination, params) => {
     if (destination === 'Shop') {
@@ -68,25 +119,92 @@ export default function UserApp({ user, onLogout }) {
     );
   };
 
+  const toggleWishlist = async (product) => {
+    const rawProductId = getProductId(product);
+    const productId = Number(rawProductId);
+    if (!Number.isSafeInteger(productId) || productId < 1 || userId == null) {
+      setWishlistActionError('Unable to update this item in your wishlist.');
+      return;
+    }
+
+    setWishlistActionError('');
+    try {
+      if (wishlistIds.has(String(productId))) {
+        await api.delete(`/wishlist/${encodeURIComponent(userId)}/${productId}`);
+        setWishlistIds((current) => {
+          const next = new Set(current);
+          next.delete(String(productId));
+          return next;
+        });
+      } else {
+        const variants = parseList(product.variants);
+        const variant = variants.find((item) => item && typeof item === 'object') || {};
+        const colors = parseList(product.selectedColors ?? product.colors ?? product.color);
+        const sizes = [
+          ...parseList(variant.selectedSizes),
+          ...parseList(variant.sizes),
+          ...parseList(product.available_sizes),
+          ...parseList(product.selectedSizes),
+        ];
+        const image = getProductImageUri(product);
+        const images = parseList(product.images)
+          .map((item) => (typeof item === 'string' ? item : item?.url || item?.path || item?.src))
+          .filter(Boolean);
+        const price = getProductPrice(product);
+        const mrp = Number(product.mrp ?? price) || price;
+        const color = variant.colorName || variant.color || colors[0] || 'Default';
+        const size = sizes[0] || Object.keys(variant.sizesStock || {})[0] || 'Free Size';
+
+        await api.post('/wishlist', {
+          user_id: userId,
+          product_id: productId,
+          name: product.name || '',
+          variant_color: String(color),
+          variant_size: String(size),
+          image,
+          images: images.length ? images : image ? [image] : [],
+          mrp,
+          offer_price: price,
+          offer_percentage: mrp > 0 ? Math.max(0, ((mrp - price) / mrp) * 100) : 0,
+          category: product.category || '',
+          ratings: Number(product.rating) || 0,
+          email: user?.email || '',
+          price,
+        });
+        setWishlistIds((current) => new Set(current).add(String(productId)));
+      }
+      setWishlistRefreshKey((current) => current + 1);
+    } catch (error) {
+      setWishlistActionError(error?.message || 'Could not update your wishlist. Please try again.');
+    }
+  };
+
+  const removeWishlistIndicator = (productId) => {
+    setWishlistIds((current) => {
+      const next = new Set(current);
+      next.delete(String(productId));
+      return next;
+    });
+    setWishlistRefreshKey((current) => current + 1);
+  };
+
+  const wishlistCount = wishlistIds.size;
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="min-h-[66px] flex-row items-center border-b border-border bg-surface px-4">
-        <View className="flex-1">
-          <Text className="text-base font-extrabold text-primary">Fashion Hub</Text>
-          <Text className="mt-0.5 text-[10px] font-medium text-muted">&amp; Dress Studio</Text>
+      <UserHeader
+        user={user}
+        cartCount={cartCount}
+        wishlistCount={wishlistCount}
+        onNavigate={navigate}
+      />
+      {wishlistActionError ? (
+        <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
+          <Text accessibilityRole="alert" className="text-xs text-danger">
+            {wishlistActionError}
+          </Text>
         </View>
-        <Text className="mr-3 text-xs font-semibold text-muted" numberOfLines={1}>
-          {user?.name || user?.fullName || user?.username || 'Welcome'}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sign out"
-          onPress={onLogout}
-          className="h-10 w-10 items-center justify-center rounded-xl bg-background"
-        >
-          <LogOutIcon color={colors.primary} size={19} strokeWidth={2} />
-        </Pressable>
-      </View>
+      ) : null}
 
       {route === 'Shop' ? (
         <Shop
@@ -94,6 +212,8 @@ export default function UserApp({ user, onLogout }) {
           initialCategory={shopFilters.category}
           initialGender={shopFilters.gender}
           onAddToCart={addToCart}
+          onToggleWishlist={toggleWishlist}
+          wishlistIds={wishlistIds}
         />
       ) : route === 'Cart' ? (
         <Cart
@@ -101,16 +221,33 @@ export default function UserApp({ user, onLogout }) {
           onChangeQuantity={changeQuantity}
           onContinueShopping={() => navigate('Shop')}
         />
+      ) : route === 'Wishlist' ? (
+        <Wishlist
+          userId={userId}
+          onAddToCart={addToCart}
+          onNavigate={navigate}
+          onRemoveFromWishlist={removeWishlistIndicator}
+          refreshKey={wishlistRefreshKey}
+        />
+      ) : route === 'Account' ? (
+        <Account user={user} onNavigate={navigate} />
+      ) : route === 'Orders' ? (
+        <Orders onNavigate={navigate} />
+      ) : route === 'More' ? (
+        <More user={user} onNavigate={navigate} onLogout={onLogout} />
       ) : (
         <Home
           onNavigate={navigate}
           onAddToCart={addToCart}
+          onToggleWishlist={toggleWishlist}
+          wishlistIds={wishlistIds}
         />
       )}
 
       <UserBottomBar
         activeRoute={route}
         cartCount={cartCount}
+        wishlistCount={wishlistCount}
         onNavigate={navigate}
       />
     </SafeAreaView>
