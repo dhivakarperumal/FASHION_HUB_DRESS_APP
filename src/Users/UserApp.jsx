@@ -194,8 +194,6 @@ export default function UserApp({ user, onLogout }) {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <UserHeader
         user={user}
-        cartCount={cartCount}
-        wishlistCount={wishlistCount}
         onNavigate={navigate}
       />
       {wishlistActionError ? (

@@ -1,9 +1,7 @@
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
-import HeartIcon from 'lucide-react-native/icons/heart';
 import SearchIcon from 'lucide-react-native/icons/search';
-import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { colors } from '../../theme/colors';
 
@@ -29,8 +27,6 @@ function HeaderAction({ label, count, onPress, children }) {
 
 export default function UserHeader({
   user,
-  cartCount,
-  wishlistCount,
   onNavigate,
 }) {
   return (
@@ -63,12 +59,6 @@ export default function UserHeader({
         </HeaderAction>
         <HeaderAction label="My orders" onPress={() => onNavigate('Orders')}>
           <ClipboardListIcon color={colors.primary} size={19} strokeWidth={2} />
-        </HeaderAction>
-        <HeaderAction label="Shopping cart" count={cartCount} onPress={() => onNavigate('Cart')}>
-          <ShoppingCartIcon color={colors.primary} size={19} strokeWidth={2} />
-        </HeaderAction>
-        <HeaderAction label="Wishlist" count={wishlistCount} onPress={() => onNavigate('Wishlist')}>
-          <HeartIcon color={colors.primary} size={19} strokeWidth={2} />
         </HeaderAction>
         <HeaderAction
           label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
