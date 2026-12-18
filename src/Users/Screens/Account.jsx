@@ -63,6 +63,7 @@ const SECTIONS = [
 
 export default function Account({
   user,
+  initialSection = 'profile',
   onNavigate,
   onLogout,
   onUserUpdate,
@@ -71,13 +72,19 @@ export default function Account({
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
   const [profileRetryKey, setProfileRetryKey] = useState(0);
-  const [activeSection, setActiveSection] = useState('profile');
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState('');
   const [ordersRetryKey, setOrdersRetryKey] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [logoutVisible, setLogoutVisible] = useState(false);
+
+  useEffect(() => {
+    if (SECTIONS.some(section => section.id === initialSection)) {
+      setActiveSection(initialSection);
+    }
+  }, [initialSection]);
 
   useEffect(() => {
     let active = true;

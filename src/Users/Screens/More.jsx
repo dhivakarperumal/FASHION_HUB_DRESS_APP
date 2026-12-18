@@ -49,7 +49,7 @@ export default function More({ user, onNavigate, onLogout }) {
           <MoreLink
             title="My Orders"
             description="View purchases and order status."
-            onPress={() => onNavigate('Orders')}
+            onPress={() => onNavigate('Account', { section: 'orders' })}
           />
           <MoreLink
             title="My Wishlist"

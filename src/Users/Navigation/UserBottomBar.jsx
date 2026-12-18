@@ -26,7 +26,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
     >
       {TABS.map(({ route, label, Icon }) => {
         const selected = route === 'More'
-          ? ['More', 'Account', 'Orders'].includes(activeRoute)
+          ? ['More', 'Account'].includes(activeRoute)
           : activeRoute === route;
         return (
           <Pressable

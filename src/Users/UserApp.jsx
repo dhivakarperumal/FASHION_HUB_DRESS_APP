@@ -8,7 +8,6 @@ import Home from './Home/Home';
 import Shop from './Screens/Shop';
 import Wishlist from './Screens/Wishlist';
 import ProductDetails from './Screens/ProductDetails';
-import Orders from './Screens/Orders';
 import More from './Screens/More';
 import About from './Screens/About';
 import Contact from './Screens/Contact';
@@ -94,6 +93,7 @@ function normalizeCartItem(item) {
 
 export default function UserApp({ user, onLogout, onUserUpdate }) {
   const [route, setRoute] = useState('Home');
+  const [accountInitialSection, setAccountInitialSection] = useState('profile');
   const [previousRoute, setPreviousRoute] = useState('Shop');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cartItems, setCartItems] = useState([]);
@@ -172,16 +172,22 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
   }, [userId, wishlistRefreshKey]);
 
   const navigate = (destination, params) => {
-    if (route === 'Checkout' && checkoutNavigationLocked && destination !== 'Checkout') {
+    const target = destination === 'Orders' ? 'Account' : destination;
+    if (route === 'Checkout' && checkoutNavigationLocked && target !== 'Checkout') {
       return;
     }
-    if (destination === 'Shop') {
+    if (target === 'Account') {
+      setAccountInitialSection(
+        destination === 'Orders' ? 'orders' : params?.section || 'profile',
+      );
+    }
+    if (target === 'Shop') {
       setShopFilters({
         category: params?.category || '',
         gender: params?.gender || '',
       });
     }
-    setRoute(destination);
+    setRoute(target);
   };
 
   const openProduct = product => {
@@ -436,7 +442,8 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
           onNavigationLockChange={setCheckoutNavigationLocked}
           onOrderComplete={() => {
             setCheckoutNavigationLocked(false);
-            setRoute('Orders');
+            setAccountInitialSection('orders');
+            setRoute('Account');
             fetchCart();
           }}
         />
@@ -453,12 +460,11 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
       ) : route === 'Account' ? (
         <Account
           user={user}
+          initialSection={accountInitialSection}
           onNavigate={navigate}
           onLogout={onLogout}
           onUserUpdate={onUserUpdate}
         />
-      ) : route === 'Orders' ? (
-        <Orders onNavigate={navigate} />
       ) : route === 'More' ? (
         <More user={user} onNavigate={navigate} onLogout={onLogout} />
       ) : route === 'About' ? (
