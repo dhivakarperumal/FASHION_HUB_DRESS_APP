@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../api';
 import Cart from './Screens/Cart';
@@ -13,11 +13,13 @@ import More from './Screens/More';
 import About from './Screens/About';
 import Contact from './Screens/Contact';
 import PrivacyPolicy from './Screens/PrivacyPolicy';
+import Checkout from './Screens/Checkout';
 import UserHeader from './Navigation/UserHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
 import {
   getProductId,
   getProductImageUri,
+  getProductImageUris,
   getProductPrice,
   getVariantAvailableStock,
 } from './utils/catalog';
@@ -52,17 +54,93 @@ function getCartItemKey(product, variant, size) {
   )}`;
 }
 
+function normalizeCartItem(item) {
+  const productId = item.product_id ?? item.productId ?? item.id;
+  const images = parseList(item.images);
+  const image = item.image || images[0] || null;
+  const color = item.variant_color ?? item.color ?? 'Default';
+  const size = item.variant_size ?? item.size ?? 'Free Size';
+  const availableStock =
+    item.available_stock == null ? null : Number(item.available_stock);
+  const product = {
+    ...item,
+    id: productId,
+    product_id: productId,
+    name: item.name ?? item.product_name ?? 'Fashion item',
+    mrp: item.mrp ?? item.price,
+    offer_price: item.offer_price ?? item.price,
+    price: item.price ?? item.offer_price,
+    image,
+    images,
+    total_stock: availableStock,
+    stock: availableStock,
+  };
+  const variant = {
+    colorName: color,
+    color,
+    images,
+    stock: availableStock,
+  };
+
+  return {
+    ...item,
+    product,
+    variant,
+    size,
+    quantity: Number(item.quantity),
+    available_stock: availableStock,
+  };
+}
+
 export default function UserApp({ user, onLogout }) {
   const [route, setRoute] = useState('Home');
   const [previousRoute, setPreviousRoute] = useState('Shop');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cartItems, setCartItems] = useState([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartActionError, setCartActionError] = useState('');
   const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
   const [wishlistActionError, setWishlistActionError] = useState('');
   const userId = user?.user_id ?? user?.id;
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartFetchVersion = React.useRef(0);
+
+  const fetchCart = React.useCallback(async () => {
+    const requestVersion = ++cartFetchVersion.current;
+    if (userId == null) {
+      setCartItems([]);
+      setCartLoading(false);
+      return [];
+    }
+
+    setCartLoading(true);
+    try {
+      const { data } = await api.get(`/cart/${encodeURIComponent(userId)}`);
+      if (!Array.isArray(data)) {
+        throw new TypeError('The cart response must be a list.');
+      }
+      if (requestVersion !== cartFetchVersion.current) return null;
+      const normalizedItems = data.map(normalizeCartItem);
+      setCartItems(normalizedItems);
+      setCartActionError('');
+      return normalizedItems;
+    } catch (error) {
+      if (requestVersion === cartFetchVersion.current) {
+        setCartActionError(
+          error?.message || 'Could not load your cart. Please try again.',
+        );
+      }
+      return null;
+    } finally {
+      if (requestVersion === cartFetchVersion.current) setCartLoading(false);
+    }
+  }, [userId]);
+
+  React.useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
 
   React.useEffect(() => {
     let active = true;
@@ -107,59 +185,115 @@ export default function UserApp({ user, onLogout }) {
     setRoute('ProductDetails');
   };
 
-  const addToCart = (product, variant, size, requestedQuantity = 1) => {
-    const stock = getVariantAvailableStock(product, variant, size);
+  const addToCart = async (product, variant, size, requestedQuantity = 1) => {
+    const productId = Number(getProductId(product));
     const quantity = Math.max(1, Math.floor(Number(requestedQuantity) || 1));
-    const itemKey = getCartItemKey(product, variant, size);
+    const selectedSize = String(size || '').trim();
+    const color = String(variant?.colorName || variant?.color || '').trim();
+    if (!Number.isSafeInteger(productId) || productId < 1 || !variant || !color || !selectedSize) {
+      setCartActionError('Choose a valid product color and size before adding it.');
+      return false;
+    }
+    if (quantity > 999) {
+      setCartActionError('The selected quantity exceeds the maximum allowed.');
+      return false;
+    }
 
-    setCartItems(current => {
-      const existing = current.find(
-        item => getCartItemKey(item.product, item.variant, item.size) === itemKey,
-      );
-      if (stock === 0 || (stock !== null && existing?.quantity >= stock)) {
-        return current;
-      }
-      const quantityToAdd =
-        stock === null
-          ? quantity
-          : Math.min(quantity, stock - (existing?.quantity || 0));
-      if (quantityToAdd <= 0) return current;
-
-      if (existing) {
-        return current.map(item =>
-          getCartItemKey(item.product, item.variant, item.size) === itemKey
-            ? { ...item, quantity: item.quantity + quantityToAdd }
-            : item,
-        );
-      }
-      return [...current, { product, variant, size, quantity: quantityToAdd }];
-    });
-  };
-
-  const buyNow = (product, variant, size, quantity) => {
-    addToCart(product, variant, size, quantity);
-    setRoute('Cart');
-  };
-
-  const changeQuantity = (cartItem, change) => {
-    const { product, variant, size } = cartItem;
-    const stock = getVariantAvailableStock(product, variant, size);
-    const itemKey = getCartItemKey(product, variant, size);
-    setCartItems(current =>
-      current
-        .map(item =>
-          getCartItemKey(item.product, item.variant, item.size) === itemKey
-            ? {
-                ...item,
-                quantity: Math.min(
-                  Math.max(0, item.quantity + change),
-                  stock === null ? Number.POSITIVE_INFINITY : stock,
-                ),
-              }
-            : item,
-        )
-        .filter(item => item.quantity > 0),
+    const stock = getVariantAvailableStock(product, variant, selectedSize);
+    const itemKey = getCartItemKey(product, variant, selectedSize);
+    const existing = cartItems.find(
+      item => getCartItemKey(item.product, item.variant, item.size) === itemKey,
     );
+    const nextQuantity = (existing?.quantity || 0) + quantity;
+    if (stock === 0 || (stock !== null && nextQuantity > stock)) {
+      setCartActionError(
+        stock === 0
+          ? 'This selected color and size is out of stock.'
+          : `Only ${stock} item${stock === 1 ? '' : 's'} available in this option.`,
+      );
+      return false;
+    }
+
+    const price = getProductPrice(product);
+    const mrp = Number(product?.mrp ?? product?.price ?? price) || price;
+    const images = getProductImageUris(product, variant);
+    const image = images[0] || getProductImageUri(product, variant);
+    const offerPercentage =
+      Number(product?.offer_percentage ?? product?.discountPercentage) ||
+      (mrp > 0 ? Math.max(0, ((mrp - price) / mrp) * 100) : 0);
+    const body = {
+      user_id: userId,
+      product_id: productId,
+      name: product?.name || 'Fashion item',
+      variant_color: color,
+      variant_size: selectedSize,
+      color,
+      size: selectedSize,
+      image,
+      images,
+      mrp,
+      offer_price: price,
+      offer_percentage: offerPercentage,
+      category: product?.category || '',
+      ratings: Number(product?.rating ?? product?.ratings) || 0,
+      email: user?.email || '',
+      price,
+      total_price: price * nextQuantity,
+      quantity: nextQuantity,
+    };
+
+    setCartActionError('');
+    try {
+      if (existing) {
+        await api.put(`/cart/${encodeURIComponent(existing.id)}`, {
+          quantity: nextQuantity,
+        });
+      } else {
+        await api.post('/cart', body);
+      }
+      return Boolean(await fetchCart());
+    } catch (error) {
+      setCartActionError(
+        error?.message || 'Could not add this item to your cart. Please retry.',
+      );
+      return false;
+    }
+  };
+
+  const buyNow = async (product, variant, size, quantity) => {
+    const added = await addToCart(product, variant, size, quantity);
+    if (added) setRoute('Cart');
+    return added;
+  };
+
+  const changeQuantity = async (cartItem, change) => {
+    const nextQuantity = cartItem.quantity + change;
+    if (nextQuantity < 1) return false;
+    setCartActionError('');
+    try {
+      await api.put(`/cart/${encodeURIComponent(cartItem.id)}`, {
+        quantity: nextQuantity,
+      });
+      return Boolean(await fetchCart());
+    } catch (error) {
+      setCartActionError(
+        error?.message || 'Could not update the cart quantity. Please retry.',
+      );
+      return false;
+    }
+  };
+
+  const removeCartItem = async cartItem => {
+    setCartActionError('');
+    try {
+      await api.delete(`/cart/${encodeURIComponent(cartItem.id)}`);
+      return Boolean(await fetchCart());
+    } catch (error) {
+      setCartActionError(
+        error?.message || 'Could not remove this cart item. Please retry.',
+      );
+      return false;
+    }
   };
 
   const toggleWishlist = async product => {
@@ -248,6 +382,20 @@ export default function UserApp({ user, onLogout }) {
           </Text>
         </View>
       ) : null}
+      {cartActionError ? (
+        <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
+          <Text accessibilityRole="alert" className="text-xs text-danger">
+            {cartActionError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={fetchCart}
+            className="mt-1 self-start"
+          >
+            <Text className="text-xs font-bold text-primary">Retry</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {route === 'Shop' ? (
         <Shop
@@ -263,8 +411,27 @@ export default function UserApp({ user, onLogout }) {
       ) : route === 'Cart' ? (
         <Cart
           items={cartItems}
+          isLoading={cartLoading}
+          error={cartActionError}
           onChangeQuantity={changeQuantity}
+          onRemoveItem={removeCartItem}
           onContinueShopping={() => navigate('Shop')}
+          onContinueToCheckout={() => navigate('Checkout')}
+          onRetry={fetchCart}
+        />
+      ) : route === 'Checkout' ? (
+        <Checkout
+          items={cartItems}
+          isLoading={cartLoading}
+          cartError={cartActionError}
+          onRetryCart={fetchCart}
+          onChangeQuantity={changeQuantity}
+          onRemoveItem={removeCartItem}
+          user={user}
+          onOrderComplete={async () => {
+            await fetchCart();
+            setRoute('Orders');
+          }}
         />
       ) : route === 'Wishlist' ? (
         <Wishlist

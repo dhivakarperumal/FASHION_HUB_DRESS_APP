@@ -6,11 +6,13 @@ export function getProductId(product) {
 
 export function getProductPrice(product) {
   const price = [
-    product?.offerPrice,
+    product?.final_selling_price,
     product?.offer_price,
     product?.selling_price,
+    product?.offerPrice,
     product?.sellingPrice,
     product?.mrp,
+    product?.price,
   ]
     .map(Number)
     .find((value) => Number.isFinite(value) && value > 0);

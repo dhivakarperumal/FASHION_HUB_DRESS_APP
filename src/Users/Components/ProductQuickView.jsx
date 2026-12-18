@@ -53,6 +53,8 @@ export default function ProductQuickView({
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const productId = getProductId(product);
 
   const variants = useMemo(() => getProductVariants(product), [product]);
@@ -77,6 +79,7 @@ export default function ProductQuickView({
     setQuantity(1);
     setImageIndex(0);
     setImageFailed(false);
+    setSubmitError('');
   }, [visible, productId]);
 
   const selectVariant = index => {
@@ -87,12 +90,26 @@ export default function ProductQuickView({
     setImageFailed(false);
   };
 
-  const submit = action => {
-    if (stock === 0) return;
+  const submit = async action => {
+    if (stock === 0 || submitting) return;
     const handler = action === 'buy' ? onBuyNow : onAddToCart;
     if (!handler) return;
-    handler(product, variant, size, safeQuantity);
-    onClose();
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const succeeded = await handler(product, variant, size, safeQuantity);
+      if (succeeded === false) {
+        setSubmitError('Could not update your cart. Review the error above and try again.');
+        return;
+      }
+      onClose();
+    } catch (error) {
+      setSubmitError(
+        error?.message || 'Could not update your cart. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -252,6 +269,11 @@ export default function ProductQuickView({
               onChangeQuantity={setQuantity}
               stock={stock}
             />
+            {submitError ? (
+              <Text accessibilityRole="alert" className="mt-3 text-xs text-danger">
+                {submitError}
+              </Text>
+            ) : null}
 
             {details.length ? (
               <View className="mt-4 rounded-xl border border-border bg-background/60 p-3">
@@ -300,8 +322,8 @@ export default function ProductQuickView({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add selected product option to cart"
-              accessibilityState={{ disabled: stock === 0 }}
-              disabled={stock === 0}
+              accessibilityState={{ disabled: stock === 0 || submitting }}
+              disabled={stock === 0 || submitting}
               onPress={() => submit('add')}
               className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 ${
                 stock === 0 ? 'bg-border' : 'bg-primary'
@@ -319,8 +341,8 @@ export default function ProductQuickView({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Buy selected product option now"
-              accessibilityState={{ disabled: stock === 0 }}
-              disabled={stock === 0}
+              accessibilityState={{ disabled: stock === 0 || submitting }}
+              disabled={stock === 0 || submitting}
               onPress={() => submit('buy')}
               className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 ${
                 stock === 0 ? 'bg-border' : 'bg-secondary'

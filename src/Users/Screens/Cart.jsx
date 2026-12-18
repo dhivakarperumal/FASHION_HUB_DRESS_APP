@@ -1,5 +1,12 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import {
   formatPrice,
   getProductId,
@@ -7,7 +14,16 @@ import {
   getProductPrice,
 } from '../utils/catalog';
 
-export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
+export default function Cart({
+  items,
+  isLoading,
+  error,
+  onChangeQuantity,
+  onRemoveItem,
+  onContinueShopping,
+  onContinueToCheckout,
+  onRetry,
+}) {
   const total = items.reduce(
     (sum, item) => sum + getProductPrice(item.product) * item.quantity,
     0,
@@ -24,7 +40,25 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
         {items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : 'Your bag is ready for something special.'}
       </Text>
 
-      {items.length ? (
+      {isLoading && !items.length ? (
+        <View className="min-h-48 items-center justify-center">
+          <ActivityIndicator color="#7A284E" />
+          <Text className="mt-3 text-xs text-muted">Loading your cart...</Text>
+        </View>
+      ) : error && !items.length ? (
+        <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
+          <Text accessibilityRole="alert" className="text-sm text-danger">
+            {error}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetry}
+            className="mt-3 self-start"
+          >
+            <Text className="text-sm font-bold text-primary">Retry</Text>
+          </Pressable>
+        </View>
+      ) : items.length ? (
         <>
           <View className="mt-5 gap-3">
             {items.map(cartItem => {
@@ -86,6 +120,16 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
                         <Text className="text-base font-bold text-primary">+</Text>
                       </Pressable>
                     </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${product.name} from cart`}
+                      onPress={() => onRemoveItem(cartItem)}
+                      className="mt-2 self-start py-1"
+                    >
+                      <Text className="text-xs font-semibold text-danger">
+                        Remove
+                      </Text>
+                    </Pressable>
                   </View>
                 </View>
               );
@@ -96,6 +140,15 @@ export default function Cart({ items, onChangeQuantity, onContinueShopping }) {
               <Text className="text-sm font-semibold text-muted">Subtotal</Text>
               <Text className="text-base font-extrabold text-primary">{formatPrice(total)}</Text>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onContinueToCheckout}
+              className="mt-4 min-h-12 items-center justify-center rounded-xl bg-primary px-4"
+            >
+              <Text className="text-sm font-bold text-surface">
+                Continue to checkout
+              </Text>
+            </Pressable>
           </View>
         </>
       ) : (

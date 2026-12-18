@@ -1,0 +1,1378 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import CreditCardIcon from 'lucide-react-native/icons/credit-card';
+import LocateFixedIcon from 'lucide-react-native/icons/locate-fixed';
+import MapPinIcon from 'lucide-react-native/icons/map-pin';
+import MinusIcon from 'lucide-react-native/icons/minus';
+import PackageCheckIcon from 'lucide-react-native/icons/package-check';
+import PlusIcon from 'lucide-react-native/icons/plus';
+import TagIcon from 'lucide-react-native/icons/tag';
+import api from '../../api';
+import { colors } from '../../theme/colors';
+import RazorpayCheckout from 'react-native-razorpay';
+import {
+  calculateCheckoutAmounts,
+  calculateDeliveryEstimate,
+  formatCheckoutCurrency,
+} from '../utils/checkoutPricing';
+import {
+  geocodeAddress,
+  getCurrentCoordinates,
+  reverseGeocodeCoordinates,
+} from '../utils/checkoutLocation';
+import {
+  formatPrice,
+  getProductId,
+  getProductImageUri,
+  getProductPrice,
+} from '../utils/catalog';
+
+const INITIAL_PRICING = {
+  tax: null,
+  delivery: null,
+};
+
+const ADDRESS_FIELDS = [
+  {
+    key: 'name',
+    label: 'Full name *',
+    placeholder: 'Enter your full name',
+    autoComplete: 'name',
+  },
+  {
+    key: 'email',
+    label: 'Email address *',
+    placeholder: 'Enter your email address',
+    autoComplete: 'email',
+    keyboardType: 'email-address',
+  },
+  {
+    key: 'phone',
+    label: 'Phone number *',
+    placeholder: 'Enter your phone number',
+    autoComplete: 'tel',
+    keyboardType: 'phone-pad',
+  },
+  {
+    key: 'street',
+    label: 'Street address *',
+    placeholder: 'House number and street name',
+    autoComplete: 'street-address',
+  },
+  {
+    key: 'city',
+    label: 'City *',
+    placeholder: 'Enter your city',
+    autoComplete: 'address-level2',
+  },
+  {
+    key: 'state',
+    label: 'State *',
+    placeholder: 'Enter your state',
+    autoComplete: 'address-level1',
+  },
+  {
+    key: 'country',
+    label: 'Country *',
+    placeholder: 'Enter your country',
+    autoComplete: 'country-name',
+  },
+  {
+    key: 'pinCode',
+    label: 'PIN code *',
+    placeholder: '6-digit PIN code',
+    autoComplete: 'postal-code',
+    keyboardType: 'number-pad',
+    maxLength: 6,
+  },
+];
+
+function createCheckoutReference() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+    const random = Math.floor(Math.random() * 16);
+    const value = character === 'x' ? random : 8 + (random % 4);
+    return value.toString(16);
+  });
+}
+
+function validatePricingSettings(taxResponse, deliveryResponse) {
+  const taxRate = Number(taxResponse?.rate);
+  const delivery = deliveryResponse || {};
+  const numericFields = [
+    ['baseCharge', delivery.baseCharge],
+    ['freeDeliveryMinimum', delivery.freeDeliveryMinimum],
+    ['perKmCharge', delivery.perKmCharge],
+    ['maxDeliveryDistance', delivery.maxDeliveryDistance],
+    ['expressCharge', delivery.expressCharge],
+  ];
+  const latitude =
+    delivery.storeLatitude == null ? null : Number(delivery.storeLatitude);
+  const longitude =
+    delivery.storeLongitude == null ? null : Number(delivery.storeLongitude);
+
+  if (
+    typeof taxResponse?.enabled !== 'boolean' ||
+    !Number.isFinite(taxRate) ||
+    taxRate < 0 ||
+    taxRate > 100 ||
+    !['Tax Exclusive', 'Tax Inclusive'].includes(taxResponse.mode)
+  ) {
+    throw new TypeError('The tax settings response was invalid.');
+  }
+  if (
+    numericFields.some(
+      ([key, value]) =>
+        !Number.isFinite(Number(value)) ||
+        Number(value) < 0 ||
+        (key === 'maxDeliveryDistance' && Number(value) > 20015),
+    ) ||
+    !['Local', 'City', 'Custom radius'].includes(delivery.deliveryArea) ||
+    typeof delivery.expressDelivery !== 'boolean' ||
+    typeof delivery.estimatedDelivery !== 'string' ||
+    !delivery.estimatedDelivery.trim() ||
+    (latitude === null) !== (longitude === null) ||
+    (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+    (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))
+  ) {
+    throw new TypeError('The delivery settings response was invalid.');
+  }
+
+  return {
+    tax: { enabled: taxResponse.enabled, rate: taxRate, mode: taxResponse.mode },
+    delivery: {
+      baseCharge: Number(delivery.baseCharge),
+      freeDeliveryMinimum: Number(delivery.freeDeliveryMinimum),
+      perKmCharge: Number(delivery.perKmCharge),
+      maxDeliveryDistance: Number(delivery.maxDeliveryDistance),
+      deliveryArea: delivery.deliveryArea,
+      expressDelivery: delivery.expressDelivery,
+      expressCharge: Number(delivery.expressCharge),
+      estimatedDelivery: delivery.estimatedDelivery.trim(),
+      storeLatitude: latitude,
+      storeLongitude: longitude,
+    },
+  };
+}
+
+function CheckoutSection({ eyebrow, title, children }) {
+  return (
+    <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
+      {eyebrow ? (
+        <Text className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-primary">
+          {eyebrow}
+        </Text>
+      ) : null}
+      <Text className="mt-1 text-lg font-extrabold text-primary-dark">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+export default function Checkout({
+  items,
+  isLoading,
+  cartError,
+  onRetryCart,
+  onChangeQuantity,
+  onRemoveItem,
+  user,
+  onOrderComplete,
+}) {
+  const [pricing, setPricing] = useState(INITIAL_PRICING);
+  const [pricingLoading, setPricingLoading] = useState(true);
+  const [pricingError, setPricingError] = useState('');
+  const [pricingRetryKey, setPricingRetryKey] = useState(0);
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [addressesLoading, setAddressesLoading] = useState(true);
+  const [addressesError, setAddressesError] = useState('');
+  const [addressesRetryKey, setAddressesRetryKey] = useState(0);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [address, setAddress] = useState({
+    name: user?.name || user?.username || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    street: '',
+    city: '',
+    state: '',
+    country: 'India',
+    pinCode: '',
+  });
+  const [customerLocation, setCustomerLocation] = useState(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [addressBusy, setAddressBusy] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [addressError, setAddressError] = useState('');
+  const [expressSelected, setExpressSelected] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Razorpay');
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [paymentResolutionRequired, setPaymentResolutionRequired] =
+    useState(false);
+  const checkoutReference = useRef(createCheckoutReference());
+
+  useEffect(() => {
+    let active = true;
+    setPricingLoading(true);
+    setPricingError('');
+    Promise.all([
+      api.get('/tax-settings/public'),
+      api.get('/delivery-settings/public'),
+    ])
+      .then(([taxResponse, deliveryResponse]) => {
+        const settings = validatePricingSettings(
+          taxResponse.data,
+          deliveryResponse.data,
+        );
+        if (active) setPricing(settings);
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Checkout] Could not load pricing settings:', error);
+        setPricing(INITIAL_PRICING);
+        setPricingError(
+          error?.message || 'Could not load current tax and delivery settings.',
+        );
+      })
+      .finally(() => {
+        if (active) setPricingLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pricingRetryKey]);
+
+  useEffect(() => {
+    let active = true;
+    setAddressesLoading(true);
+    setAddressesError('');
+    const request = user?.user_id ?? user?.id
+      ? api.get('/auth/me/addresses')
+      : Promise.resolve({ data: { addresses: [] } });
+    request
+      .then(({ data }) => {
+        if (!Array.isArray(data?.addresses)) {
+          throw new TypeError('The saved addresses response was invalid.');
+        }
+        if (active) setSavedAddresses(data.addresses);
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Checkout] Could not load saved addresses:', error);
+        setAddressesError(
+          error?.message || 'Could not load your saved addresses.',
+        );
+      })
+      .finally(() => {
+        if (active) setAddressesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [addressesRetryKey, user?.user_id, user?.id]);
+
+  const subtotal = useMemo(
+    () =>
+      items.reduce(
+        (total, item) =>
+          total + getProductPrice(item.product) * Number(item.quantity || 0),
+        0,
+      ),
+    [items],
+  );
+  const cartSignature = useMemo(
+    () =>
+      JSON.stringify(
+        items
+          .map(item => [
+            Number(getProductId(item.product)),
+            Number(item.quantity),
+            Number(getProductPrice(item.product)),
+            String(item.variant?.colorName ?? item.variant?.color ?? ''),
+            String(item.size || ''),
+          ])
+          .sort((left, right) =>
+            JSON.stringify(left).localeCompare(JSON.stringify(right)),
+          ),
+      ),
+    [items],
+  );
+  const activeCoupon =
+    appliedCoupon?.cartSignature === cartSignature ? appliedCoupon : null;
+  const couponCartChanged = Boolean(appliedCoupon && !activeCoupon);
+  const discountAmount = activeCoupon?.discountAmount || 0;
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const deliveryEstimate = calculateDeliveryEstimate(
+    pricing.delivery,
+    discountedSubtotal,
+    customerLocation,
+    expressSelected,
+  );
+  const {
+    distanceKm,
+    distanceCharge,
+    baseCharge,
+    expressCharge,
+    freeDelivery,
+    deliveryCharge,
+    outsideDeliveryRange,
+    missingStoreLocation,
+    missingCustomerLocation,
+  } = deliveryEstimate;
+  const { taxAmount, orderTotal } = calculateCheckoutAmounts(
+    pricing.tax,
+    discountedSubtotal,
+    deliveryCharge,
+  );
+  const itemCount = items.reduce(
+    (total, item) => total + Number(item.quantity || 0),
+    0,
+  );
+  const quantityOutOfStock = items.some(
+    item =>
+      item.available_stock != null &&
+      Number(item.quantity) > Number(item.available_stock),
+  );
+  const deliveryUnavailableReason = !pricing.delivery
+    ? ''
+    : outsideDeliveryRange
+      ? `Your location is ${distanceKm.toFixed(1)} km from the shop, beyond the ${pricing.delivery.maxDeliveryDistance} km delivery limit.`
+      : missingStoreLocation
+        ? 'The shop delivery location is not configured. Contact the shop to calculate delivery charges.'
+        : missingCustomerLocation
+          ? 'Use your current location or calculate delivery from your address.'
+          : '';
+
+  const setAddressField = (field, value) => {
+    setSelectedAddressId('');
+    if (['street', 'city', 'state', 'country', 'pinCode'].includes(field)) {
+      setCustomerLocation(null);
+      setAddressError('');
+    }
+    setAddress(current => ({ ...current, [field]: value }));
+  };
+
+  const selectSavedAddress = id => {
+    const savedAddress = savedAddresses.find(
+      item => String(item.id) === String(id),
+    );
+    if (!savedAddress) return;
+    setSelectedAddressId(String(id));
+    setCustomerLocation(null);
+    setLocationError('');
+    setAddressError('');
+    setAddress({
+      name: savedAddress.name || '',
+      email: savedAddress.email || user?.email || '',
+      phone: savedAddress.phone || '',
+      street: savedAddress.street || '',
+      city: savedAddress.city || '',
+      state: savedAddress.state || '',
+      country: savedAddress.country || 'India',
+      pinCode: String(savedAddress.pinCode ?? savedAddress.pincode ?? ''),
+    });
+  };
+
+  const useCurrentLocation = async () => {
+    setLocationBusy(true);
+    setLocationError('');
+    setAddressError('');
+    setCustomerLocation(null);
+    setSelectedAddressId('');
+    try {
+      const location = await getCurrentCoordinates();
+      setCustomerLocation(location);
+      try {
+        const reverseAddress = await reverseGeocodeCoordinates(location);
+        setAddress(current => ({
+          ...current,
+          street: reverseAddress.street || current.street,
+          city: reverseAddress.city || current.city,
+          state: reverseAddress.state || current.state,
+          country: reverseAddress.country || current.country,
+          pinCode: reverseAddress.pinCode || current.pinCode,
+        }));
+        if (!reverseAddress.street) {
+          setLocationError(
+            'Location found, but its street address was unavailable. Enter the address manually; distance still uses your current location.',
+          );
+        }
+      } catch (error) {
+        console.error('[Checkout] Could not resolve the current address:', error);
+        setLocationError(
+          'Location found, but address lookup failed. Enter the address manually; distance still uses your current location.',
+        );
+      }
+    } catch (error) {
+      setLocationError(error?.message || 'Could not get your current location.');
+    } finally {
+      setLocationBusy(false);
+    }
+  };
+
+  const calculateAddressLocation = async () => {
+    setCustomerLocation(null);
+    setLocationError('');
+    setAddressError('');
+    const required = [
+      ['street', 'street address'],
+      ['city', 'city'],
+      ['state', 'state'],
+      ['country', 'country'],
+      ['pinCode', 'PIN code'],
+    ];
+    const missing = required
+      .filter(([field]) => !String(address[field] || '').trim())
+      .map(([, label]) => label);
+    if (missing.length) {
+      setAddressError(`Enter your ${missing.join(', ')} before calculating delivery.`);
+      return;
+    }
+    if (!/^\d{6}$/.test(String(address.pinCode).trim())) {
+      setAddressError('Enter a valid 6-digit PIN code.');
+      return;
+    }
+
+    setAddressBusy(true);
+    try {
+      const location = await geocodeAddress(address);
+      setCustomerLocation(location);
+    } catch (error) {
+      console.error('[Checkout] Could not locate the delivery address:', error);
+      setAddressError(error?.message || 'Could not find this address.');
+    } finally {
+      setAddressBusy(false);
+    }
+  };
+
+  const applyCoupon = async () => {
+    if (!couponCode.trim() || !items.length) return;
+    setCouponBusy(true);
+    setCouponError('');
+    setAppliedCoupon(null);
+    try {
+      const { data } = await api.post('/coupons/validate', {
+        code: couponCode.trim(),
+        items: items.map(item => ({
+          productId: Number(getProductId(item.product)),
+          quantity: Number(item.quantity),
+          unitPrice: getProductPrice(item.product),
+        })),
+      });
+      const discount = Number(data?.discountAmount);
+      const quotedSubtotal = Number(data?.subtotal);
+      if (
+        !Number.isFinite(discount) ||
+        discount <= 0 ||
+        discount > subtotal ||
+        !Number.isFinite(quotedSubtotal) ||
+        Math.abs(quotedSubtotal - subtotal) > 0.01 ||
+        !data?.coupon?.code
+      ) {
+        throw new TypeError(
+          'The coupon response was invalid. Refresh your cart and try again.',
+        );
+      }
+      setAppliedCoupon({
+        ...data.coupon,
+        discountAmount: discount,
+        cartSignature,
+      });
+      setCouponCode(String(data.coupon.code).toUpperCase());
+    } catch (error) {
+      setCouponError(
+        error?.message || 'Could not apply this coupon. Please try again.',
+      );
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const verifyPayment = async paymentDetails => {
+    setCheckoutBusy(true);
+    setCheckoutError('');
+    try {
+      const { data } = await api.post(
+        '/orders/checkout/razorpay/verify',
+        paymentDetails,
+      );
+      if (!data?.order?.id && !data?.order?.order_no) {
+        throw new Error('Payment was verified, but the order details are missing.');
+      }
+      setPendingPayment(null);
+      await onOrderComplete(data.order);
+    } catch (error) {
+      const errorData = error?.data;
+      if (errorData?.paymentResolutionRequired) {
+        setPaymentResolutionRequired(true);
+        setPendingPayment(null);
+      } else {
+        setPendingPayment(paymentDetails);
+      }
+      setCheckoutError(
+        [
+          errorData?.message || error?.message,
+          errorData?.paymentId ? `Payment ID: ${errorData.paymentId}` : '',
+        ]
+          .filter(Boolean)
+          .join(' ') ||
+          'Payment confirmation failed. Retry confirmation before paying again.',
+      );
+    } finally {
+      setCheckoutBusy(false);
+    }
+  };
+
+  const validateCheckout = () => {
+    if (!(user?.user_id ?? user?.id)) return 'Sign in before placing your order.';
+    if (!items.length) return 'Your cart is empty.';
+    if (
+      !address.name.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim()) ||
+      address.phone.trim().length < 6 ||
+      !address.street.trim() ||
+      !address.city.trim() ||
+      !address.state.trim() ||
+      !address.country.trim() ||
+      !/^\d{6}$/.test(String(address.pinCode).trim())
+    ) {
+      return 'Complete all delivery details and enter a valid email and 6-digit PIN code.';
+    }
+    if (!pricing.tax || !pricing.delivery || pricingLoading) {
+      return 'Wait for the current tax and delivery settings to load.';
+    }
+    if (quantityOutOfStock) {
+      return 'A cart quantity exceeds current stock. Update your cart and try again.';
+    }
+    if (
+      deliveryCharge === null ||
+      outsideDeliveryRange ||
+      missingStoreLocation ||
+      missingCustomerLocation
+    ) {
+      return (
+        deliveryUnavailableReason ||
+        'Calculate delivery charges before placing your order.'
+      );
+    }
+    if (orderTotal === null || orderTotal <= 0) {
+      return 'The order total could not be calculated.';
+    }
+    return '';
+  };
+
+  const completeOrder = async order => {
+    if (!order?.id && !order?.order_no) {
+      throw new Error('The order was placed, but its details could not be loaded.');
+    }
+    await onOrderComplete(order);
+  };
+
+  const placeOrder = async () => {
+    if (checkoutBusy) return;
+    setCheckoutError('');
+    if (pendingPayment) {
+      await verifyPayment(pendingPayment);
+      return;
+    }
+    if (paymentResolutionRequired) return;
+
+    const validationError = validateCheckout();
+    if (validationError) {
+      setCheckoutError(validationError);
+      return;
+    }
+
+    const reference = checkoutReference.current;
+    const payload = {
+      checkout_reference: reference,
+      address: {
+        ...address,
+        pinCode: String(address.pinCode).trim(),
+      },
+      customer_location: customerLocation,
+      express_delivery: expressSelected,
+      coupon_code: activeCoupon?.code || '',
+    };
+
+    setCheckoutBusy(true);
+    try {
+      if (paymentMethod === 'Cash on delivery') {
+        const { data } = await api.post('/orders/checkout/cod', payload);
+        await completeOrder(data?.order);
+        return;
+      }
+
+      const { data: checkout } = await api.post(
+        '/orders/checkout/razorpay/order',
+        payload,
+      );
+      if (checkout?.order?.payment_status === 'Paid') {
+        await completeOrder(checkout.order);
+        return;
+      }
+      if (
+        !checkout?.keyId ||
+        !checkout?.orderId ||
+        !Number.isSafeInteger(Number(checkout.amount)) ||
+        Number(checkout.amount) < 100
+      ) {
+        throw new TypeError('The payment provider response was invalid.');
+      }
+
+      const payment = await RazorpayCheckout.open({
+        key: checkout.keyId,
+        amount: String(checkout.amount),
+        currency: checkout.currency || 'INR',
+        name: 'Fashion Hub Dress Studio',
+        description: `Order ${checkout.order?.order_no || ''}`,
+        order_id: checkout.orderId,
+        prefill: {
+          name: address.name,
+          email: address.email,
+          contact: address.phone,
+        },
+        notes: { checkout_reference: reference },
+        theme: { color: colors.primary },
+      });
+      const paymentDetails = {
+        checkout_reference: reference,
+        razorpay_order_id: payment.razorpay_order_id,
+        razorpay_payment_id: payment.razorpay_payment_id,
+        razorpay_signature: payment.razorpay_signature,
+      };
+      setPendingPayment(paymentDetails);
+      await verifyPayment(paymentDetails);
+    } catch (error) {
+      if (error?.code === 0 || error?.code === '0') {
+        setCheckoutError(
+          'Payment was cancelled. No payment was captured; you can try again.',
+        );
+      } else {
+        setCheckoutError(
+          error?.data?.message ||
+            error?.message ||
+            'Could not place your order. Please try again.',
+        );
+      }
+    } finally {
+      setCheckoutBusy(false);
+    }
+  };
+
+  const switchPaymentMethod = method => {
+    if (paymentMethod === method) return;
+    setPaymentMethod(method);
+    checkoutReference.current = createCheckoutReference();
+  };
+
+  if (isLoading && !items.length) {
+    return (
+      <View className="flex-1 items-center justify-center px-6">
+        <ActivityIndicator color={colors.primary} />
+        <Text className="mt-3 text-sm text-muted">Loading your cart...</Text>
+      </View>
+    );
+  }
+
+  if (cartError && !items.length) {
+    return (
+      <View className="flex-1 justify-center px-5">
+        <Text accessibilityRole="alert" className="text-sm text-danger">
+          {cartError}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRetryCart}
+          className="mt-3 self-start"
+        >
+          <Text className="text-sm font-bold text-primary">Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <View className="flex-1 items-center justify-center px-6">
+        <Text className="text-lg font-extrabold text-primary-dark">
+          Your cart is empty
+        </Text>
+        <Text className="mt-2 text-center text-sm text-muted">
+          Add some styles before heading to checkout.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="px-4 pb-32 pt-5"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <Text className="text-2xl font-extrabold text-primary">
+        Secure checkout
+      </Text>
+      <Text className="mt-1 text-sm text-muted">
+        Confirm your delivery address and order total.
+      </Text>
+
+      {cartError ? (
+        <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
+          <Text accessibilityRole="alert" className="text-xs text-danger">
+            {cartError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetryCart}
+            className="mt-2 self-start"
+          >
+            <Text className="text-xs font-bold text-primary">Refresh cart</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {savedAddresses.length ? (
+        <CheckoutSection eyebrow="Saved addresses" title="Deliver to">
+          <ScrollView
+            horizontal
+            className="mt-3"
+            contentContainerClassName="gap-2"
+            showsHorizontalScrollIndicator={false}
+          >
+            {savedAddresses.map(savedAddress => {
+              const selected =
+                String(savedAddress.id) === selectedAddressId;
+              return (
+                <Pressable
+                  key={savedAddress.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => selectSavedAddress(savedAddress.id)}
+                  className={`max-w-[260px] rounded-xl border p-3 ${
+                    selected
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    className="text-xs font-bold text-primary-dark"
+                  >
+                    {savedAddress.name}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    className="mt-1 text-[10px] leading-4 text-muted"
+                  >
+                    {[savedAddress.street, savedAddress.city, savedAddress.pinCode]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </CheckoutSection>
+      ) : null}
+
+      {addressesLoading ? (
+        <View className="mt-3 flex-row items-center">
+          <ActivityIndicator color={colors.primary} size="small" />
+          <Text className="ml-2 text-xs text-muted">
+            Loading saved addresses...
+          </Text>
+        </View>
+      ) : addressesError ? (
+        <View className="mt-3">
+          <Text accessibilityRole="alert" className="text-xs text-danger">
+            {addressesError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAddressesRetryKey(current => current + 1)}
+            className="mt-1 self-start"
+          >
+            <Text className="text-xs font-bold text-primary">Retry</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <CheckoutSection eyebrow="Delivery" title="Delivery address">
+        <View className="mt-3 rounded-xl border border-border bg-background p-3">
+          <View className="flex-row items-start">
+            <View className="flex-1">
+              <Text className="text-sm font-bold text-text">
+                Calculate delivery from your location
+              </Text>
+              <Text className="mt-1 text-xs leading-5 text-muted">
+                Use GPS or enter an address to estimate delivery distance and
+                charges. Location/address lookup uses OpenStreetMap when you
+                request it.
+              </Text>
+            </View>
+          </View>
+          {distanceKm !== null ? (
+            <Text className="mt-2 text-xs font-semibold text-primary-dark">
+              Approximate distance: {distanceKm.toFixed(1)} km
+            </Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: locationBusy || addressBusy }}
+            disabled={locationBusy || addressBusy}
+            onPress={useCurrentLocation}
+            className="mt-3 min-h-11 flex-row items-center justify-center rounded-lg bg-primary-dark px-3"
+          >
+            {locationBusy ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <LocateFixedIcon color="#FFFFFF" size={16} />
+            )}
+            <Text className="ml-2 text-xs font-bold text-surface">
+              {locationBusy ? 'Getting location...' : 'Use current location'}
+            </Text>
+          </Pressable>
+          {locationError ? (
+            <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+              {locationError}
+            </Text>
+          ) : null}
+          {customerLocation ? (
+            <Text className="mt-2 text-[10px] leading-4 text-muted">
+              Your coordinates are used for this estimate and sent with the
+              order for delivery calculation; they are not saved as a location.
+            </Text>
+          ) : null}
+          {deliveryUnavailableReason ? (
+            <Text
+              accessibilityRole={outsideDeliveryRange ? 'alert' : undefined}
+              className={`mt-2 text-xs font-semibold ${
+                outsideDeliveryRange ? 'text-danger' : 'text-muted'
+              }`}
+            >
+              {deliveryUnavailableReason}
+            </Text>
+          ) : null}
+        </View>
+
+        <View className="mt-3 gap-3">
+          {ADDRESS_FIELDS.map(field => (
+            <View key={field.key}>
+              <Text className="text-xs font-bold text-text">
+                {field.label}
+              </Text>
+              <TextInput
+                accessibilityLabel={field.label}
+                value={address[field.key]}
+                onChangeText={value => setAddressField(field.key, value)}
+                placeholder={field.placeholder}
+                placeholderTextColor={colors.muted}
+                autoComplete={field.autoComplete}
+                autoCapitalize={
+                  field.key === 'email' ? 'none' : field.key === 'pinCode' ? 'none' : 'words'
+                }
+                keyboardType={field.keyboardType || 'default'}
+                maxLength={field.maxLength}
+                className="mt-1 min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text"
+              />
+            </View>
+          ))}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: addressBusy || locationBusy }}
+          disabled={addressBusy || locationBusy}
+          onPress={calculateAddressLocation}
+          className="mt-4 min-h-11 flex-row items-center justify-center self-start rounded-lg bg-primary px-4"
+        >
+          {addressBusy ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <MapPinIcon color="#FFFFFF" size={16} />
+          )}
+          <Text className="ml-2 text-xs font-bold text-surface">
+            {addressBusy ? 'Calculating...' : 'Calculate delivery charges'}
+          </Text>
+        </Pressable>
+        {addressError ? (
+          <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+            {addressError}
+          </Text>
+        ) : null}
+
+        {pricing.delivery?.expressDelivery ? (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: expressSelected }}
+            onPress={() => setExpressSelected(value => !value)}
+            className="mt-4 flex-row items-center justify-between rounded-xl border border-border px-3 py-3"
+          >
+            <View className="mr-3 flex-1">
+              <Text className="text-sm font-bold text-text">
+                Express delivery
+              </Text>
+              <Text className="mt-1 text-xs text-muted">
+                {freeDelivery
+                  ? 'Free because this order meets the free-delivery minimum.'
+                  : `Add ${formatCheckoutCurrency(pricing.delivery.expressCharge)} to this order.`}
+              </Text>
+            </View>
+            <View
+              className={`h-6 w-6 items-center justify-center rounded-md border ${
+                expressSelected
+                  ? 'border-primary bg-primary'
+                  : 'border-border bg-surface'
+              }`}
+            >
+              {expressSelected ? (
+                <Text className="text-xs font-extrabold text-surface">✓</Text>
+              ) : null}
+            </View>
+          </Pressable>
+        ) : null}
+        {pricing.delivery ? (
+          <Text className="mt-3 text-[10px] leading-4 text-muted">
+            Estimated delivery: {pricing.delivery.estimatedDelivery}. Delivery
+            distance and charges are confirmed by the server when your order is
+            placed.
+          </Text>
+        ) : null}
+      </CheckoutSection>
+
+      <CheckoutSection eyebrow="Payment" title="Choose payment method">
+        {['Razorpay', 'Cash on delivery'].map(method => {
+          const selected = paymentMethod === method;
+          return (
+            <Pressable
+              key={method}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => switchPaymentMethod(method)}
+              className={`mt-3 flex-row items-center rounded-xl border p-3 ${
+                selected
+                  ? 'border-primary bg-primary/5'
+                  : 'border-border bg-surface'
+              }`}
+            >
+              <View
+                className={`mr-3 h-5 w-5 items-center justify-center rounded-full border ${
+                  selected ? 'border-primary' : 'border-muted'
+                }`}
+              >
+                {selected ? (
+                  <View className="h-2.5 w-2.5 rounded-full bg-primary" />
+                ) : null}
+              </View>
+              <View className="h-10 w-10 items-center justify-center rounded-lg bg-background">
+                <CreditCardIcon color={colors.primary} size={18} />
+              </View>
+              <View className="ml-3 flex-1">
+                <Text className="text-sm font-bold text-primary-dark">
+                  {method === 'Razorpay' ? 'Online payment' : method}
+                </Text>
+                <Text className="mt-1 text-xs text-muted">
+                  {method === 'Razorpay'
+                    ? 'UPI, cards and net banking'
+                    : 'Pay when your order arrives'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </CheckoutSection>
+
+      <CheckoutSection eyebrow="Order summary" title={`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}>
+        <View className="mt-2 gap-3">
+          {items.map(item => {
+            const price = getProductPrice(item.product);
+            const selectedOptions = [
+              item.variant?.colorName || item.variant?.color,
+              item.size,
+            ]
+              .filter(value => value && value !== 'Default' && value !== 'Free Size')
+              .join(' · ');
+            const maxQuantity = Number(item.available_stock ?? 999);
+            const imageUri = getProductImageUri(item.product, item.variant);
+
+            return (
+              <View
+                key={`${item.id}-${item.variant?.colorName || item.variant?.color}-${item.size}`}
+                className="flex-row items-start border-b border-border/70 pb-3 last:border-0"
+              >
+                {imageUri ? (
+                  <Image
+                    source={{ uri: imageUri }}
+                    className="h-20 w-16 rounded-lg bg-background"
+                    resizeMode="contain"
+                    accessible
+                    accessibilityLabel={item.product.name || 'Fashion item'}
+                  />
+                ) : (
+                  <View className="h-20 w-16 items-center justify-center rounded-lg bg-background">
+                    <Text className="text-[9px] text-muted">Fashion Hub</Text>
+                  </View>
+                )}
+                <View className="ml-3 min-w-0 flex-1">
+                  <Text
+                    numberOfLines={2}
+                    className="text-sm font-bold text-primary-dark"
+                  >
+                    {item.product.name}
+                  </Text>
+                  {selectedOptions ? (
+                    <Text className="mt-1 text-[10px] text-muted">
+                      {selectedOptions}
+                    </Text>
+                  ) : null}
+                  <Text className="mt-1 text-xs text-muted">
+                    {formatPrice(price)} each
+                  </Text>
+                  <View className="mt-2 flex-row items-center">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Decrease ${item.product.name} quantity`}
+                      disabled={item.quantity <= 1}
+                      onPress={() => onChangeQuantity(item, -1)}
+                      className="h-8 w-8 items-center justify-center rounded-md border border-border"
+                    >
+                      <MinusIcon color="#4A1730" size={14} />
+                    </Pressable>
+                    <Text className="mx-3 text-sm font-bold text-text">
+                      {item.quantity}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Increase ${item.product.name} quantity`}
+                      accessibilityState={{
+                        disabled: item.quantity >= maxQuantity,
+                      }}
+                      disabled={item.quantity >= maxQuantity}
+                      onPress={() => onChangeQuantity(item, 1)}
+                      className="h-8 w-8 items-center justify-center rounded-md border border-border"
+                    >
+                      <PlusIcon color="#4A1730" size={14} />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${item.product.name}`}
+                      onPress={() => onRemoveItem(item)}
+                      className="ml-auto px-2 py-2"
+                    >
+                      <Text className="text-[10px] font-bold text-danger">
+                        Remove
+                      </Text>
+                    </Pressable>
+                  </View>
+                  {item.available_stock != null &&
+                  item.quantity > item.available_stock ? (
+                    <Text className="mt-1 text-[10px] font-semibold text-danger">
+                      Only {item.available_stock} available. Reduce quantity to continue.
+                    </Text>
+                  ) : null}
+                </View>
+                <Text className="ml-2 text-xs font-extrabold text-primary">
+                  {formatCheckoutCurrency(price * item.quantity)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        <View className="mt-3 rounded-xl border border-border bg-background p-3">
+          <View className="mb-2 flex-row items-center">
+            <TagIcon color={colors.primary} size={14} />
+            <Text className="ml-2 text-xs font-bold text-text">Coupon code</Text>
+          </View>
+          <View className="flex-row gap-2">
+            <TextInput
+              accessibilityLabel="Coupon code"
+              value={couponCode}
+              onChangeText={value => {
+                setCouponCode(value.toUpperCase());
+                setAppliedCoupon(null);
+                setCouponError('');
+              }}
+              placeholder="Enter coupon code"
+              placeholderTextColor={colors.muted}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm uppercase text-text"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: couponBusy || !couponCode.trim(),
+              }}
+              disabled={couponBusy || !couponCode.trim()}
+              onPress={applyCoupon}
+              className="min-w-20 items-center justify-center rounded-lg bg-primary px-3"
+            >
+              {couponBusy ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text className="text-xs font-bold text-surface">
+                  {activeCoupon ? 'Applied' : 'Apply'}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+          {activeCoupon ? (
+            <Text className="mt-2 text-xs font-semibold text-success">
+              {activeCoupon.code}
+              {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
+              <Text
+                onPress={() => {
+                  setAppliedCoupon(null);
+                  setCouponCode('');
+                  setCouponError('');
+                }}
+                className="font-bold text-primary"
+              >
+                {' '}Remove
+              </Text>
+            </Text>
+          ) : null}
+          {couponCartChanged ? (
+            <Text className="mt-2 text-xs text-warning">
+              Cart changed; apply the coupon again to refresh the discount.
+            </Text>
+          ) : null}
+          {couponError ? (
+            <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+              {couponError}
+            </Text>
+          ) : null}
+        </View>
+
+        <View className="mt-4 gap-2">
+          <PriceRow label="Subtotal" amount={subtotal} />
+          {activeCoupon ? (
+            <PriceRow
+              label={`Coupon (${activeCoupon.code})`}
+              amount={-discountAmount}
+              discount
+            />
+          ) : (
+            <PriceRow label="Coupon" value="No coupon applied" />
+          )}
+          <PriceRow
+            label={`Subtotal after coupon${pricing.tax?.enabled && pricing.tax.mode === 'Tax Inclusive' ? ' (GST inclusive)' : ''}`}
+            amount={discountedSubtotal}
+          />
+          <PriceRow
+            label={
+              !pricing.tax
+                ? 'GST'
+                : pricing.tax.enabled
+                  ? `GST (${pricing.tax.rate}%, ${pricing.tax.mode === 'Tax Inclusive' ? 'inclusive' : 'exclusive'})`
+                  : 'GST (disabled)'
+            }
+            amount={taxAmount}
+          />
+          <PriceRow
+            label="Delivery total"
+            amount={deliveryCharge}
+            loading={pricingLoading}
+          />
+          {deliveryCharge !== null && pricing.delivery ? (
+            <View className="ml-3 gap-1">
+              <PriceRow label="Base delivery" amount={baseCharge || 0} small />
+              <PriceRow
+                label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
+                amount={distanceCharge || 0}
+                small
+              />
+              <PriceRow
+                label="Express delivery"
+                amount={expressCharge || 0}
+                small
+              />
+            </View>
+          ) : null}
+          {pricing.tax && taxAmount !== null ? (
+            <Text className="text-right text-[10px] leading-4 text-muted">
+              {pricing.tax.enabled
+                ? pricing.tax.mode === 'Tax Inclusive'
+                  ? `${formatCheckoutCurrency(taxAmount)} GST is included; it is not added again.`
+                  : `${formatCheckoutCurrency(discountedSubtotal)} × ${pricing.tax.rate}% GST is added.`
+                : 'GST is disabled; no GST is added.'}
+            </Text>
+          ) : null}
+          {pricingError ? (
+            <View className="rounded-lg border border-danger/20 bg-danger/5 p-3">
+              <Text accessibilityRole="alert" className="text-xs text-danger">
+                Could not load checkout pricing: {pricingError}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPricingRetryKey(current => current + 1)}
+                className="mt-2 self-start"
+              >
+                <Text className="text-xs font-bold text-primary">Retry</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <View className="mt-1 border-t border-border pt-3">
+            <PriceRow
+              label="Order total"
+              amount={orderTotal}
+              prominent
+              loading={pricingLoading}
+            />
+            {orderTotal !== null ? (
+              <Text className="mt-1 text-right text-[10px] leading-4 text-muted">
+                {formatCheckoutCurrency(discountedSubtotal)}
+                {pricing.tax?.enabled
+                  ? pricing.tax.mode === 'Tax Inclusive'
+                    ? ' (GST included)'
+                    : ` + ${formatCheckoutCurrency(taxAmount || 0)} GST`
+                  : ''}
+                {` + ${formatCheckoutCurrency(deliveryCharge)} delivery = ${formatCheckoutCurrency(orderTotal)}`}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </CheckoutSection>
+
+      {checkoutError ? (
+        <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-3">
+          <Text accessibilityRole="alert" className="text-xs font-semibold text-danger">
+            {checkoutError}
+          </Text>
+        </View>
+      ) : null}
+      {paymentResolutionRequired ? (
+        <Text className="mt-3 text-center text-xs font-semibold text-danger">
+          Payment needs manual resolution. Do not submit another payment; contact
+          the shop with the payment ID above.
+        </Text>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{
+          disabled:
+            checkoutBusy ||
+            isLoading ||
+            pricingLoading ||
+            !pricing.tax ||
+            !pricing.delivery ||
+            deliveryCharge === null ||
+            outsideDeliveryRange ||
+            missingStoreLocation ||
+            missingCustomerLocation ||
+            quantityOutOfStock ||
+            paymentResolutionRequired,
+        }}
+        disabled={
+          checkoutBusy ||
+          isLoading ||
+          pricingLoading ||
+          !pricing.tax ||
+          !pricing.delivery ||
+          deliveryCharge === null ||
+          outsideDeliveryRange ||
+          missingStoreLocation ||
+          missingCustomerLocation ||
+          quantityOutOfStock ||
+          paymentResolutionRequired
+        }
+        onPress={placeOrder}
+        className={`mt-5 min-h-12 flex-row items-center justify-center rounded-xl px-4 ${
+          checkoutBusy ? 'bg-primary-dark' : 'bg-primary'
+        }`}
+      >
+        {checkoutBusy ? (
+          <ActivityIndicator color="#FFFFFF" size="small" />
+        ) : (
+          <PackageCheckIcon color="#FFFFFF" size={17} />
+        )}
+        <Text className="ml-2 text-sm font-bold text-surface">
+          {checkoutBusy
+            ? pendingPayment
+              ? 'Verifying payment...'
+              : 'Processing order...'
+            : paymentResolutionRequired
+              ? 'Contact shop about payment'
+              : pendingPayment
+                ? 'Retry payment confirmation'
+                : paymentMethod === 'Cash on delivery'
+                  ? 'Place cash-on-delivery order'
+                  : `Pay securely${orderTotal ? ` ${formatCheckoutCurrency(orderTotal)}` : ''}`}
+        </Text>
+      </Pressable>
+      <Text className="mt-3 text-center text-[10px] text-muted">
+        {paymentMethod === 'Cash on delivery'
+          ? 'Stock is confirmed and reduced when the server places your order.'
+          : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
+      </Text>
+    </ScrollView>
+  );
+}
+
+function PriceRow({
+  label,
+  amount,
+  value,
+  loading = false,
+  prominent = false,
+  discount = false,
+  small = false,
+}) {
+  return (
+    <View className="flex-row justify-between gap-3">
+      <Text
+        className={`flex-1 ${
+          prominent
+            ? 'text-sm font-extrabold text-primary-dark'
+            : small
+              ? 'text-[10px] text-muted'
+              : 'text-xs text-muted'
+        }`}
+      >
+        {label}
+      </Text>
+      {loading ? (
+        <ActivityIndicator color={colors.primary} size="small" />
+      ) : (
+        <Text
+          className={`text-right ${
+            prominent
+              ? 'text-base font-black text-primary-dark'
+              : small
+                ? 'text-[10px] font-semibold text-text'
+                : discount
+                  ? 'text-xs font-bold text-success'
+                  : 'text-xs font-semibold text-text'
+          }`}
+        >
+          {value ??
+            (amount === null || amount === undefined
+              ? '—'
+              : `${discount ? '−' : ''}${formatCheckoutCurrency(
+                  Math.abs(amount),
+                )}`)}
+        </Text>
+      )}
+    </View>
+  );
+}
