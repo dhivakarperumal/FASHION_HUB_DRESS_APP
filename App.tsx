@@ -29,6 +29,8 @@ import Categery from './src/Admin/Products/Categery';
 import Customer from './src/Admin/Customers/Customer';
 import Stock from './src/Admin/Products/Stock';
 import Order from './src/Admin/Screens/Order';
+import Orderdetails from './src/Admin/Orders/Orderdetails';
+import TopTageoffers from './src/Admin/Marketings/TopTageoffers';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -68,6 +70,10 @@ const ROUTES = {
     title: 'Orders',
     subtitle: 'Review and manage customer orders.',
   },
+  OrderDetails: {
+    title: 'Order Details',
+    subtitle: 'View order items, payment and delivery information.',
+  },
   AddOrder: {
     title: 'Add Order',
     subtitle: 'Create a new customer order.',
@@ -87,6 +93,10 @@ const ROUTES = {
   Stock: {
     title: 'Stock',
     subtitle: 'Manage inventory and stock levels.',
+  },
+  TopTagOffers: {
+    title: 'Top Tag Offers',
+    subtitle: 'Manage promotions and website header offers.',
   },
   Reports: {
     title: 'Reports',
@@ -142,6 +152,7 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   Billing: 'More',
   Orders: 'Order',
   AddOrder: 'Order',
+  OrderDetails: 'Order',
   More: 'More',
 };
 
@@ -160,9 +171,11 @@ function App() {
 
 function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
+  const [previousRoute, setPreviousRoute] = useState<Route>('More');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Record<string, unknown> | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -170,7 +183,19 @@ function AdminApp() {
   const insets = useSafeAreaInsets();
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
-  const hidePageHeading = isAddProductRoute || isProductDetailsRoute;
+  const isOrderDetailsRoute = route === 'OrderDetails';
+  const isCustomersRoute = route === 'Customers';
+  const isCategoriesRoute = route === 'Categories';
+  const isStockRoute = route === 'Stock';
+  const isTopTagOffersRoute = route === 'TopTagOffers';
+  const hidePageHeading =
+    isAddProductRoute
+    || isProductDetailsRoute
+    || isOrderDetailsRoute
+    || isCustomersRoute
+    || isCategoriesRoute
+    || isStockRoute
+    || isTopTagOffersRoute;
   const page = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -234,15 +259,26 @@ function AdminApp() {
   }, []);
 
   const navigate = (destination: string) => {
+    const nextRoute: Route = isRoute(destination) ? destination : 'Dashboard';
+    if (nextRoute !== route && route !== 'Login') {
+      setPreviousRoute(route);
+    }
     setEditingProduct(null);
     setSelectedProduct(null);
-    setRoute(isRoute(destination) ? destination : 'Dashboard');
+    setSelectedOrder(null);
+    setRoute(nextRoute);
     setSidebarOpen(false);
   };
 
   const showProductDetails = (product: ProductRecord) => {
     setSelectedProduct(product);
     setRoute('ProductDetails');
+    setSidebarOpen(false);
+  };
+
+  const showOrderDetails = (order: Record<string, unknown>) => {
+    setSelectedOrder(order);
+    setRoute('OrderDetails');
     setSidebarOpen(false);
   };
 
@@ -313,6 +349,43 @@ function AdminApp() {
             onEditProduct={editProduct}
           />
         </View>
+      ) : isOrderDetailsRoute ? (
+        <View style={styles.content}>
+          <Orderdetails order={selectedOrder} onNavigate={navigate} />
+        </View>
+      ) : isCustomersRoute ? (
+        <View style={styles.content}>
+          <Customer
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Customers' ? 'More' : previousRoute)}
+          />
+        </View>
+      ) : isCategoriesRoute ? (
+        <View style={styles.content}>
+          <Categery
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Categories' ? 'More' : previousRoute)}
+          />
+        </View>
+      ) : isStockRoute ? (
+        <View style={styles.content}>
+          <Stock
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Stock' ? 'More' : previousRoute)}
+          />
+        </View>
+      ) : isTopTagOffersRoute ? (
+        <View style={styles.content}>
+          <ScrollView
+            style={styles.content}
+            contentContainerStyle={styles.contentContainer}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={[styles.page, { width: Math.min(width - 32, 1080) }]}>
+              <TopTageoffers />
+            </View>
+          </ScrollView>
+        </View>
       ) : (
         <ScrollView
           style={styles.content}
@@ -347,21 +420,15 @@ function AdminApp() {
               <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
             ) : route === 'More' ? (
               <More onNavigate={navigate} />
-            ) : route === 'Categories' ? (
-              <Categery />
-            ) : route === 'Customers' ? (
-              <Customer />
-            ) : route === 'Stock' ? (
-              <Stock />
             ) : route === 'Orders' ? (
-              <Order />
+              <Order onViewOrder={showOrderDetails} />
             ) : (
               <ModulePlaceholder title={page.title} />
             )}
           </View>
         </ScrollView>
       )}
-      {!isAddProductRoute && !isProductDetailsRoute && (
+      {!hidePageHeading && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
           onNavigate={navigate}

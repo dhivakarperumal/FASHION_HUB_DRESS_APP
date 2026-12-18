@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -76,6 +78,7 @@ function normalizeOrder(order) {
   const total = Math.max(0, Number(order.total_amount) || 0);
   const paid = Math.max(0, Number(order.paid_amount) || Number(order.advance_amount) || 0);
   return {
+    raw: order,
     id: order.id,
     orderNo: order.order_no || order.orderNumber || order.id,
     customerName: order.customer_name || customer.name || 'Guest Customer',
@@ -104,7 +107,7 @@ function statusClasses(status) {
   return 'border-warning/30 bg-warning/10 text-warning';
 }
 
-export default function Order() {
+export default function Order({ onViewOrder }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState([]);
@@ -358,7 +361,7 @@ export default function Order() {
                   <Text className="mt-1 text-[10px] font-bold text-muted">{order.paymentStatus}</Text>
                 </View>
               </View>
-              <Pressable onPress={() => setSelectedOrder(order)} className="mt-3 h-10 items-center justify-center rounded-xl bg-primary/10">
+              <Pressable onPress={() => onViewOrder?.(order)} className="mt-3 h-10 items-center justify-center rounded-xl bg-primary/10">
                 <Text className="text-xs font-bold text-primary">View Details</Text>
               </Pressable>
             </View>
@@ -407,15 +410,30 @@ export default function Order() {
 
       <Modal visible={Boolean(statusSheet)} transparent animationType="slide" onRequestClose={() => setStatusSheet(false)} statusBarTranslucent>
         {selectedOrder ? (
-          <View className="flex-1 justify-end">
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            className="flex-1 justify-end"
+          >
             <Pressable onPress={() => setStatusSheet(false)} className="absolute inset-0 bg-black/50" />
-            <View className="rounded-t-[26px] bg-surface pb-4" style={{ maxHeight: height - insets.top - 12, marginTop: insets.top + 12 }}>
+            <View
+              className="rounded-t-[26px] bg-surface"
+              style={{
+                maxHeight: height - insets.top - 12,
+                marginTop: insets.top + 12,
+                paddingBottom: insets.bottom || 16,
+              }}
+            >
               <View className="mt-2 h-1 w-[38px] self-center rounded-full bg-border" />
               <View className="px-5 py-4">
                 <Text className="text-[10px] font-bold uppercase text-primary">Update Order Status</Text>
                 <Text className="mt-1 text-lg font-black text-text">#{selectedOrder.orderNo}</Text>
               </View>
-              <ScrollView className="px-5 pb-4" keyboardShouldPersistTaps="handled">
+              <ScrollView
+                className="px-5"
+                contentContainerClassName="pb-4"
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
                 {(STATUS_FLOW[selectedOrder.status] || ['Processing', 'Cancelled']).map((status) => (
                   <Pressable
                     key={status}
@@ -491,7 +509,7 @@ export default function Order() {
                 </View>
               ) : null}
             </View>
-          </View>
+          </KeyboardAvoidingView>
         ) : null}
       </Modal>
     </View>

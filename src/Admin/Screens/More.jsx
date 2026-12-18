@@ -4,12 +4,14 @@ import ChartNoAxesColumnIcon from 'lucide-react-native/icons/chart-no-axes-colum
 import SettingsIcon from 'lucide-react-native/icons/settings-2';
 import TagsIcon from 'lucide-react-native/icons/tags';
 import UserIcon from 'lucide-react-native/icons/user-round';
+import TagIcon from 'lucide-react-native/icons/tag';
 import { colors } from '../../theme/colors';
 
 const MORE_ITEMS = [
   { label: 'Customers', destination: 'Customers', icon: 'customer' },
   { label: 'Categories', destination: 'Categories', icon: 'categories' },
   { label: 'Stock', destination: 'Stock', icon: 'stock' },
+  { label: 'Top Tag Offers', destination: 'TopTagOffers', icon: 'offers' },
   { label: 'Reports', destination: 'Reports', icon: 'reports' },
   { label: 'Settings', destination: 'Settings', icon: 'settings' },
 ];
@@ -18,6 +20,7 @@ const ICONS = {
   customer: UserIcon,
   categories: TagsIcon,
   stock: TagsIcon,
+  offers: TagIcon,
   reports: ChartNoAxesColumnIcon,
   settings: SettingsIcon,
 };

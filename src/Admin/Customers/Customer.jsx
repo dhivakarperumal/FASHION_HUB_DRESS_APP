@@ -13,12 +13,14 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import FileTextIcon from 'lucide-react-native/icons/file-text';
 import GridIcon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
 import PlusIcon from 'lucide-react-native/icons/plus';
+import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
@@ -133,7 +135,7 @@ function uniqueCustomerKey(customer) {
   return phone ? `phone:${phone}` : email ? `email:${email}` : `name:${customer.name}:${customer.record}`;
 }
 
-export default function Customer() {
+export default function Customer({ onNavigate, onBack }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [lists, setLists] = useState({ users: [], orders: [], bills: [] });
@@ -310,8 +312,52 @@ export default function Customer() {
   ];
 
   return (
-    <View className="mt-5">
-      <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+    <View className="w-full flex-1">
+      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
+        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
+              >
+                Customers
+              </Text>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                {loading
+                  ? 'Manage your customer list.'
+                  : `${customers.length} customers · Users, orders & billing`}
+              </Text>
+            </View>
+          </View>
+
+          <Pressable
+            accessibilityLabel="Refresh customers"
+            accessibilityRole="button"
+            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
+            disabled={loading}
+            onPress={loadCustomers}
+          >
+            <RefreshIcon color={colors.primary} size={18} />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-28 pt-5"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="w-full max-w-[1080px] self-center px-4">
+          <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
         {categories.map((category) => {
           const Icon = category.icon;
           const selected = activeCategory === category.key;
@@ -429,6 +475,8 @@ export default function Customer() {
           })}
         </View>
       )}
+        </View>
+      </ScrollView>
 
       <Modal visible={Boolean(viewingCustomer)} transparent animationType="slide" onRequestClose={() => setViewingCustomer(null)} statusBarTranslucent>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">

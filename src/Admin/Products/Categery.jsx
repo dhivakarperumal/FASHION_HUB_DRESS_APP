@@ -16,10 +16,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
+import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import BoxIcon from 'lucide-react-native/icons/box';
 import CheckCircle2Icon from 'lucide-react-native/icons/circle-check';
 import EditIcon from 'lucide-react-native/icons/square-pen';
 import PlusIcon from 'lucide-react-native/icons/plus';
+import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
 import UploadIcon from 'lucide-react-native/icons/upload-cloud';
@@ -60,7 +62,7 @@ function getSubcategories(category) {
     .filter(Boolean);
 }
 
-export default function Categery() {
+export default function Categery({ onNavigate, onBack }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState([]);
@@ -237,19 +239,63 @@ export default function Categery() {
   ];
 
   return (
-    <View className="mt-6">
-      <View className="mb-4 flex-row items-center justify-between gap-3">
-        <View>
-          <Text className="text-xs font-bold uppercase tracking-wider text-muted">Dress collections</Text>
-          <Text className="mt-1 text-lg font-black text-primary">Category Management</Text>
+    <View className="w-full flex-1">
+      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
+        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
+              >
+                Categories
+              </Text>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                {loading
+                  ? 'Organize your product catalog.'
+                  : `${categories.length} collections · ${activeCount} active`}
+              </Text>
+            </View>
+          </View>
+
+          <View className="shrink-0 flex-row items-center gap-2">
+            <Pressable
+              accessibilityLabel="Refresh categories"
+              accessibilityRole="button"
+              className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
+              disabled={loading}
+              onPress={loadCategories}
+            >
+              <RefreshIcon color={colors.primary} size={18} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Add new category"
+              accessibilityRole="button"
+              onPress={openAdd}
+              className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-3 active:opacity-80"
+            >
+              <PlusIcon color={colors.surface} size={16} />
+              <Text className="text-xs font-bold text-surface">Add</Text>
+            </Pressable>
+          </View>
         </View>
-        <Pressable onPress={openAdd} className="h-12 flex-row items-center rounded-xl bg-primary px-4 active:opacity-70">
-          <PlusIcon color={colors.surface} size={18} />
-          <Text className="ml-2 text-xs font-bold text-surface">Add New</Text>
-        </Pressable>
       </View>
 
-      <View className={width >= 700 ? 'mb-4 flex-row gap-3' : 'mb-4 gap-3'}>
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-28 pt-5"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="w-full max-w-[1080px] self-center px-4">
+          <View className={width >= 700 ? 'mb-4 flex-row gap-3' : 'mb-4 gap-3'}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           const selected = stat.status !== 'All' && statusFilter === stat.status;
@@ -345,6 +391,8 @@ export default function Categery() {
           })}
         </View>
       )}
+        </View>
+      </ScrollView>
 
       <Modal
         visible={modalVisible}

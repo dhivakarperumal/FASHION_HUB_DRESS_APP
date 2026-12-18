@@ -1,0 +1,388 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';
+import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
+import GiftIcon from 'lucide-react-native/icons/gift';
+import HeartIcon from 'lucide-react-native/icons/heart';
+import PencilIcon from 'lucide-react-native/icons/square-pen';
+import PercentIcon from 'lucide-react-native/icons/percent';
+import PlusIcon from 'lucide-react-native/icons/plus';
+import SearchIcon from 'lucide-react-native/icons/search';
+import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
+import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
+import SparklesIcon from 'lucide-react-native/icons/sparkles';
+import StarIcon from 'lucide-react-native/icons/star';
+import TagIcon from 'lucide-react-native/icons/tag';
+import TrashIcon from 'lucide-react-native/icons/trash-2';
+import XIcon from 'lucide-react-native/icons/x';
+import ZapIcon from 'lucide-react-native/icons/zap';
+import api from '../../api';
+import { colors } from '../../theme/colors';
+
+const ICON_OPTIONS = {
+  Tag: TagIcon,
+  Sparkles: SparklesIcon,
+  ShoppingBag: ShoppingBagIcon,
+  Gift: GiftIcon,
+  Zap: ZapIcon,
+  Percent: PercentIcon,
+  Heart: HeartIcon,
+  Star: StarIcon,
+  ShoppingCart: ShoppingCartIcon,
+};
+
+const EMPTY_FORM = {
+  title: '',
+  offer_percentage: '',
+  description: '',
+  icon: 'Tag',
+  status: 'active',
+  show_in_header: false,
+};
+
+export default function TopTageoffers() {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [offers, setOffers] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dialog, setDialog] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [deletingId, setDeletingId] = useState(null);
+  const [updatingHeaderIds, setUpdatingHeaderIds] = useState([]);
+
+  const fetchOffers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/offers/admin');
+      setOffers(Array.isArray(data?.offers) ? data.offers : []);
+    } catch (error) {
+      Alert.alert('Could not load offers', error?.message || 'Please try again.');
+      setOffers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOffers();
+  }, [fetchOffers]);
+
+  const filteredOffers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return (offers || []).filter((offer) => {
+      const matchesSearch = !query
+        || String(offer.title || '').toLowerCase().includes(query)
+        || String(offer.id || '').toLowerCase().includes(query);
+      const matchesStatus = statusFilter === 'all'
+        || (statusFilter === 'header'
+          ? offer.status === 'active' && Boolean(offer.show_in_header)
+          : offer.status === statusFilter);
+      return matchesSearch && matchesStatus;
+    });
+  }, [offers, search, statusFilter]);
+
+  const openForm = (offer = null) => {
+    setDialog({ mode: offer ? 'edit' : 'create', offer });
+    setForm(offer ? {
+      title: offer.title || '',
+      offer_percentage: String(offer.offer_percentage ?? ''),
+      description: offer.description || '',
+      icon: offer.icon || 'Tag',
+      status: offer.status || 'active',
+      show_in_header: Boolean(offer.show_in_header),
+    } : { ...EMPTY_FORM });
+  };
+
+  const saveOffer = async () => {
+    const percentage = Number(form.offer_percentage);
+    if (!form.title.trim()) {
+      Alert.alert('Offer title required', 'Enter an offer title.');
+      return;
+    }
+    if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+      Alert.alert('Invalid discount', 'Offer percentage must be between 0 and 100.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = { ...form, title: form.title.trim(), offer_percentage: percentage };
+      if (dialog?.mode === 'edit') await api.put(`/offers/${dialog.offer.id}`, payload);
+      else await api.post('/offers', payload);
+      setDialog(null);
+      await fetchOffers();
+      Alert.alert(dialog?.mode === 'edit' ? 'Offer updated' : 'Offer created');
+    } catch (error) {
+      Alert.alert('Could not save offer', error?.message || 'Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteOffer = (offer) => {
+    Alert.alert(
+      'Delete offer',
+      `Delete "${offer.title}"? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeletingId(offer.id);
+            try {
+              await api.delete(`/offers/${offer.id}`);
+              setOffers((current) => (current || []).filter((item) => item.id !== offer.id));
+            } catch (error) {
+              Alert.alert('Could not delete offer', error?.message || 'Please try again.');
+            } finally {
+              setDeletingId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const updateHeaderVisibility = async (offer, showInHeader) => {
+    const previous = Boolean(offer.show_in_header);
+    setUpdatingHeaderIds((current) => [...current, offer.id]);
+    setOffers((current) => (current || []).map((item) =>
+      item.id === offer.id ? { ...item, show_in_header: showInHeader } : item,
+    ));
+    try {
+      await api.patch(`/offers/${offer.id}/header`, { show_in_header: showInHeader });
+    } catch (error) {
+      setOffers((current) => (current || []).map((item) =>
+        item.id === offer.id ? { ...item, show_in_header: previous } : item,
+      ));
+      Alert.alert('Could not update header visibility', error?.message || 'Please try again.');
+    } finally {
+      setUpdatingHeaderIds((current) => current.filter((id) => id !== offer.id));
+    }
+  };
+
+  if (loading && offers === null) {
+    return (
+      <View className="mt-5 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
+        <ActivityIndicator color={colors.primary} />
+        <Text className="mt-3 text-xs font-bold text-muted">Loading offers...</Text>
+      </View>
+    );
+  }
+
+  const allOffers = offers || [];
+  const activeCount = allOffers.filter((offer) => offer.status === 'active').length;
+  const inactiveCount = allOffers.filter((offer) => offer.status !== 'active').length;
+  const headerOfferCount = allOffers.filter((offer) =>
+    offer.status === 'active' && Boolean(offer.show_in_header),
+  ).length;
+  const stats = [
+    { key: 'all', label: 'Total offers', value: allOffers.length, sub: 'All promotions', color: '#7A1F5C', icon: TagIcon },
+    { key: 'active', label: 'Live now', value: activeCount, sub: 'Currently active', color: '#047857', icon: BadgeCheckIcon },
+    { key: 'inactive', label: 'Inactive', value: inactiveCount, sub: 'Not currently active', color: '#B45309', icon: CircleAlertIcon },
+    { key: 'header', label: 'Header offers', value: headerOfferCount, sub: 'Selected for website', color: '#7E22CE', icon: ShoppingBagIcon },
+  ];
+
+  return (
+    <View className="mt-5">
+      <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          const selected = statusFilter === stat.key;
+          return (
+            <Pressable
+              key={stat.key}
+              onPress={() => setStatusFilter(stat.key)}
+              className={`${width >= 700 ? 'w-[48%]' : 'w-full'} min-h-28 justify-between rounded-2xl p-4 ${selected ? 'border-2 border-accent' : 'border-0'}`}
+              style={{ backgroundColor: stat.color }}
+            >
+              <View className="flex-row items-center justify-between">
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface/15">
+                  <Icon color={colors.surface} size={20} />
+                </View>
+                <Text className="text-3xl font-black text-surface">{stat.value}</Text>
+              </View>
+              <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{stat.label}</Text>
+              <Text className="mt-1 text-[11px] text-surface/80">{stat.sub}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View className="mt-4 flex-row items-center gap-2">
+        <View className="h-12 flex-1 flex-row items-center rounded-xl border border-border bg-surface px-3">
+          <SearchIcon color={colors.muted} size={18} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search offers..."
+            placeholderTextColor={colors.muted}
+            className="h-12 flex-1 px-3 text-sm text-text"
+          />
+        </View>
+        <Pressable onPress={() => openForm()} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
+          <PlusIcon color={colors.surface} size={20} />
+        </Pressable>
+      </View>
+
+      {filteredOffers.length === 0 ? (
+        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
+          <TagIcon color={colors.muted} size={28} />
+          <Text className="mt-3 text-sm font-bold text-primary">
+            {allOffers.length ? 'No matching offers' : 'Your next big offer starts here'}
+          </Text>
+          <Text className="mt-1 text-center text-xs text-muted">
+            {allOffers.length ? 'Try changing the search or status filter.' : 'Create a promotion to highlight your best deals.'}
+          </Text>
+        </View>
+      ) : (
+        <View className={width >= 700 ? 'mt-4 flex-row flex-wrap gap-3' : 'mt-4 gap-3'}>
+          {filteredOffers.map((offer) => {
+            const Icon = ICON_OPTIONS[offer.icon] || TagIcon;
+            const updatingHeader = updatingHeaderIds.includes(offer.id);
+            return (
+              <Pressable
+                key={offer.id}
+                onPress={() => setDialog({ mode: 'view', offer })}
+                className={`${width >= 700 ? 'w-[48%]' : 'w-full'} rounded-2xl border border-border bg-surface p-4`}
+              >
+                <View className="flex-row items-start">
+                  <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                    <Icon color={colors.primary} size={20} />
+                  </View>
+                  <View className="ml-3 flex-1">
+                    <Text numberOfLines={1} className="text-sm font-bold text-text">{offer.title}</Text>
+                    <Text className="mt-1 text-[10px] text-muted">Offer ID #{offer.id}</Text>
+                  </View>
+                  <Text className={`rounded-full px-2 py-1 text-[9px] font-bold ${offer.status === 'active' ? 'bg-success/10 text-success' : 'bg-background text-muted'}`}>
+                    {offer.status === 'active' ? 'Active' : 'Inactive'}
+                  </Text>
+                </View>
+                <Text className="mt-4 self-start rounded-lg bg-warning/15 px-3 py-1.5 text-sm font-black text-warning">
+                  {Number(offer.offer_percentage)}% OFF
+                </Text>
+                <View className="mt-3 flex-row items-center justify-between">
+                  <Text className="flex-1 pr-2 text-xs text-muted">Show in website header</Text>
+                  <Switch
+                    value={Boolean(offer.show_in_header)}
+                    disabled={updatingHeader}
+                    onValueChange={(value) => updateHeaderVisibility(offer, value)}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                  />
+                </View>
+                <Text numberOfLines={2} className="mt-3 min-h-10 text-xs leading-5 text-muted">
+                  {offer.description || 'No description provided.'}
+                </Text>
+                <View className="mt-3 flex-row justify-end gap-1 border-t border-border pt-2">
+                  <Pressable onPress={() => openForm(offer)} className="h-9 w-9 items-center justify-center rounded-lg bg-background">
+                    <PencilIcon color={colors.info} size={15} />
+                  </Pressable>
+                  <Pressable disabled={deletingId === offer.id} onPress={() => deleteOffer(offer)} className="h-9 w-9 items-center justify-center rounded-lg bg-danger/10">
+                    <TrashIcon color={colors.danger} size={15} />
+                  </Pressable>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      <Modal visible={Boolean(dialog)} transparent animationType="slide" onRequestClose={() => setDialog(null)} statusBarTranslucent>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 justify-end">
+          <Pressable onPress={() => !saving && setDialog(null)} className="absolute inset-0 bg-black/50" />
+          <View
+            className="rounded-t-[26px] bg-surface"
+            style={{ maxHeight: height - insets.top - 12, marginTop: insets.top + 12, paddingBottom: insets.bottom || 16 }}
+          >
+            <View className="mt-2 h-1 w-[38px] self-center rounded-full bg-border" />
+            <View className="flex-row items-start justify-between px-5 py-4">
+              <View className="flex-1 pr-3">
+                <Text className="text-[10px] font-bold uppercase text-primary">Top Tag Offers</Text>
+                <Text className="mt-1 text-xl font-black text-text">
+                  {dialog?.mode === 'view' ? dialog.offer.title : dialog?.mode === 'edit' ? 'Edit Offer' : 'Create New Offer'}
+                </Text>
+              </View>
+              <Pressable disabled={saving} onPress={() => setDialog(null)} className="h-9 w-9 items-center justify-center rounded-full bg-background">
+                <XIcon color={colors.muted} size={18} />
+              </Pressable>
+            </View>
+            {dialog?.mode === 'view' ? (
+              <ScrollView className="px-5" contentContainerClassName="pb-4">
+                <View className="rounded-2xl bg-primary/10 p-4">
+                  <Text className="text-2xl font-black text-primary-dark">{Number(dialog.offer.offer_percentage)}% OFF</Text>
+                  <Text className="mt-1 text-xs text-muted">Offer ID #{dialog.offer.id}</Text>
+                </View>
+                <View className="mt-4 rounded-xl border border-border p-4">
+                  <Text className="text-[10px] font-bold uppercase text-muted">Description</Text>
+                  <Text className="mt-2 text-sm leading-6 text-text">{dialog.offer.description || 'No description provided.'}</Text>
+                </View>
+                <Pressable onPress={() => openForm(dialog.offer)} className="mt-4 h-11 items-center justify-center rounded-xl bg-primary">
+                  <Text className="text-sm font-bold text-surface">Edit Offer</Text>
+                </Pressable>
+              </ScrollView>
+            ) : (
+              <>
+                <ScrollView className="px-5" contentContainerClassName="pb-4" keyboardShouldPersistTaps="handled">
+                  <View className="mb-4 flex-row items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+                    <Text className="text-xs font-bold text-text">Show on Website Header</Text>
+                    <Switch value={form.show_in_header} onValueChange={(value) => setForm((current) => ({ ...current, show_in_header: value }))} trackColor={{ false: colors.border, true: colors.primary }} />
+                  </View>
+                  <Text className="mb-1.5 text-xs font-bold text-text">Offer title *</Text>
+                  <TextInput value={form.title} onChangeText={(title) => setForm((current) => ({ ...current, title }))} placeholder="e.g. Mega Shopping Festival" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
+                  <Text className="mb-1.5 mt-4 text-xs font-bold text-text">Discount percentage *</Text>
+                  <TextInput value={form.offer_percentage} onChangeText={(offer_percentage) => setForm((current) => ({ ...current, offer_percentage }))} keyboardType="decimal-pad" placeholder="10" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
+                  <Text className="mb-1.5 mt-4 text-xs font-bold text-text">Offer icon</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {Object.keys(ICON_OPTIONS).map((name) => {
+                      const Icon = ICON_OPTIONS[name];
+                      const selected = form.icon === name;
+                      return (
+                        <Pressable key={name} onPress={() => setForm((current) => ({ ...current, icon: name }))} className={`mr-2 h-12 w-12 items-center justify-center rounded-xl border ${selected ? 'border-primary bg-primary' : 'border-border bg-surface'}`}>
+                          <Icon color={selected ? colors.surface : colors.primary} size={18} />
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <Text className="mb-1.5 mt-4 text-xs font-bold text-text">Description</Text>
+                  <TextInput value={form.description} onChangeText={(description) => setForm((current) => ({ ...current, description }))} maxLength={5000} multiline textAlignVertical="top" placeholder="Explain what makes this offer special..." placeholderTextColor={colors.muted} className="min-h-24 rounded-xl border border-border px-4 py-3 text-sm text-text" />
+                  <View className="mt-4 flex-row gap-2">
+                    {['active', 'inactive'].map((status) => (
+                      <Pressable key={status} onPress={() => setForm((current) => ({ ...current, status }))} className={`h-11 flex-1 items-center justify-center rounded-xl border ${form.status === status ? 'border-primary bg-primary' : 'border-border bg-surface'}`}>
+                        <Text className={`text-xs font-bold ${form.status === status ? 'text-surface' : 'text-muted'}`}>{status === 'active' ? 'Active' : 'Inactive'}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+                <View className="flex-row justify-end gap-2 border-t border-border px-5 py-4">
+                  <Pressable disabled={saving} onPress={() => setDialog(null)} className="h-11 justify-center rounded-xl border border-border px-4">
+                    <Text className="text-sm font-bold text-text">Cancel</Text>
+                  </Pressable>
+                  <Pressable disabled={saving} onPress={saveOffer} className="h-11 justify-center rounded-xl bg-primary px-5">
+                    <Text className="text-sm font-bold text-surface">{saving ? 'Saving...' : dialog?.mode === 'edit' ? 'Save Changes' : 'Create Offer'}</Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </View>
+  );
+}
