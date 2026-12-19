@@ -14,6 +14,11 @@ import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
 const MOBILE_HERO_IMAGE = require('../../Images/mobilewomen.png');
+const LOCAL_HERO_IMAGES = [
+  MOBILE_HERO_IMAGE,
+  require('../../Images/mobilemen.png'),
+  require('../../Images/mobilekids.png'),
+];
 
 export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
@@ -40,7 +45,7 @@ export default function BannerSection({ onNavigate }) {
           throw new TypeError('The banners response must be an array.');
         }
         const availableBanners = data.filter(
-          (banner) => banner?.active && banner?.image && banner?.type === 'hero',
+          banner => banner?.active && banner?.type === 'hero',
         );
         if (active) {
           setBanners(availableBanners);
@@ -123,7 +128,8 @@ export default function BannerSection({ onNavigate }) {
             {banners.map((banner, index) => {
               const image = getHomeImageUri(banner.mobile_image || banner.image);
               const imageFailed = failedImages[index];
-              const useDesignedHero = index === 0 || !image || imageFailed;
+              const localImage = LOCAL_HERO_IMAGES[index];
+              const useDesignedHero = Boolean(localImage) || !image || imageFailed;
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
@@ -131,7 +137,8 @@ export default function BannerSection({ onNavigate }) {
                 >
                   <ImageBackground
                     source={
-                      useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image }
+                      localImage ||
+                      (useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image })
                     }
                     resizeMode="cover"
                     imageStyle={styles.bannerImage}
