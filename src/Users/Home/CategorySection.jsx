@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -10,11 +10,23 @@ import api from '../../api';
 import { getCategoryImage } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
+const CARDS_PER_VIEW = 3;
+const CARD_GAP = 12;
+const AUTO_SCROLL_INTERVAL = 3500;
+
 export default function CategorySection({ onNavigate }) {
   const [categories, setCategories] = useState([]);
+  const [carouselWidth, setCarouselWidth] = useState(0);
+  const [firstVisibleIndex, setFirstVisibleIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const carouselRef = useRef(null);
+  const isInteracting = useRef(false);
+  const cardWidth = Math.max(
+    0,
+    (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
+  );
 
   useEffect(() => {
     let active = true;
@@ -48,6 +60,38 @@ export default function CategorySection({ onNavigate }) {
     };
   }, [retryKey]);
 
+  useEffect(() => {
+    if (categories.length <= CARDS_PER_VIEW || cardWidth === 0) return undefined;
+
+    const interval = setInterval(() => {
+      if (isInteracting.current) return;
+
+      setFirstVisibleIndex(currentIndex => {
+        const lastStartIndex = categories.length - CARDS_PER_VIEW;
+        const nextIndex = currentIndex >= lastStartIndex ? 0 : currentIndex + 1;
+        carouselRef.current?.scrollTo({
+          x: nextIndex * (cardWidth + CARD_GAP),
+          animated: true,
+        });
+        return nextIndex;
+      });
+    }, AUTO_SCROLL_INTERVAL);
+
+    return () => clearInterval(interval);
+  }, [cardWidth, categories.length]);
+
+  const finishManualScroll = event => {
+    const itemStep = cardWidth + CARD_GAP;
+    if (itemStep > 0) {
+      const lastStartIndex = Math.max(0, categories.length - CARDS_PER_VIEW);
+      const index = Math.round(
+        event.nativeEvent.contentOffset.x / itemStep,
+      );
+      setFirstVisibleIndex(Math.min(lastStartIndex, Math.max(0, index)));
+    }
+    isInteracting.current = false;
+  };
+
   return (
     <View className="mt-7">
       <View className="mb-4">
@@ -59,12 +103,20 @@ export default function CategorySection({ onNavigate }) {
 
       {loading ? (
         <View
+          onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
           accessibilityRole="progressbar"
           accessibilityLabel="Loading categories"
-          className="flex-row gap-3"
+          className="w-full flex-row gap-3"
         >
-          <SkeletonBlock className="h-28 w-56 rounded-2xl" />
-          <SkeletonBlock className="h-28 w-56 rounded-2xl" />
+          {Array.from({ length: CARDS_PER_VIEW }, (_, index) => (
+            <View
+              key={`category-skeleton-${index}`}
+              className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface"
+            >
+              <SkeletonBlock className="h-28 w-full rounded-none" />
+              <SkeletonBlock className="mx-3 my-3 h-3" />
+            </View>
+          ))}
         </View>
       ) : error ? (
         <View className="rounded-2xl border border-danger/20 bg-surface p-4">
@@ -82,19 +134,31 @@ export default function CategorySection({ onNavigate }) {
           </Pressable>
         </View>
       ) : categories.length ? (
-        <ScrollView
-          horizontal
-          contentContainerClassName="gap-3"
-          showsHorizontalScrollIndicator={false}
+        <View
+          onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
+          className="w-full"
         >
-          {categories.map((category, index) => (
-            <CategoryCard
-              key={category.id ?? `${category.name}-${index}`}
-              category={category}
-              onPress={() => onNavigate('Shop', { category: category.name })}
-            />
-          ))}
-        </ScrollView>
+          <ScrollView
+            ref={carouselRef}
+            horizontal
+            contentContainerStyle={{ columnGap: CARD_GAP }}
+            showsHorizontalScrollIndicator={false}
+            onScrollBeginDrag={() => {
+              isInteracting.current = true;
+            }}
+            onScrollEndDrag={finishManualScroll}
+            onMomentumScrollEnd={finishManualScroll}
+          >
+            {categories.map((category, index) => (
+              <CategoryCard
+                key={category.id ?? `${category.name}-${index}`}
+                category={category}
+                width={cardWidth}
+                onPress={() => onNavigate('Shop', { category: category.name })}
+              />
+            ))}
+          </ScrollView>
+        </View>
       ) : (
         <View className="rounded-2xl bg-surface p-4">
           <Text className="text-sm text-muted">No active categories are available yet.</Text>
@@ -104,7 +168,7 @@ export default function CategorySection({ onNavigate }) {
   );
 }
 
-function CategoryCard({ category, onPress }) {
+function CategoryCard({ category, width, onPress }) {
   const [imageFailed, setImageFailed] = useState(false);
   const imageUri = getCategoryImage(category);
 
@@ -113,7 +177,8 @@ function CategoryCard({ category, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={`Shop ${category.name}`}
       onPress={onPress}
-      className="w-[132px] overflow-hidden rounded-2xl border border-border bg-surface"
+      style={{ width }}
+      className="overflow-hidden rounded-2xl border border-border bg-surface"
     >
       {imageUri && !imageFailed ? (
         <Image
