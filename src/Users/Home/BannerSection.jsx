@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   ImageBackground,
   Pressable,
   ScrollView,
@@ -9,9 +8,9 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { colors } from '../../theme/colors';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
+import { SkeletonBlock } from '../Components/Skeleton';
 
 export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
@@ -69,10 +68,13 @@ export default function BannerSection({ onNavigate }) {
       {loading ? (
         <View
           accessibilityRole="progressbar"
-          className="h-[210px] items-center justify-center rounded-[24px] bg-surface"
+          accessibilityLabel="Loading featured collections"
+          className="h-[210px] justify-end rounded-[24px] bg-[#EADFE1] p-5"
         >
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs text-muted">Loading featured collections...</Text>
+          <SkeletonBlock className="h-3 w-1/3 bg-[#D9C6CB]" />
+          <SkeletonBlock className="mt-3 h-7 w-3/4 bg-[#D9C6CB]" />
+          <SkeletonBlock className="mt-2 h-3 w-2/3 bg-[#D9C6CB]" />
+          <SkeletonBlock className="mt-4 h-10 w-1/3 rounded-full bg-[#D9C6CB]" />
         </View>
       ) : error ? (
         <View className="rounded-[24px] border border-danger/20 bg-surface p-5">

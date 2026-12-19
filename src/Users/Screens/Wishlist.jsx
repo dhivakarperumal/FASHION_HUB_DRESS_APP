@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { colors } from '../../theme/colors';
 import api from '../../api';
 import ProductCard from '../Components/ProductCard';
+import { ProductGridSkeleton } from '../Components/Skeleton';
 
 export default function Wishlist({
   userId,
@@ -63,10 +62,7 @@ export default function Wishlist({
       </Text>
 
       {loading ? (
-        <View className="min-h-48 items-center justify-center">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs text-muted">Loading wishlist...</Text>
-        </View>
+        <ProductGridSkeleton className="mt-5" />
       ) : error && items.length === 0 ? (
         <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
           <Text accessibilityRole="alert" className="text-sm text-danger">

@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import api from '../../api';
-import { colors } from '../../theme/colors';
+import { ItemListSkeleton } from '../Components/Skeleton';
 import { formatPrice } from '../utils/catalog';
 
 export default function Orders({ onNavigate }) {
@@ -48,10 +47,7 @@ export default function Orders({ onNavigate }) {
       <Text className="mt-1 text-sm text-muted">Track your Fashion Hub purchases.</Text>
 
       {loading ? (
-        <View className="min-h-48 items-center justify-center">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs text-muted">Loading your orders...</Text>
-        </View>
+        <ItemListSkeleton className="mt-5" />
       ) : error ? (
         <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>

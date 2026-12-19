@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import { ItemListSkeleton } from '../Components/Skeleton';
 
 export default function Cart({
   items,
@@ -41,10 +41,7 @@ export default function Cart({
       </Text>
 
       {isLoading && !items.length ? (
-        <View className="min-h-48 items-center justify-center">
-          <ActivityIndicator color="#7A284E" />
-          <Text className="mt-3 text-xs text-muted">Loading your cart...</Text>
-        </View>
+        <ItemListSkeleton className="mt-5" />
       ) : error && !items.length ? (
         <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
           <Text accessibilityRole="alert" className="text-sm text-danger">

@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   ImageBackground,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { colors } from '../../theme/colors';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
+import { SkeletonBlock } from '../Components/Skeleton';
 
 export default function OfferBanner({ onNavigate }) {
   const [banner, setBanner] = useState(null);
@@ -46,10 +45,13 @@ export default function OfferBanner({ onNavigate }) {
     return (
       <View
         accessibilityRole="progressbar"
-        className="mt-7 h-36 items-center justify-center rounded-[24px] bg-primary"
+        accessibilityLabel="Loading special offers"
+        className="mt-7 h-36 justify-center rounded-[24px] bg-primary p-5"
       >
-        <ActivityIndicator color={colors.surface} />
-        <Text className="mt-2 text-xs text-surface">Loading special offers...</Text>
+        <SkeletonBlock className="h-3 w-1/3 bg-primary-light" />
+        <SkeletonBlock className="mt-3 h-6 w-3/4 bg-primary-light" />
+        <SkeletonBlock className="mt-2 h-3 w-2/3 bg-primary-light" />
+        <SkeletonBlock className="mt-4 h-8 w-1/3 rounded-full bg-primary-light" />
       </View>
     );
   }

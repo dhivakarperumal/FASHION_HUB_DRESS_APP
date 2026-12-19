@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   Pressable,
@@ -20,6 +19,7 @@ import PencilIcon from 'lucide-react-native/icons/pencil';
 import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
+import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductImageUri } from '../utils/catalog';
 import ProfileChangePassword from './Profile/ProfileChangePassword';
 import ProfileAddresses from './Profile/ProfileAddresses';
@@ -238,13 +238,20 @@ export default function Account({
               >
                 {displayName}
               </Text>
-              <View className="mt-2 flex-row items-center">
-                <MailIcon color="#FFFFFF" size={15} />
-                <Text numberOfLines={1} className="ml-2 flex-1 text-xs text-surface/90">
-                  {profile.email || 'Email not provided'}
-                </Text>
-              </View>
-              {profile.phone ? (
+              {profileLoading ? (
+                <View className="mt-3 gap-2">
+                  <SkeletonBlock className="h-3 w-36 bg-primary-light" />
+                  <SkeletonBlock className="h-3 w-24 bg-primary-light" />
+                </View>
+              ) : (
+                <View className="mt-1 flex-row items-center">
+                  <MailIcon color="#FFFFFF" size={15} />
+                  <Text numberOfLines={1} className="ml-2 flex-1 text-xs text-surface/90">
+                    {profile.email || 'Email not provided'}
+                  </Text>
+                </View>
+              )}
+              {!profileLoading && profile.phone ? (
                 <View className="mt-1 flex-row items-center">
                   <PhoneIcon color="#FFFFFF" size={14} />
                   <Text numberOfLines={1} className="ml-2 text-xs text-surface/90">
@@ -253,7 +260,6 @@ export default function Account({
                 </View>
               ) : null}
             </View>
-            {profileLoading ? <ActivityIndicator color="#FFFFFF" size="small" /> : null}
             <View className="mx-3 h-14 w-px bg-secondary" />
             <ChevronRightIcon color="#FFFFFF" size={25} />
           </View>

@@ -61,6 +61,33 @@ beforeEach(() => {
   });
 });
 
+test('shows product skeletons while the catalog is loading', async () => {
+  useProducts.mockReturnValue({
+    products: [],
+    isLoading: true,
+    error: '',
+    retry: jest.fn(),
+  });
+
+  let screen;
+  await act(() => {
+    screen = ReactTestRenderer.create(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: 800 },
+          insets: { top: 24, right: 0, bottom: 24, left: 0 },
+        }}
+      >
+        <Shop wishlistIds={new Set()} />
+      </SafeAreaProvider>,
+    );
+  });
+
+  expect(
+    screen.root.find(node => node.props.accessibilityLabel === 'Loading products'),
+  ).toBeTruthy();
+});
+
 test('opens the filter sidebar and filters products by gender', async () => {
   let screen;
   await act(() => {

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import SearchIcon from 'lucide-react-native/icons/search';
 import SlidersHorizontalIcon from 'lucide-react-native/icons/sliders-horizontal';
 import { colors } from '../../theme/colors';
 import ProductCard from '../Components/ProductCard';
+import { ProductGridSkeleton } from '../Components/Skeleton';
 import ShopFilterDrawer from './ShopFilterDrawer';
 import useProducts from '../hooks/useProducts';
 import {
@@ -327,10 +327,7 @@ export default function Shop({
         </ScrollView>
 
         {isLoading ? (
-          <View className="min-h-56 items-center justify-center">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="mt-3 text-xs text-muted">Loading products...</Text>
-          </View>
+          <ProductGridSkeleton className="mt-5" />
         ) : error ? (
           <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
             <Text accessibilityRole="alert" className="text-sm text-danger">

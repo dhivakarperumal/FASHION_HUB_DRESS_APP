@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import ZapIcon from 'lucide-react-native/icons/zap';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import ProductOptionsSelector from '../Components/ProductOptionsSelector';
+import { SkeletonBlock } from '../Components/Skeleton';
 import {
   formatPrice,
   getProductDescription,
@@ -208,7 +208,15 @@ export default function ProductDetails({
           <Text className="ml-2 text-sm font-bold text-primary">Back</Text>
         </Pressable>
         {loading ? (
-          <ActivityIndicator color={colors.primary} />
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading product details"
+            className="gap-3"
+          >
+            <SkeletonBlock className="aspect-square w-full rounded-[24px]" />
+            <SkeletonBlock className="h-5 w-3/4" />
+            <SkeletonBlock className="h-4 w-1/2" />
+          </View>
         ) : (
           <Text accessibilityRole="alert" className="text-sm text-danger">
             {productError || 'Product details are unavailable.'}
@@ -247,11 +255,13 @@ export default function ProductDetails({
           </Pressable>
         </View>
       ) : loading ? (
-        <View className="mb-3 flex-row items-center">
-          <ActivityIndicator color={colors.primary} size="small" />
-          <Text className="ml-2 text-xs text-muted">
-            Loading full product details...
-          </Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading full product details"
+          className="mb-3 gap-2"
+        >
+          <SkeletonBlock className="h-4 w-40" />
+          <SkeletonBlock className="h-3 w-56" />
         </View>
       ) : null}
 
@@ -516,7 +526,7 @@ export default function ProductDetails({
             Customer reviews
           </Text>
           {reviewsLoading ? (
-            <ActivityIndicator color={colors.primary} size="small" />
+            <SkeletonBlock className="h-3 w-12 rounded-full" />
           ) : null}
         </View>
         {reviewsError ? (
@@ -563,11 +573,21 @@ export default function ProductDetails({
               ) : null}
             </View>
           ))
-        ) : !reviewsLoading ? (
+        ) : reviewsLoading ? (
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading customer reviews"
+            className="mt-3 gap-2"
+          >
+            <SkeletonBlock className="h-3 w-3/4" />
+            <SkeletonBlock className="h-3 w-full" />
+            <SkeletonBlock className="h-3 w-1/2" />
+          </View>
+        ) : (
           <Text className="mt-2 text-sm text-muted">
             No customer reviews yet.
           </Text>
-        ) : null}
+        )}
       </View>
     </ScrollView>
   );

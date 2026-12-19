@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
-import { colors } from '../../theme/colors';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
+import { SkeletonBlock } from '../Components/Skeleton';
 
 export default function HomeReviews() {
   const [reviews, setReviews] = useState([]);
@@ -49,9 +48,13 @@ export default function HomeReviews() {
         What Our Customers Say
       </Text>
       {loading ? (
-        <View className="h-28 items-center justify-center rounded-2xl bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-2 text-xs text-muted">Loading customer stories...</Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading customer stories"
+          className="flex-row gap-3"
+        >
+          <SkeletonBlock className="h-28 w-72 rounded-2xl" />
+          <SkeletonBlock className="h-28 w-72 rounded-2xl" />
         </View>
       ) : error ? (
         <View className="rounded-2xl border border-danger/20 bg-surface p-4">

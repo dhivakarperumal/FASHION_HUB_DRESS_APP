@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
-import { colors } from '../../theme/colors';
 import api from '../../api';
 import { getCategoryImage } from './homeImages';
+import { SkeletonBlock } from '../Components/Skeleton';
 
 export default function CategorySection({ onNavigate }) {
   const [categories, setCategories] = useState([]);
@@ -59,9 +58,13 @@ export default function CategorySection({ onNavigate }) {
       </View>
 
       {loading ? (
-        <View className="h-28 flex-row items-center justify-center rounded-2xl bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="ml-3 text-xs text-muted">Loading categories...</Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading categories"
+          className="flex-row gap-3"
+        >
+          <SkeletonBlock className="h-28 w-56 rounded-2xl" />
+          <SkeletonBlock className="h-28 w-56 rounded-2xl" />
         </View>
       ) : error ? (
         <View className="rounded-2xl border border-danger/20 bg-surface p-4">

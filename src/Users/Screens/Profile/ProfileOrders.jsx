@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   Pressable,
@@ -19,6 +18,7 @@ import XIcon from 'lucide-react-native/icons/x';
 import { colors } from '../../../theme/colors';
 import { formatCheckoutCurrency } from '../../utils/checkoutPricing';
 import { getProductImageUri } from '../../utils/catalog';
+import { ItemListSkeleton } from '../../Components/Skeleton';
 
 const TRACKING_STEPS = [
   'Order Placed',
@@ -275,15 +275,7 @@ export default function ProfileOrders({
 
   if (loading) {
     return (
-      <View className="min-h-44 items-center justify-center">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="mt-3 text-sm font-bold text-primary">
-          Loading orders...
-        </Text>
-        <Text className="mt-2 text-xs text-muted">
-          Your recent purchases will appear here.
-        </Text>
-      </View>
+      <ItemListSkeleton count={2} className="mt-4" />
     );
   }
 

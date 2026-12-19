@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   Text,
   TextInput,
@@ -8,6 +7,7 @@ import {
 } from 'react-native';
 import SearchIcon from 'lucide-react-native/icons/search';
 import { colors } from '../../../theme/colors';
+import { SkeletonBlock } from '../../Components/Skeleton';
 
 export default function ProfileTrackOrder({
   orders,
@@ -61,6 +61,17 @@ export default function ProfileTrackOrder({
         </Text>
       </View>
 
+      {loading ? (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading order tracking"
+          className="mt-5"
+        >
+          <SkeletonBlock className="h-3 w-36" />
+          <SkeletonBlock className="mt-2 h-11 w-full rounded-xl" />
+          <SkeletonBlock className="mt-3 h-11 w-full rounded-xl" />
+        </View>
+      ) : (
       <View className="mt-5">
         <Text className="text-xs font-bold text-primary-dark">
           Order ID or order number
@@ -82,19 +93,11 @@ export default function ProfileTrackOrder({
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: loading }}
-          disabled={loading}
           onPress={searchOrder}
           className="mt-3 min-h-11 flex-row items-center justify-center rounded-xl bg-primary px-4"
         >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <SearchIcon color="#FFFFFF" size={16} />
-          )}
-          <Text className="ml-2 text-xs font-bold text-surface">
-            {loading ? 'Loading your orders...' : 'Track order'}
-          </Text>
+          <SearchIcon color="#FFFFFF" size={16} />
+          <Text className="ml-2 text-xs font-bold text-surface">Track order</Text>
         </Pressable>
 
         {error ? (
@@ -130,6 +133,7 @@ export default function ProfileTrackOrder({
           </Text>
         ) : null}
       </View>
+      )}
     </View>
   );
 }

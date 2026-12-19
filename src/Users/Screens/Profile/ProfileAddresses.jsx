@@ -15,6 +15,7 @@ import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
+import { SkeletonBlock } from '../../Components/Skeleton';
 
 const EMPTY_ADDRESS = {
   name: '',
@@ -199,11 +200,13 @@ export default function ProfileAddresses({ profile }) {
         </View>
 
         {loading ? (
-          <View className="min-h-36 items-center justify-center">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="mt-2 text-xs text-muted">
-              Loading saved addresses...
-            </Text>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading saved addresses"
+            className="mt-4 gap-3"
+          >
+            <SkeletonBlock className="h-24 w-full rounded-xl" />
+            <SkeletonBlock className="h-24 w-full rounded-xl" />
           </View>
         ) : loadError ? (
           <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-4">

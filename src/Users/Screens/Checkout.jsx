@@ -34,6 +34,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 
 const INITIAL_PRICING = {
   tax: null,
@@ -695,9 +696,20 @@ export default function Checkout({
 
   if (isLoading && !items.length) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="mt-3 text-sm text-muted">Loading your cart...</Text>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading checkout"
+        className="flex-1 pt-5"
+      >
+        <SkeletonBlock className="h-7 w-40" />
+        <SkeletonBlock className="mt-2 h-4 w-56" />
+        <ItemListSkeleton count={2} className="mt-5" />
+        <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
+          <SkeletonBlock className="h-4 w-32" />
+          <SkeletonBlock className="mt-4 h-3 w-full" />
+          <SkeletonBlock className="mt-3 h-3 w-3/4" />
+          <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+        </View>
       </View>
     );
   }
@@ -806,11 +818,13 @@ export default function Checkout({
       ) : null}
 
       {addressesLoading ? (
-        <View className="mt-3 flex-row items-center">
-          <ActivityIndicator color={colors.primary} size="small" />
-          <Text className="ml-2 text-xs text-muted">
-            Loading saved addresses...
-          </Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading saved addresses"
+          className="mt-3 gap-2"
+        >
+          <SkeletonBlock className="h-4 w-36" />
+          <SkeletonBlock className="h-16 w-full rounded-xl" />
         </View>
       ) : addressesError ? (
         <View className="mt-3">
@@ -1363,7 +1377,7 @@ function PriceRow({
         {label}
       </Text>
       {loading ? (
-        <ActivityIndicator color={colors.primary} size="small" />
+        <SkeletonBlock className="h-4 w-16 rounded-full" />
       ) : (
         <Text
           className={`text-right ${

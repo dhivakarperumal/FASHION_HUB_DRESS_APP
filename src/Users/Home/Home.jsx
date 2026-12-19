@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import api from '../../api';
-import { colors } from '../../theme/colors';
 import useProducts from '../hooks/useProducts';
+import { ProductGridSkeleton } from '../Components/Skeleton';
 import BannerSection from './BannerSection';
 import CategorySection from './CategorySection';
 import FeaturedStyles from './FeaturedStyles';
@@ -141,9 +141,8 @@ export default function Home({
       <BannerSection onNavigate={onNavigate} />
       <CategorySection onNavigate={onNavigate} />
       {isLoading ? (
-        <View className="mt-7 min-h-32 items-center justify-center rounded-2xl bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs text-muted">Loading the collection...</Text>
+        <View className="mt-7">
+          <ProductGridSkeleton />
         </View>
       ) : error ? (
         <View className="mt-7 rounded-2xl border border-danger/20 bg-surface p-5">
