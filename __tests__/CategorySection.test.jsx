@@ -43,12 +43,12 @@ test('shows three category cards at a time and auto-advances the carousel', asyn
     viewport.props.onLayout({ nativeEvent: { layout: { width: 360 } } });
   });
 
-  const firstCard = screen.root.find(
+  const firstCard = screen.root.findAll(
     node =>
       node.props.accessibilityLabel === 'Shop Dresses' &&
       node.props.style?.width === 112,
-  );
-  expect(firstCard).toBeTruthy();
+  )[0];
+  expect(firstCard).toBeDefined();
 
   const scrollView = screen.root.find(node => node.props.horizontal === true);
   const scrollTo = jest.spyOn(scrollView.instance, 'scrollTo');
@@ -57,4 +57,14 @@ test('shows three category cards at a time and auto-advances the carousel', asyn
   });
 
   expect(scrollTo).toHaveBeenCalledWith({ x: 124, animated: true });
+
+  act(() => {
+    jest.advanceTimersByTime(3500 * 3);
+  });
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 496, animated: true });
+
+  act(() => {
+    jest.advanceTimersByTime(3500);
+  });
+  expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
 });

@@ -27,6 +27,10 @@ export default function CategorySection({ onNavigate }) {
     0,
     (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
   );
+  const carouselCategories =
+    categories.length > CARDS_PER_VIEW
+      ? [...categories, ...categories]
+      : categories;
 
   useEffect(() => {
     let active = true;
@@ -66,15 +70,14 @@ export default function CategorySection({ onNavigate }) {
     const interval = setInterval(() => {
       if (isInteracting.current) return;
 
-      const lastStartIndex = categories.length - CARDS_PER_VIEW;
       const nextIndex =
-        firstVisibleIndex.current >= lastStartIndex
+        firstVisibleIndex.current >= categories.length
           ? 0
           : firstVisibleIndex.current + 1;
       firstVisibleIndex.current = nextIndex;
       carouselRef.current?.scrollTo({
         x: nextIndex * (cardWidth + CARD_GAP),
-        animated: true,
+        animated: nextIndex !== 0,
       });
     }, AUTO_SCROLL_INTERVAL);
 
@@ -84,14 +87,21 @@ export default function CategorySection({ onNavigate }) {
   const finishManualScroll = event => {
     const itemStep = cardWidth + CARD_GAP;
     if (itemStep > 0) {
-      const lastStartIndex = Math.max(0, categories.length - CARDS_PER_VIEW);
-      const index = Math.round(
+      const physicalIndex = Math.round(
         event.nativeEvent.contentOffset.x / itemStep,
       );
-      firstVisibleIndex.current = Math.min(
-        lastStartIndex,
-        Math.max(0, index),
-      );
+      const logicalIndex =
+        categories.length > CARDS_PER_VIEW &&
+        physicalIndex >= categories.length
+          ? physicalIndex - categories.length
+          : physicalIndex;
+      firstVisibleIndex.current = Math.max(0, logicalIndex);
+      if (logicalIndex !== physicalIndex) {
+        carouselRef.current?.scrollTo({
+          x: logicalIndex * itemStep,
+          animated: false,
+        });
+      }
     }
     isInteracting.current = false;
   };
@@ -153,11 +163,12 @@ export default function CategorySection({ onNavigate }) {
             onScrollEndDrag={finishManualScroll}
             onMomentumScrollEnd={finishManualScroll}
           >
-            {categories.map((category, index) => (
+            {carouselCategories.map((category, index) => (
               <CategoryCard
-                key={category.id ?? `${category.name}-${index}`}
+                key={`${category.id ?? category.name}-${index}`}
                 category={category}
                 width={cardWidth}
+                isDuplicate={index >= categories.length}
                 onPress={() => onNavigate('Shop', { category: category.name })}
               />
             ))}
@@ -172,7 +183,7 @@ export default function CategorySection({ onNavigate }) {
   );
 }
 
-function CategoryCard({ category, width, onPress }) {
+function CategoryCard({ category, width, isDuplicate, onPress }) {
   const [imageFailed, setImageFailed] = useState(false);
   const imageUri = getCategoryImage(category);
 
@@ -180,6 +191,10 @@ function CategoryCard({ category, width, onPress }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Shop ${category.name}`}
+      accessibilityElementsHidden={isDuplicate}
+      importantForAccessibility={
+        isDuplicate ? 'no-hide-descendants' : 'auto'
+      }
       onPress={onPress}
       style={{ width }}
       className="overflow-hidden rounded-2xl border border-secondary bg-surface"
