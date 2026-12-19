@@ -24,7 +24,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
       className="absolute bottom-0 left-0 right-0 border-t-2 border-[#D8A940] bg-[#4A0034] pt-1"
       style={{ paddingBottom: Math.max(insets.bottom, 8) }}
     >
-      <PageContainer className="flex-row justify-around gap-1 py-2">
+      <PageContainer className="flex-row justify-around gap-1 pb-2 pt-0">
         {TABS.map(({ route, label, Icon }) => {
           const selected = route === 'More'
             ? ['More', 'Account'].includes(activeRoute)
@@ -38,13 +38,13 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
               onPress={() => onNavigate(route)}
               className={`min-h-[64px] min-w-0 flex-1 items-center justify-center rounded-[17px] border px-0.5 py-2 ${
                 selected
-                  ? 'border-[#FFE28A] bg-[#FFE28A]'
+                  ? 'border-[#FFE28A] bg-[#4A0034]'
                   : 'border-[#9B126B] bg-[#4A0034]/50'
               }`}
             >
               <View className="relative">
                 <Icon
-                  color={selected ? '#4A0034' : '#FFFFFF'}
+                  color={selected ? '#FFE28A' : '#FFFFFF'}
                   size={route === 'Cart' ? 21 : 19}
                   strokeWidth={2}
                 />
@@ -65,11 +65,14 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
               </View>
               <Text
                 className={`mt-1 text-[9px] font-bold ${
-                  selected ? 'text-[#4A0034]' : 'text-white'
+                  selected ? 'text-[#FFE28A]' : 'text-white'
                 }`}
               >
                 {label}
               </Text>
+              {selected ? (
+                <View className="mt-1 h-0.5 w-4 rounded-full bg-[#FFE28A]" />
+              ) : null}
             </Pressable>
           );
         })}
