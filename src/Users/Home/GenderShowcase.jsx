@@ -4,7 +4,7 @@ import { ImageBackground, Pressable, Text, View } from 'react-native';
 const GENDERS = [
   {
     name: 'Men',
-    image: 'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=900&q=88',
+    image: require('../../Images/mobilemen.png'),
   },
   {
     name: 'Women',
@@ -12,7 +12,7 @@ const GENDERS = [
   },
   {
     name: 'Kids',
-    image: 'https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=900&q=88',
+    image: require('../../Images/mobilekids.png'),
   },
   {
     name: 'Unisex',
@@ -35,7 +35,7 @@ export default function GenderShowcase({ onNavigate }) {
             className="w-[48.5%] overflow-hidden rounded-2xl border-2 border-secondary bg-surface"
           >
             <ImageBackground
-              source={{ uri: image }}
+              source={typeof image === 'number' ? image : { uri: image }}
               resizeMode="cover"
               className="h-40 justify-end"
             >
