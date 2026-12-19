@@ -1,6 +1,10 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import ProductCard from '../Components/ProductCard';
+import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
+
+const CARDS_PER_VIEW = 2;
+const CARD_GAP = 12;
 
 export default function ProductCarouselSection({
   title,
@@ -13,6 +17,22 @@ export default function ProductCarouselSection({
   onToggleWishlist,
   wishlistIds,
 }) {
+  const [carouselWidth, setCarouselWidth] = useState(0);
+  const cardWidth = Math.max(
+    0,
+    (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
+  );
+  const carouselProducts =
+    products.length > CARDS_PER_VIEW ? [...products, ...products] : products;
+  const {
+    scrollRef,
+    onScrollBeginDrag,
+    onScrollEnd,
+  } = useAutoScrollCarousel(
+    products.length,
+    CARDS_PER_VIEW,
+    cardWidth > 0 ? cardWidth + CARD_GAP : 0,
+  );
   if (!products.length) return null;
 
   return (
@@ -30,32 +50,38 @@ export default function ProductCarouselSection({
           <Text className="text-xs font-bold text-primary">Shop all</Text>
         </Pressable>
       </View>
-      <ScrollView
-        horizontal
-        contentContainerClassName="gap-3"
-        showsHorizontalScrollIndicator={false}
+      <View
+        onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
+        className="w-full"
       >
-        {products.map((product, index) => (
-          <ProductCard
-            key={product.id ?? product.product_id ?? `${product.name}-${index}`}
-            product={product}
-            onAddToCart={onAddToCart}
-            onBuyNow={onBuyNow}
-            onOpenProduct={onOpenProduct}
-            onToggleWishlist={onToggleWishlist}
-            isWishlisted={wishlistIds?.has(
-              String(product.id ?? product.product_id),
-            )}
-            style={styles.productCard}
-          />
-        ))}
-      </ScrollView>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          snapToInterval={cardWidth + CARD_GAP}
+          decelerationRate="fast"
+          contentContainerStyle={{ columnGap: CARD_GAP }}
+          showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={onScrollBeginDrag}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
+        >
+          {carouselProducts.map((product, index) => (
+            <ProductCard
+              key={`${product.id ?? product.product_id ?? product.name}-${index}`}
+              product={product}
+              onAddToCart={onAddToCart}
+              onBuyNow={onBuyNow}
+              onOpenProduct={onOpenProduct}
+              onToggleWishlist={onToggleWishlist}
+              isWishlisted={wishlistIds?.has(
+                String(product.id ?? product.product_id),
+              )}
+              isDuplicate={index >= products.length}
+              style={{ width: cardWidth }}
+            />
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  productCard: {
-    width: 205,
-  },
-});

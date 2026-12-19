@@ -19,6 +19,7 @@ export default function ProductCard({
   onOpenProduct,
   onToggleWishlist,
   isWishlisted = false,
+  isDuplicate = false,
   style,
 }) {
   const [imageFailed, setImageFailed] = useState(false);
@@ -35,6 +36,10 @@ export default function ProductCard({
   return (
     <View
       style={style}
+      accessibilityElementsHidden={isDuplicate}
+      importantForAccessibility={
+        isDuplicate ? 'no-hide-descendants' : 'auto'
+      }
       className="overflow-hidden rounded-[18px] border border-border bg-surface shadow-md"
     >
       <View className="aspect-square items-center justify-center overflow-hidden bg-background">

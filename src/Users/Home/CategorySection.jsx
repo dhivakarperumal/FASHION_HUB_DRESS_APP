@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   Pressable,
@@ -7,22 +7,18 @@ import {
   View,
 } from 'react-native';
 import api from '../../api';
+import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
 import { getCategoryImage } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
 const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
-const AUTO_SCROLL_INTERVAL = 3500;
-
 export default function CategorySection({ onNavigate }) {
   const [categories, setCategories] = useState([]);
   const [carouselWidth, setCarouselWidth] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
-  const carouselRef = useRef(null);
-  const firstVisibleIndex = useRef(0);
-  const isInteracting = useRef(false);
   const cardWidth = Math.max(
     0,
     (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
@@ -64,47 +60,15 @@ export default function CategorySection({ onNavigate }) {
     };
   }, [retryKey]);
 
-  useEffect(() => {
-    if (categories.length <= CARDS_PER_VIEW || cardWidth === 0) return undefined;
-
-    const interval = setInterval(() => {
-      if (isInteracting.current) return;
-
-      const nextIndex =
-        firstVisibleIndex.current >= categories.length
-          ? 0
-          : firstVisibleIndex.current + 1;
-      firstVisibleIndex.current = nextIndex;
-      carouselRef.current?.scrollTo({
-        x: nextIndex * (cardWidth + CARD_GAP),
-        animated: nextIndex !== 0,
-      });
-    }, AUTO_SCROLL_INTERVAL);
-
-    return () => clearInterval(interval);
-  }, [cardWidth, categories.length]);
-
-  const finishManualScroll = event => {
-    const itemStep = cardWidth + CARD_GAP;
-    if (itemStep > 0) {
-      const physicalIndex = Math.round(
-        event.nativeEvent.contentOffset.x / itemStep,
-      );
-      const logicalIndex =
-        categories.length > CARDS_PER_VIEW &&
-        physicalIndex >= categories.length
-          ? physicalIndex - categories.length
-          : physicalIndex;
-      firstVisibleIndex.current = Math.max(0, logicalIndex);
-      if (logicalIndex !== physicalIndex) {
-        carouselRef.current?.scrollTo({
-          x: logicalIndex * itemStep,
-          animated: false,
-        });
-      }
-    }
-    isInteracting.current = false;
-  };
+  const {
+    scrollRef: carouselRef,
+    onScrollBeginDrag,
+    onScrollEnd,
+  } = useAutoScrollCarousel(
+    categories.length,
+    CARDS_PER_VIEW,
+    cardWidth > 0 ? cardWidth + CARD_GAP : 0,
+  );
 
   return (
     <View className="mt-7">
@@ -155,13 +119,13 @@ export default function CategorySection({ onNavigate }) {
           <ScrollView
             ref={carouselRef}
             horizontal
+            snapToInterval={cardWidth + CARD_GAP}
+            decelerationRate="fast"
             contentContainerStyle={{ columnGap: CARD_GAP }}
             showsHorizontalScrollIndicator={false}
-            onScrollBeginDrag={() => {
-              isInteracting.current = true;
-            }}
-            onScrollEndDrag={finishManualScroll}
-            onMomentumScrollEnd={finishManualScroll}
+            onScrollBeginDrag={onScrollBeginDrag}
+            onScrollEndDrag={onScrollEnd}
+            onMomentumScrollEnd={onScrollEnd}
           >
             {carouselCategories.map((category, index) => (
               <CategoryCard
