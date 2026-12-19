@@ -9,16 +9,17 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+
+const MOBILE_HERO_IMAGE = require('../../Images/mobilewomen.png');
 
 export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const bannerWidth = containerWidth || Math.max(screenWidth - 32, 280);
-  const bannerHeight = Math.min(430, Math.max(260, bannerWidth * 0.58));
+  const bannerHeight = Math.min(430, Math.max(210, bannerWidth * 0.58));
   const bannerTrack = useRef(null);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -84,15 +85,24 @@ export default function BannerSection({ onNavigate }) {
           <SkeletonBlock className="mt-4 h-10 w-1/3 rounded-full bg-[#D9C6CB]" />
         </View>
       ) : error ? (
-        <View className="rounded-[36px] border-2 border-[#D8A940] bg-surface p-5">
-          <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setRetryKey((current) => current + 1)}
-            className="mt-3 self-start"
-          >
-            <Text className="text-sm font-bold text-primary">Try again</Text>
-          </Pressable>
+        <View>
+          <StaticHero
+            bannerWidth={bannerWidth}
+            bannerHeight={bannerHeight}
+            onNavigate={onNavigate}
+          />
+          <View className="mt-3 rounded-xl border border-danger/20 bg-surface p-3">
+            <Text accessibilityRole="alert" className="text-sm text-danger">
+              {error}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRetryKey(current => current + 1)}
+              className="mt-2 self-start"
+            >
+              <Text className="text-sm font-bold text-primary">Try again</Text>
+            </Pressable>
+          </View>
         </View>
       ) : banners.length ? (
         <>
@@ -113,65 +123,34 @@ export default function BannerSection({ onNavigate }) {
             {banners.map((banner, index) => {
               const image = getHomeImageUri(banner.mobile_image || banner.image);
               const imageFailed = failedImages[index];
+              const useDesignedHero = index === 0 || !image || imageFailed;
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
                   style={[styles.banner, { width: bannerWidth, height: bannerHeight }]}
                 >
-                  {image && !imageFailed ? (
-                    <ImageBackground
-                      source={{ uri: image }}
-                      resizeMode="cover"
-                      imageStyle={styles.bannerImage}
-                      style={styles.bannerContent}
-                      onError={() =>
-                        setFailedImages((current) => ({ ...current, [index]: true }))
+                  <ImageBackground
+                    source={
+                      useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image }
+                    }
+                    resizeMode="cover"
+                    imageStyle={styles.bannerImage}
+                    style={styles.bannerContent}
+                    onError={() => {
+                      if (index > 0) {
+                        setFailedImages(current => ({ ...current, [index]: true }));
                       }
-                    >
-                      <Svg
-                        pointerEvents="none"
-                        width="100%"
-                        height="100%"
-                        style={StyleSheet.absoluteFillObject}
-                      >
-                        <Defs>
-                          <LinearGradient
-                            id={`heroBannerGradient${index}`}
-                            x1="0%"
-                            y1="0%"
-                            x2="100%"
-                            y2="0%"
-                          >
-                            <Stop offset="0%" stopColor="#310020" stopOpacity="0.98" />
-                            <Stop offset="62%" stopColor="#4A0034" stopOpacity="0.82" />
-                            <Stop offset="100%" stopColor="#4A0034" stopOpacity="0.08" />
-                          </LinearGradient>
-                        </Defs>
-                        <Rect
-                          width="100%"
-                          height="100%"
-                          fill={`url(#heroBannerGradient${index})`}
-                        />
-                      </Svg>
+                    }}
+                  >
+                    {!useDesignedHero ? (
                       <View
                         pointerEvents="none"
-                        style={[
-                          styles.heroOrbit,
-                          {
-                            width: bannerHeight * 1.12,
-                            height: bannerHeight * 1.12,
-                            top: -bannerHeight * 0.08,
-                            right: -bannerHeight * 0.34,
-                          },
-                        ]}
+                        style={StyleSheet.absoluteFillObject}
+                        className="rounded-[33px] bg-[#4A0034]/35"
                       />
-                      <BannerCopy banner={banner} onNavigate={onNavigate} />
-                    </ImageBackground>
-                  ) : (
-                    <View className="flex-1 justify-center rounded-[33px] bg-primary p-5">
-                      <BannerCopy banner={banner} onNavigate={onNavigate} />
-                    </View>
-                  )}
+                    ) : null}
+                    <BannerCopy banner={banner} onNavigate={onNavigate} />
+                  </ImageBackground>
                 </View>
               );
             })}
@@ -196,21 +175,37 @@ export default function BannerSection({ onNavigate }) {
           ) : null}
         </>
       ) : (
-        <View
-          style={{ width: bannerWidth, height: bannerHeight }}
-          className="justify-center rounded-[36px] border-[3px] border-[#D8A940] bg-primary px-5 py-6"
-        >
-          <BannerCopy
-            banner={{
-              subtitle: 'Celebrate your beautiful style',
-              title: 'Explore the latest styles',
-              description: 'Discover elegant looks for every occasion.',
-            }}
-            onNavigate={onNavigate}
-          />
-        </View>
+        <StaticHero
+          bannerWidth={bannerWidth}
+          bannerHeight={bannerHeight}
+          onNavigate={onNavigate}
+        />
       )}
     </View>
+  );
+}
+
+function StaticHero({ bannerWidth, bannerHeight, onNavigate }) {
+  return (
+    <ImageBackground
+      source={MOBILE_HERO_IMAGE}
+      resizeMode="cover"
+      imageStyle={styles.bannerImage}
+      style={[
+        styles.banner,
+        { width: bannerWidth, height: bannerHeight },
+      ]}
+    >
+      <BannerCopy
+        banner={{
+          subtitle: 'Celebrate your beautiful style',
+          title: 'Grace, Glamour & Elegance',
+          description:
+            "Explore our beautiful collection of women's fashion, featuring elegant sarees, stunning dresses and timeless ethnic wear.",
+        }}
+        onNavigate={onNavigate}
+      />
+    </ImageBackground>
   );
 }
 
@@ -228,18 +223,20 @@ function BannerCopy({ banner, onNavigate }) {
     >
       <Text
         numberOfLines={1}
-        className="text-[10px] font-bold uppercase tracking-[2.4px] text-[#FFE05C]"
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+        className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#FFE05C]"
       >
         {banner.subtitle || 'Celebrate your beautiful style'}
       </Text>
-      <View className="mt-2 flex-row items-center">
-        <View className="h-px max-w-20 flex-1 bg-[#D8A940]" />
+      <View className="mt-1 flex-row items-center self-start">
+        <View className="h-px w-16 bg-[#D8A940]" />
         <ShirtIcon color="#F6C744" size={15} />
-        <View className="h-px max-w-20 flex-1 bg-[#D8A940]" />
+        <View className="h-px w-16 bg-[#D8A940]" />
       </View>
       <Text
         numberOfLines={2}
-        className="mt-2 font-serif text-[28px] font-bold leading-[32px] text-[#FFF7E5] sm:text-[40px] sm:leading-[46px]"
+        className="mt-1 font-serif text-[26px] font-bold leading-[30px] text-[#FFF7E5] sm:text-[40px] sm:leading-[46px]"
       >
         {titleParts.length > 1 ? (
           <>
@@ -253,8 +250,8 @@ function BannerCopy({ banner, onNavigate }) {
       </Text>
       {banner.description ? (
         <Text
-          numberOfLines={2}
-          className="mt-2 text-[11px] leading-[16px] text-[#FFF7E5] sm:text-[14px] sm:leading-5"
+          numberOfLines={3}
+          className="mt-1 text-[10px] leading-[14px] text-[#FFF7E5] sm:text-[14px] sm:leading-5"
         >
           {banner.description}
         </Text>
@@ -262,7 +259,7 @@ function BannerCopy({ banner, onNavigate }) {
       <Pressable
         accessibilityRole="button"
         onPress={() => onNavigate('Shop')}
-        className="mt-3 min-h-10 flex-row items-center self-start rounded-full border border-[#FFE06A] bg-[#E8A817] px-5 shadow-md"
+        className="mt-2 min-h-9 flex-row items-center self-start rounded-full border border-[#FFE06A] bg-[#E8A817] px-5 shadow-md"
       >
         <Text className="text-xs font-extrabold text-[#3D0029]">Shop Now</Text>
         <Text className="ml-3 text-base font-bold text-[#3D0029]">→</Text>
@@ -295,17 +292,11 @@ const styles = StyleSheet.create({
     left: '4%',
     top: 0,
     bottom: 0,
-    width: '72%',
+    width: '60%',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 4,
   },
   wideBannerCopy: {
-    width: '66%',
-  },
-  heroOrbit: {
-    position: 'absolute',
-    borderWidth: 5,
-    borderColor: '#D8A940',
-    borderRadius: 999,
+    width: '62%',
   },
 });
