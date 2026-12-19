@@ -17,11 +17,11 @@ const AUTO_SCROLL_INTERVAL = 3500;
 export default function CategorySection({ onNavigate }) {
   const [categories, setCategories] = useState([]);
   const [carouselWidth, setCarouselWidth] = useState(0);
-  const [firstVisibleIndex, setFirstVisibleIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const carouselRef = useRef(null);
+  const firstVisibleIndex = useRef(0);
   const isInteracting = useRef(false);
   const cardWidth = Math.max(
     0,
@@ -66,14 +66,15 @@ export default function CategorySection({ onNavigate }) {
     const interval = setInterval(() => {
       if (isInteracting.current) return;
 
-      setFirstVisibleIndex(currentIndex => {
-        const lastStartIndex = categories.length - CARDS_PER_VIEW;
-        const nextIndex = currentIndex >= lastStartIndex ? 0 : currentIndex + 1;
-        carouselRef.current?.scrollTo({
-          x: nextIndex * (cardWidth + CARD_GAP),
-          animated: true,
-        });
-        return nextIndex;
+      const lastStartIndex = categories.length - CARDS_PER_VIEW;
+      const nextIndex =
+        firstVisibleIndex.current >= lastStartIndex
+          ? 0
+          : firstVisibleIndex.current + 1;
+      firstVisibleIndex.current = nextIndex;
+      carouselRef.current?.scrollTo({
+        x: nextIndex * (cardWidth + CARD_GAP),
+        animated: true,
       });
     }, AUTO_SCROLL_INTERVAL);
 
@@ -87,7 +88,10 @@ export default function CategorySection({ onNavigate }) {
       const index = Math.round(
         event.nativeEvent.contentOffset.x / itemStep,
       );
-      setFirstVisibleIndex(Math.min(lastStartIndex, Math.max(0, index)));
+      firstVisibleIndex.current = Math.min(
+        lastStartIndex,
+        Math.max(0, index),
+      );
     }
     isInteracting.current = false;
   };
@@ -111,7 +115,7 @@ export default function CategorySection({ onNavigate }) {
           {Array.from({ length: CARDS_PER_VIEW }, (_, index) => (
             <View
               key={`category-skeleton-${index}`}
-              className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface"
+              className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-secondary bg-surface"
             >
               <SkeletonBlock className="h-28 w-full rounded-none" />
               <SkeletonBlock className="mx-3 my-3 h-3" />
@@ -123,11 +127,11 @@ export default function CategorySection({ onNavigate }) {
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
           <Pressable
             accessibilityRole="button"
-              onPress={() => {
-                setLoading(true);
-                setError('');
-                setRetryKey((current) => current + 1);
-              }}
+            onPress={() => {
+              setLoading(true);
+              setError('');
+              setRetryKey(current => current + 1);
+            }}
             className="mt-3 self-start"
           >
             <Text className="text-sm font-bold text-primary">Try again</Text>
@@ -178,7 +182,7 @@ function CategoryCard({ category, width, onPress }) {
       accessibilityLabel={`Shop ${category.name}`}
       onPress={onPress}
       style={{ width }}
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      className="overflow-hidden rounded-2xl border border-secondary bg-surface"
     >
       {imageUri && !imageFailed ? (
         <Image
