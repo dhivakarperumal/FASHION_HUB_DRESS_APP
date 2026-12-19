@@ -221,8 +221,10 @@ function BannerCopy({ banner, onNavigate }) {
 
   return (
     <View
-      style={width >= 640 ? styles.wideBannerCopy : styles.bannerCopy}
-      className="flex-1 justify-center p-5"
+      style={[
+        styles.bannerCopy,
+        width >= 640 ? styles.wideBannerCopy : null,
+      ]}
     >
       <Text
         numberOfLines={1}
@@ -289,7 +291,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bannerCopy: {
+    position: 'absolute',
+    left: '4%',
+    top: 0,
+    bottom: 0,
     width: '72%',
+    justifyContent: 'center',
+    paddingVertical: 16,
   },
   wideBannerCopy: {
     width: '66%',
