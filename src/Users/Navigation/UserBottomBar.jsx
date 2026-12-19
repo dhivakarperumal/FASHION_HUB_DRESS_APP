@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HouseIcon from 'lucide-react-native/icons/house';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
-import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import PageContainer from '../Components/PageContainer';
@@ -13,7 +12,6 @@ const TABS = [
   { route: 'Home', label: 'Home', Icon: HouseIcon },
   { route: 'Shop', label: 'Shop', Icon: ShoppingBagIcon },
   { route: 'Cart', label: 'Cart', Icon: ShoppingCartIcon },
-  { route: 'Orders', label: 'Orders', Icon: ClipboardListIcon },
   { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon },
   { route: 'More', label: 'More', Icon: EllipsisIcon },
 ];
@@ -35,12 +33,7 @@ export default function UserBottomBar({ activeRoute, cartCount, wishlistCount, o
             <Pressable
               key={route}
               accessibilityRole="button"
-              accessibilityLabel={route === 'Orders' ? 'My Orders' : label}
-              accessibilityHint={
-                route === 'Orders'
-                  ? 'Opens your order history in My Account.'
-                  : undefined
-              }
+              accessibilityLabel={label}
               accessibilityState={{ selected }}
               onPress={() => onNavigate(route)}
               className={`min-h-[64px] min-w-0 flex-1 items-center justify-center rounded-[17px] border px-0.5 py-2 ${

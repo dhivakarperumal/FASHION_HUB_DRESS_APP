@@ -505,11 +505,7 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
       </PageContainer>
 
       <UserBottomBar
-        activeRoute={
-          route === 'Account' && accountInitialSection === 'orders'
-            ? 'Orders'
-            : route
-        }
+        activeRoute={route}
         cartCount={cartCount}
         wishlistCount={wishlistCount}
         onNavigate={navigate}
