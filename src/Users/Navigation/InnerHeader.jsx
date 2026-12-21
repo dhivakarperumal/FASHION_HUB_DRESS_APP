@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ImageBackground,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -166,13 +166,19 @@ export default function InnerHeader({
   const insets = useSafeAreaInsets();
 
   return (
-    <ImageBackground
-      source={require('../../Images/mobilebg.png')}
-      resizeMode="cover"
-      accessible={false}
-      style={{ height: insets.top + HEADER_HEIGHT, marginTop: -insets.top }}
-      className="border-b border-[#D8A940]"
+    <View
+      style={[
+        styles.headerRoot,
+        { height: insets.top + HEADER_HEIGHT, marginTop: -insets.top },
+      ]}
+      className="overflow-hidden border-b border-[#D8A940]"
     >
+      <Image
+        source={require('../../Images/mobilebg.png')}
+        resizeMode="cover"
+        accessible={false}
+        style={StyleSheet.absoluteFill}
+      />
       <PageContainer
         style={{ paddingTop: insets.top }}
         className="min-h-[64px] flex-1 flex-row items-center"
@@ -210,11 +216,14 @@ export default function InnerHeader({
           </View>
         ) : null}
       </PageContainer>
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  headerRoot: {
+    position: 'relative',
+  },
   actionSlot: {
     width: ORB_SIZE,
     height: ORB_SIZE,
