@@ -6,9 +6,10 @@ import InnerHeader, {
   InnerHeaderAction,
 } from '../src/Users/Navigation/InnerHeader';
 
+const mockArrowLeft = jest.fn(() => null);
 jest.mock('lucide-react-native/icons/arrow-left', () => ({
   __esModule: true,
-  default: () => null,
+  default: props => mockArrowLeft(props),
 }));
 
 function renderWithSafeArea(element) {
@@ -44,6 +45,9 @@ test('renders title, subtitle, and handles back press', () => {
   expect(
     screen.root.find(node => node.props.children === 'Our story & craft'),
   ).toBeTruthy();
+  expect(mockArrowLeft).toHaveBeenCalledWith(
+    expect.objectContaining({ color: '#FFD86B' }),
+  );
 
   act(() => {
     screen.root
