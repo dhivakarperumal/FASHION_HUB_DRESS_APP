@@ -9,6 +9,7 @@ import HomeSectionSettings from '../src/Admin/Settings/HomeSectionSettings';
 import TaxSettings from '../src/Admin/Settings/TaxSettings';
 import ReceiptSettings from '../src/Admin/Settings/ReceiptSettings';
 import DeliverySettings from '../src/Admin/Settings/DeliverySettings';
+import CodeSettings from '../src/Admin/Settings/CodeSettings';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -45,6 +46,10 @@ jest.mock('lucide-react-native/icons/x', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('lucide-react-native/icons/hash', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 function renderScreen(element) {
   return ReactTestRenderer.create(
@@ -78,12 +83,68 @@ test('settings hub opens each requested separate settings page', () => {
     ['Tax Settings', 'TaxSettings'],
     ['Receipt Settings', 'ReceiptSettings'],
     ['Delivery Charges', 'DeliverySettings'],
+    ['Code Generation', 'CodeSettings'],
   ]) {
     act(() => {
       screen.root.find(node => node.props.accessibilityLabel === label).props.onPress();
     });
     expect(onNavigate).toHaveBeenLastCalledWith(route);
   }
+});
+
+test('code settings preview and save reflect the configured code format', async () => {
+  const initialSettings = {
+    shopPrefix: 'FH',
+    separator: '-',
+    codes: {
+      product: { prefix: 'DR', digits: 3 },
+      tackOrder: { prefix: 'OR', digits: 4 },
+      billing: { prefix: 'BL', digits: 4 },
+      customer: { prefix: 'CU', digits: 4 },
+      category: { prefix: 'CT', digits: 3 },
+      fabric: { prefix: 'FB', digits: 3 },
+    },
+  };
+  const savedSettings = {
+    ...initialSettings,
+    shopPrefix: 'ST',
+    separator: '/',
+    codes: {
+      ...initialSettings.codes,
+      product: { prefix: 'PR', digits: 5 },
+    },
+  };
+  api.get.mockResolvedValue({ data: initialSettings });
+  api.put.mockResolvedValue({ data: savedSettings });
+  let codeScreen;
+  await act(async () => {
+    codeScreen = renderScreen(<CodeSettings onBack={jest.fn()} />);
+  });
+
+  act(() => {
+    codeScreen.root.find(node => node.props.accessibilityLabel === 'Shop prefix')
+      .props.onChangeText('st');
+  });
+  act(() => {
+    codeScreen.root.find(node => node.props.accessibilityLabel === 'Slash (/)')
+      .props.onPress();
+  });
+  act(() => {
+    codeScreen.root.find(node => node.props.accessibilityLabel === 'Dress / Product type code')
+      .props.onChangeText('pr');
+  });
+  act(() => {
+    codeScreen.root.find(node => node.props.accessibilityLabel === 'Dress / Product number length')
+      .props.onChangeText('5');
+  });
+  expect(codeScreen.root.find(node => node.props.accessibilityLabel === 'Dress / Product code example').props.children)
+    .toBe('ST/PR/00001');
+
+  await act(async () => {
+    await codeScreen.root.find(node => node.props.accessibilityLabel === 'Save code settings')
+      .props.onPress();
+  });
+  expect(api.put).toHaveBeenCalledWith('/code-settings', savedSettings);
 });
 
 test('home section order changes save through the web settings endpoint', async () => {

@@ -48,6 +48,7 @@ import HomeSectionSettingsScreen from './src/Admin/Settings/HomeSectionSettings'
 import TaxSettingsScreen from './src/Admin/Settings/TaxSettings';
 import ReceiptSettingsScreen from './src/Admin/Settings/ReceiptSettings';
 import DeliverySettingsScreen from './src/Admin/Settings/DeliverySettings';
+import CodeSettingsScreen from './src/Admin/Settings/CodeSettings';
 import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
 import { isAdminRole } from './src/Auth/authRoles';
@@ -186,6 +187,10 @@ const ROUTES = {
     title: 'Delivery Charges',
     subtitle: 'Configure delivery pricing and service area.',
   },
+  CodeSettings: {
+    title: 'Code Generation',
+    subtitle: 'Configure prefixes and record number sequences.',
+  },
   More: {
     title: 'More',
     subtitle: 'Manage additional store tools.',
@@ -291,6 +296,7 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   TaxSettings: 'More',
   ReceiptSettings: 'More',
   DeliverySettings: 'More',
+  CodeSettings: 'More',
   Coupons: 'More',
 };
 
@@ -358,7 +364,8 @@ function AdminApp() {
     || route === 'HomeSectionSettings'
     || route === 'TaxSettings'
     || route === 'ReceiptSettings'
-    || route === 'DeliverySettings';
+    || route === 'DeliverySettings'
+    || route === 'CodeSettings';
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
   const isOrderDetailsRoute = route === 'OrderDetails';
@@ -639,7 +646,8 @@ function AdminApp() {
       || cachedRoute === 'HomeSectionSettings'
       || cachedRoute === 'TaxSettings'
       || cachedRoute === 'ReceiptSettings'
-      || cachedRoute === 'DeliverySettings';
+      || cachedRoute === 'DeliverySettings'
+      || cachedRoute === 'CodeSettings';
     const routePage = cachedRoute === 'AddProduct' && editingProduct
       ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
       : ROUTES[cachedRoute] || ROUTES.Dashboard;
@@ -778,6 +786,13 @@ function AdminApp() {
       return (
         <View style={styles.content}>
           <DeliverySettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'CodeSettings') {
+      return (
+        <View style={styles.content}>
+          <CodeSettingsScreen onBack={() => navigate('Settings')} />
         </View>
       );
     }

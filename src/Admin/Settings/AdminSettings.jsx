@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
+import HashIcon from 'lucide-react-native/icons/hash';
 import HouseIcon from 'lucide-react-native/icons/house';
 import PercentIcon from 'lucide-react-native/icons/percent';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
@@ -38,6 +39,13 @@ const SETTINGS_ITEMS = [
     route: 'DeliverySettings',
     label: 'Configure delivery',
     Icon: TruckIcon,
+  },
+  {
+    title: 'Code Generation',
+    description: 'Set prefixes, separators, and sequence length for new record codes.',
+    route: 'CodeSettings',
+    label: 'Configure code generation',
+    Icon: HashIcon,
   },
 ];
 
