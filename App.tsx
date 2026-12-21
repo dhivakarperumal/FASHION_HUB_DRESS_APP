@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  Alert,
   Animated,
   Easing,
   Image,
@@ -57,6 +56,7 @@ import UserApp from './src/Users/UserApp';
 import { clearScreenCache } from './src/Users/utils/screenCache';
 import { SkeletonBlock } from './src/Users/Components/Skeleton';
 import { ToastProvider, showToast } from './src/Users/Components/Toast';
+import Alert, { CustomAlertProvider } from './src/Components/CustomAlert';
 import { clearTokenCache, setTokenCache } from './src/api';
 import HouseIcon from 'lucide-react-native/icons/house';
 import PackageIcon from 'lucide-react-native/icons/package';
@@ -310,8 +310,10 @@ function App() {
     <SafeAreaProvider>
       <SkeletonProvider>
         <ToastProvider>
+          <CustomAlertProvider>
             <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
-          <AdminApp />
+            <AdminApp />
+          </CustomAlertProvider>
         </ToastProvider>
       </SkeletonProvider>
     </SafeAreaProvider>
@@ -654,11 +656,6 @@ function AdminApp() {
   const handleRegistrationComplete = (identifier: string) => {
     setAuthIdentifier(identifier);
     setAuthNotice('Registration successful. Please sign in.');
-    showToast({
-      type: 'success',
-      title: 'Account created',
-      message: 'Registration successful. Please sign in.',
-    });
     setAuthScreen('login');
   };
 

@@ -20,7 +20,7 @@ import PhoneIcon from 'lucide-react-native/icons/phone';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import api from '../api';
 import { colors } from '../theme/colors';
-import { showToast } from '../Users/Components/Toast';
+import Alert from '../Components/CustomAlert';
 
 const INPUT_CLASS = 'ml-3 h-full min-w-0 flex-1 text-sm font-medium text-text';
 
@@ -36,11 +36,9 @@ export default function Register({ onBackToLogin, onRegistered }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState('');
 
   const updateField = (field, value) => {
     setForm(current => ({ ...current, [field]: value }));
-    setFeedback('');
   };
 
   const validateForm = () => {
@@ -70,14 +68,12 @@ export default function Register({ onBackToLogin, onRegistered }) {
     if (requestInFlight.current) return;
     const validationError = validateForm();
     if (validationError) {
-      setFeedback(validationError);
-      showToast({ type: 'error', title: 'Check details', message: validationError });
+      Alert.alert('Check details', validationError);
       return;
     }
 
     requestInFlight.current = true;
     setIsSubmitting(true);
-    setFeedback('');
     const identifier = form.email.trim().toLowerCase();
     try {
       const { data } = await api.post('/auth/register', {
@@ -93,8 +89,7 @@ export default function Register({ onBackToLogin, onRegistered }) {
       onRegistered?.(identifier);
     } catch (error) {
       const message = error?.message || 'Registration failed. Please try again.';
-      setFeedback(message);
-      showToast({ type: 'error', title: 'Registration failed', message });
+      Alert.alert('Registration failed', message);
     } finally {
       requestInFlight.current = false;
       setIsSubmitting(false);
@@ -139,18 +134,6 @@ export default function Register({ onBackToLogin, onRegistered }) {
                 <Text className="mt-1.5 text-sm leading-5 text-muted">
                   Join Fashion Hub for curated styles and seamless orders.
                 </Text>
-
-                {feedback ? (
-                  <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2.5">
-                    <Text
-                      accessibilityRole="alert"
-                      accessibilityLabel={feedback}
-                      className="text-xs leading-5 text-danger"
-                    >
-                      {feedback}
-                    </Text>
-                  </View>
-                ) : null}
 
                 <View className="mt-5 gap-4">
                   <RegisterField

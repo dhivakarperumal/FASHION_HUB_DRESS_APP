@@ -4,6 +4,7 @@ import { TextInput } from 'react-native';
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import Register from '../src/Auth/Register';
 import api from '../src/api';
+import { CustomAlertProvider } from '../src/Components/CustomAlert';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -38,6 +39,10 @@ jest.mock('lucide-react-native/icons/user-round', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('lucide-react-native/icons/info', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 function fillField(screen, label, value) {
   const input = screen.root.find(
@@ -63,7 +68,11 @@ test('registers a customer and returns to sign-in with the email identifier', as
   const onRegistered = jest.fn();
   let screen;
   await act(() => {
-    screen = ReactTestRenderer.create(<Register onRegistered={onRegistered} />);
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Register onRegistered={onRegistered} />
+      </CustomAlertProvider>,
+    );
   });
   fillValidForm(screen);
 
@@ -82,12 +91,17 @@ test('registers a customer and returns to sign-in with the email identifier', as
     password: 'Fashion123',
   });
   expect(onRegistered).toHaveBeenCalledWith('customer@example.com');
+  act(() => screen.unmount());
 });
 
 test('does not send registration when passwords do not match', async () => {
   let screen;
   await act(() => {
-    screen = ReactTestRenderer.create(<Register />);
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Register />
+      </CustomAlertProvider>,
+    );
   });
   fillValidForm(screen, 'Different123');
 
@@ -99,6 +113,8 @@ test('does not send registration when passwords do not match', async () => {
   });
 
   expect(api.post).not.toHaveBeenCalled();
-  const alert = screen.root.find(node => node.props.accessibilityRole === 'alert');
-  expect(alert.props.accessibilityLabel).toBe('Passwords do not match.');
+  const alert = screen.root.find(node => node.props.accessibilityRole === 'alertdialog');
+  expect(alert.props.accessibilityLabel).toBe('Check details');
+  expect(JSON.stringify(screen.toJSON())).toContain('Passwords do not match.');
+  act(() => screen.unmount());
 });

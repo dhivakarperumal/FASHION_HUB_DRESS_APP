@@ -18,7 +18,7 @@ import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { setTokenCache } from '../api';
 import { colors } from '../theme/colors';
-import { showToast } from '../Users/Components/Toast';
+import Alert from '../Components/CustomAlert';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
@@ -36,15 +36,18 @@ export default function Login({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const [feedbackType, setFeedbackType] = useState('error');
 
   useEffect(() => {
     if (notice) {
-      setFeedback(notice);
-      setFeedbackType('notice');
+      Alert.alert('Account created', notice);
     }
   }, [notice]);
+
+  useEffect(() => {
+    if (storageError) {
+      Alert.alert('Sign-in issue', storageError);
+    }
+  }, [storageError]);
 
   useEffect(() => {
     let active = true;
@@ -58,8 +61,10 @@ export default function Login({
       })
       .catch((error) => {
         if (active) {
-          setFeedback(error?.message || 'Could not load the saved sign-in details.');
-          setFeedbackType('error');
+          Alert.alert(
+            'Could not load saved sign-in details',
+            error?.message || 'Please try again.',
+          );
         }
       });
 
@@ -71,9 +76,7 @@ export default function Login({
   const handleForgotPassword = () => {
     const message =
       'Contact Fashion Hub studio support or your administrator to reset your password.';
-    setFeedback(message);
-    setFeedbackType('notice');
-    showToast({ type: 'info', title: 'Password reset', message });
+    Alert.alert('Password reset', message);
   };
 
   const handleSubmit = async () => {
@@ -87,23 +90,18 @@ export default function Login({
 
     if (!submittedForm.identifier || !submittedForm.password) {
       const message = 'Enter your email or mobile number and password to continue.';
-      setFeedback(message);
-      setFeedbackType('error');
-      showToast({ type: 'error', title: 'Sign in required', message });
+      Alert.alert('Sign in required', message);
       return;
     }
 
     if (!onLogin) {
       const message = 'Sign-in is not connected to the app session.';
-      setFeedback(message);
-      setFeedbackType('error');
-      showToast({ type: 'error', title: 'Sign in failed', message });
+      Alert.alert('Sign in failed', message);
       return;
     }
 
     loginRequestInFlight.current = true;
     setIsSubmitting(true);
-    setFeedback('');
 
     try {
       const { data } = await api.post('/auth/login', submittedForm);
@@ -126,9 +124,7 @@ export default function Login({
       await onLogin(data.user, data.token);
     } catch (error) {
       const message = error?.message || 'Unable to sign in. Please try again.';
-      setFeedback(message);
-      setFeedbackType('error');
-      showToast({ type: 'error', title: 'Login failed', message });
+      Alert.alert('Login failed', message);
     } finally {
       loginRequestInFlight.current = false;
       setIsSubmitting(false);
@@ -171,32 +167,6 @@ export default function Login({
                 <Text className="mt-1.5 text-sm leading-5 text-muted">
                   Sign in with your Fashion Hub account to continue.
                 </Text>
-
-                {storageError ? (
-                  <View className="mt-5 rounded-xl border border-danger/20 bg-danger/5 px-3 py-2.5">
-                    <Text accessibilityRole="alert" className="text-xs leading-5 text-danger">
-                      {storageError}
-                    </Text>
-                  </View>
-                ) : null}
-                {feedback ? (
-                  <View
-                    className={`mt-4 rounded-xl border px-3 py-2.5 ${
-                      feedbackType === 'error'
-                        ? 'border-danger/20 bg-danger/5'
-                        : 'border-secondary/20 bg-secondary/5'
-                    }`}
-                  >
-                    <Text
-                      accessibilityRole="alert"
-                      className={`text-xs leading-5 ${
-                        feedbackType === 'error' ? 'text-danger' : 'text-secondary'
-                      }`}
-                    >
-                      {feedback}
-                    </Text>
-                  </View>
-                ) : null}
 
                 <View className="mt-6">
                   <Text className="mb-2 text-xs font-bold text-text">

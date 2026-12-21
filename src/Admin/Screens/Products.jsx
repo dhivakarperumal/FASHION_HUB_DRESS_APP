@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -10,6 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
 import BoxIcon from 'lucide-react-native/icons/box';
 import CheckCircle2Icon from 'lucide-react-native/icons/circle-check';

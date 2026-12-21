@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';

@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
 import RNPrint from 'react-native-print';
+import Alert from '../../Components/CustomAlert';
 
 function parseObject(value) {
   if (!value) return {};
