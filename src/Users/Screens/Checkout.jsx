@@ -833,11 +833,7 @@ export default function Checkout({
         />
       }
     >
-      <PageHeader
-        eyebrow="Order Confirmation"
-        title="Secure Checkout"
-        subtitle="Confirm your delivery address and order total."
-      />
+      <PageHeader title="Secure Checkout" />
 
       <PageContainer className="pt-4">
       {cartError ? (

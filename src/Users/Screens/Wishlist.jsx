@@ -94,11 +94,7 @@ export default function Wishlist({
         />
       }
     >
-      <PageHeader
-        eyebrow="Saved Favorites"
-        title="My Wishlist"
-        subtitle="Your saved styles, all in one place."
-      />
+      <PageHeader title="My Wishlist" />
 
       <PageContainer className="pt-4">
       {loading ? (

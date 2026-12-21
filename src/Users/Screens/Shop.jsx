@@ -253,11 +253,7 @@ export default function Shop({
           />
         }
       >
-        <PageHeader
-          eyebrow="Collection"
-          title="Shop"
-          subtitle="Discover your style"
-        />
+        <PageHeader title="Shop" />
 
         <PageContainer className="pt-4">
         <View className="h-12 flex-row items-center rounded-full border border-border bg-surface px-4">

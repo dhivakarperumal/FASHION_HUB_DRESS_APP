@@ -43,11 +43,7 @@ export default function About({ onNavigate }) {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <PageHeader
-        eyebrow="Fashion Hub Studio"
-        title="About Us"
-        subtitle="Our story, values & craft."
-      />
+      <PageHeader title="About Us" />
 
       <PageContainer className="pt-4">
       <View className="overflow-hidden rounded-2xl border border-secondary bg-surface">

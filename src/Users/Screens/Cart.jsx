@@ -51,15 +51,7 @@ export default function Cart({
         <RefreshControl refreshing={refreshing} onRefresh={refreshCart} />
       }
     >
-      <PageHeader
-        eyebrow="Shopping Bag"
-        title="Your Bag"
-        subtitle={
-          items.length
-            ? `${items.length} ${items.length === 1 ? 'item' : 'items'} ready for checkout`
-            : 'Your bag is ready for something special.'
-        }
-      />
+      <PageHeader title="Your Bag" />
 
       <PageContainer className="pt-4">
       {isLoading && !items.length ? (

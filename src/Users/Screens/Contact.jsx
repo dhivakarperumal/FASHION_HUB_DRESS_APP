@@ -116,11 +116,7 @@ export default function Contact() {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <PageHeader
-        eyebrow="Get In Touch"
-        title="Contact Us"
-        subtitle="We'd love to hear from you."
-      />
+      <PageHeader title="Contact Us" />
 
       <PageContainer className="pt-4">
       <View className="rounded-2xl border border-secondary/50 bg-surface p-4">

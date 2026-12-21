@@ -112,11 +112,7 @@ export default function PrivacyPolicy({ onNavigate }) {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <PageHeader
-        eyebrow="Legal & Trust"
-        title="Privacy Policy"
-        subtitle="Last updated 15 Dec 2026"
-      />
+      <PageHeader title="Privacy Policy" />
 
       <PageContainer className="pt-4">
       <View className="rounded-2xl bg-primary p-4">

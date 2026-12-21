@@ -275,11 +275,7 @@ export default function Account({
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
-        <PageHeader
-          eyebrow="Fashion Hub Member"
-          title="My Account"
-          subtitle="Profile, orders, addresses & security."
-        />
+        <PageHeader title="My Account" />
 
         <PageContainer className="pt-4">
         <Pressable
