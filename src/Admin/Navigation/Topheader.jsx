@@ -182,7 +182,7 @@ export default function Topheader({
         className="z-20 overflow-hidden border-b border-[#C9A45C]/70 bg-primary shadow-sm"
       >
         <ImageBackground
-          source={require('../../Images/header.png')}
+          source={require('../../Images/mobilebg.png')}
           resizeMode="cover"
           className="w-full"
           style={{ height: insets.top + 64 }}

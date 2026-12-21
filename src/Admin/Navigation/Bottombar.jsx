@@ -121,7 +121,7 @@ function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets 
                 className="min-h-24 flex-1 items-center justify-center overflow-hidden rounded-[14px] border border-secondary/30 px-2 py-3 active:opacity-70"
               >
                 <ImageBackground
-                  source={require('../../Images/header.png')}
+                  source={require('../../Images/mobilebg.png')}
                   resizeMode="cover"
                   className="absolute inset-0"
                   accessible={false}
@@ -195,7 +195,7 @@ export default function Bottombar({
             className="absolute inset-0 overflow-hidden border-t border-[#C9A45C]/70"
           >
             <Image
-              source={require('../../Images/header.png')}
+              source={require('../../Images/mobilebg.png')}
               resizeMode="cover"
               className="h-full w-full"
               accessible={false}
