@@ -186,7 +186,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
   const [wishlistActionError, setWishlistActionError] = useState('');
   const userId = user?.user_id ?? user?.id;
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartCount = cartItems.length;
   const cartFetchVersion = React.useRef(0);
 
   const fetchCart = React.useCallback(async () => {
