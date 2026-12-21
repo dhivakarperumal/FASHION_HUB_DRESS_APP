@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
@@ -199,9 +200,9 @@ export default function Coupen({ onNavigate, onBack }) {
 
   const activeCount = coupons.filter((coupon) => coupon.status === 'active').length;
   const stats = [
-    { key: 'All', label: 'Total Coupons', value: coupons.length, sub: 'All discount offers', color: '#7A1F5C', icon: TagIcon },
-    { key: 'active', label: 'Active Coupons', value: activeCount, sub: 'Available to customers', color: '#047857', icon: BadgeCheckIcon },
-    { key: 'inactive', label: 'Inactive Coupons', value: coupons.length - activeCount, sub: 'Currently unavailable', color: '#B45309', icon: CircleAlertIcon },
+    { key: 'All', label: 'Total Coupons', value: coupons.length, sub: 'All discount offers', color: colors.primary, icon: TagIcon, iconBgClass: 'bg-primary', glowClass: 'bg-primary/10', borderClass: 'border-primary/20', pillBgClass: 'bg-primary/10', pillTextClass: 'text-primary' },
+    { key: 'active', label: 'Active Coupons', value: activeCount, sub: 'Available to customers', color: colors.success, icon: BadgeCheckIcon, iconBgClass: 'bg-success', glowClass: 'bg-success/10', borderClass: 'border-success/20', pillBgClass: 'bg-success/10', pillTextClass: 'text-success' },
+    { key: 'inactive', label: 'Inactive Coupons', value: coupons.length - activeCount, sub: 'Currently unavailable', color: colors.warning, icon: CircleAlertIcon, iconBgClass: 'bg-warning', glowClass: 'bg-warning/10', borderClass: 'border-warning/20', pillBgClass: 'bg-warning/10', pillTextClass: 'text-warning' },
   ];
 
   return (
@@ -268,7 +269,7 @@ export default function Coupen({ onNavigate, onBack }) {
             </View>
           ) : (
             <>
-              <View className={width >= 700 ? 'flex-row gap-3' : 'gap-3'}>
+              <View className="flex-row flex-wrap justify-between gap-y-3">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const selected = statusFilter === stat.key;
@@ -276,15 +277,37 @@ export default function Coupen({ onNavigate, onBack }) {
             <Pressable
               key={stat.key}
               onPress={() => setStatusFilter(stat.key)}
-              className={`${width >= 700 ? 'flex-1' : 'w-full'} min-h-28 justify-between rounded-2xl p-4 ${selected ? 'border-2 border-accent' : 'border-0'}`}
-              style={{ backgroundColor: stat.color }}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm active:scale-[0.98] active:opacity-85 w-[48.5%] ${selected ? 'border-2 border-accent' : stat.borderClass}`}
             >
-              <View className="flex-row items-center justify-between">
-                <Icon color={colors.surface} size={20} />
-                <Text className="text-3xl font-black text-surface">{stat.value}</Text>
+              <View pointerEvents="none" className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${stat.glowClass}`} />
+              <View pointerEvents="none" className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${stat.glowClass}`} />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${stat.iconBgClass}`}>
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90">
+                  <ChevronRightIcon color={stat.color} size={15} strokeWidth={2.4} />
+                </View>
               </View>
-              <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{stat.label}</Text>
-              <Text className="mt-1 text-[11px] text-surface/80">{stat.sub}</Text>
+
+              <View className="z-10 mt-3.5">
+                <Text numberOfLines={1} className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted">
+                  {stat.label}
+                </Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="mt-1 text-[24px] font-black tracking-tight text-primary-dark">
+                  {stat.value}
+                </Text>
+              </View>
+
+              <View className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${stat.pillBgClass}`}>
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${stat.iconBgClass}`} />
+                <Text numberOfLines={1} className={`shrink text-[10px] font-bold ${stat.pillTextClass}`}>
+                  {stat.sub}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
