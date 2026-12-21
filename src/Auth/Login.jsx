@@ -148,7 +148,8 @@ export default function Login({
         >
           <View className="w-full max-w-[440px] self-center">
             <AuthBrandHeader />
-              <View className="rounded-[26px] border border-border bg-surface px-5 py-6 shadow-lg">
+            <View className="rounded-[30px] border-2 border-secondary p-1 shadow-lg">
+              <View className="rounded-[26px] border border-primary/20 bg-surface px-5 py-6">
                 <Text className="text-[25px] font-extrabold text-text">Welcome back</Text>
                 <Text className="mt-1.5 text-sm leading-5 text-muted">
                   Sign in with your Fashion Hub account to continue.
@@ -245,7 +246,7 @@ export default function Login({
                   accessibilityLabel="Sign in"
                   disabled={isSubmitting}
                   onPress={handleSubmit}
-                  className={`mt-4 min-h-[50px] flex-row items-center justify-center rounded-xl bg-primary px-4 shadow-md active:opacity-80 ${
+                  className={`mt-4 min-h-[50px] flex-row items-center justify-center rounded-[26px] border border-secondary bg-primary-dark px-4 shadow-md active:opacity-80 ${
                     isSubmitting ? 'opacity-70' : ''
                   }`}
                 >
@@ -265,34 +266,46 @@ export default function Login({
                     </>
                   )}
                 </Pressable>
+
+                {onContinueAsGuest ? (
+                  <>
+                    <View className="mt-5 flex-row items-center">
+                      <View className="h-px flex-1 bg-border" />
+                      <Text className="mx-3 text-[10px] font-bold text-muted">
+                        OR CONTINUE WITH
+                      </Text>
+                      <View className="h-px flex-1 bg-border" />
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue as guest"
+                      onPress={onContinueAsGuest}
+                      className="mt-3 min-h-11 flex-row items-center justify-center rounded-xl border border-primary/30 bg-background px-4 active:bg-primary/5"
+                    >
+                      <UserRoundIcon color={colors.primary} size={17} />
+                      <Text className="ml-2 text-sm font-bold text-primary">
+                        Continue as guest
+                      </Text>
+                    </Pressable>
+                  </>
+                ) : null}
+
+                {onRegister ? (
+                  <View className="mt-5 flex-row items-center justify-center">
+                    <Text className="text-xs text-muted">New to Fashion Hub?</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={onRegister}
+                      className="ml-1.5 rounded-md py-1"
+                    >
+                      <Text className="text-xs font-bold text-primary">
+                        Create account
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
-              {onRegister ? (
-                <View className="mt-5 flex-row items-center justify-center">
-                  <Text className="text-xs text-muted">New to Fashion Hub?</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={onRegister}
-                    className="ml-1.5 rounded-md py-1"
-                  >
-                    <Text className="text-xs font-bold text-primary">Create account</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-              {onContinueAsGuest ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Continue as guest"
-                  onPress={onContinueAsGuest}
-                  className="mt-4 min-h-11 items-center justify-center rounded-xl border border-primary/30 bg-surface px-4 active:bg-primary/5"
-                >
-                  <Text className="text-sm font-bold text-primary">
-                    Continue as guest
-                  </Text>
-                </Pressable>
-              ) : null}
-              <Text className="mt-5 text-center text-[11px] leading-4 text-muted">
-                Secure sign-in for Fashion Hub customers and administrators.
-              </Text>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

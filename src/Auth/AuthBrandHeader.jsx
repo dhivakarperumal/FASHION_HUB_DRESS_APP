@@ -3,26 +3,24 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 export default function AuthBrandHeader() {
   return (
-    <View
-      style={styles.header}
-      className="mb-5 flex-row items-center rounded-[22px] border border-secondary-light/60 bg-primary-dark px-4 py-4 shadow-sm"
-    >
-      <View className="h-[64px] w-[64px] overflow-hidden rounded-[20px] border border-secondary-light/60 bg-surface">
+    <View style={styles.header} className="mb-6 items-center">
+      <View className="h-[118px] w-[118px] items-center justify-center rounded-[34px] border-2 border-secondary bg-surface shadow-lg">
         <Image
           source={require('../Images/logo.jpeg')}
-          className="h-full w-full"
+          className="h-[108px] w-[108px] rounded-[29px]"
           resizeMode="cover"
           accessible={false}
         />
       </View>
-      <View className="ml-4 flex-1">
-        <Text className="text-xl font-extrabold text-surface">Fashion Hub</Text>
-        <Text className="mt-1 text-xs font-semibold text-secondary-light">
+      <Text className="mt-4 font-serif text-[42px] font-black leading-[48px] text-primary-dark">
+        Fashion Hub
+      </Text>
+      <View className="mt-2 flex-row items-center">
+        <View className="h-px w-16 bg-secondary" />
+        <Text className="mx-3 text-sm font-semibold text-muted">
           &amp; Dress Studio
         </Text>
-        <Text className="mt-2 text-[10px] leading-4 text-surface/75">
-          Secure account access for customers and administrators.
-        </Text>
+        <View className="h-px w-16 bg-secondary" />
       </View>
     </View>
   );
@@ -30,7 +28,7 @@ export default function AuthBrandHeader() {
 
 const styles = StyleSheet.create({
   header: {
-    height: 112,
+    height: 210,
     flexShrink: 0,
   },
 });
