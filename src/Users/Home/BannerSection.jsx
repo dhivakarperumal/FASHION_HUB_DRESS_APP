@@ -14,11 +14,6 @@ import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
 const MOBILE_HERO_IMAGE = require('../../Images/mobilewomen.png');
-const LOCAL_HERO_IMAGES = [
-  MOBILE_HERO_IMAGE,
-  require('../../Images/mobilemen.png'),
-  require('../../Images/mobilekids.png'),
-];
 
 export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
@@ -128,25 +123,19 @@ export default function BannerSection({ onNavigate }) {
             {banners.map((banner, index) => {
               const image = getHomeImageUri(banner.mobile_image || banner.image);
               const imageFailed = failedImages[index];
-              const localImage = LOCAL_HERO_IMAGES[index];
-              const useDesignedHero = Boolean(localImage) || !image || imageFailed;
+              const useDesignedHero = !image || imageFailed;
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
                   style={[styles.banner, { width: bannerWidth, height: bannerHeight }]}
                 >
                   <ImageBackground
-                    source={
-                      localImage ||
-                      (useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image })
-                    }
+                    source={useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image }}
                     resizeMode="cover"
                     imageStyle={styles.bannerImage}
                     style={styles.bannerContent}
                     onError={() => {
-                      if (index > 0) {
-                        setFailedImages(current => ({ ...current, [index]: true }));
-                      }
+                      setFailedImages(current => ({ ...current, [index]: true }));
                     }}
                   >
                     {!useDesignedHero ? (

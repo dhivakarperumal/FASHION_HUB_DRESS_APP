@@ -11,12 +11,31 @@ jest.mock('../src/api', () => ({
   API_BASE_URL: 'https://fashionhub.example/api',
 }));
 
-test('uses the local women, men, and kids images for the hero slides', async () => {
+test('uses each active banner mobile image for the hero slides', async () => {
   api.get.mockResolvedValue({
     data: [
-      { id: 1, active: true, type: 'hero', title: 'Women', image: '/women.png' },
-      { id: 2, active: true, type: 'hero', title: 'Men', image: '/men.png' },
-      { id: 3, active: true, type: 'hero', title: 'Kids', image: '/kids.png' },
+      {
+        id: 1,
+        active: true,
+        type: 'hero',
+        title: 'Women',
+        image: '/women-desktop.png',
+        mobile_image: '/women-mobile.png',
+      },
+      {
+        id: 2,
+        active: true,
+        type: 'hero',
+        title: 'Men',
+        image: '/men-mobile.png',
+      },
+      {
+        id: 3,
+        active: true,
+        type: 'hero',
+        title: 'Kids',
+        image: '/kids.png',
+      },
     ],
   });
 
@@ -32,8 +51,8 @@ test('uses the local women, men, and kids images for the hero slides', async () 
     .map(node => node.props.source);
 
   expect(imageSources.slice(0, 3)).toEqual([
-    require('../src/Images/mobilewomen.png'),
-    require('../src/Images/mobilemen.png'),
-    require('../src/Images/mobilekids.png'),
+    { uri: 'https://fashionhub.example/women-mobile.png' },
+    { uri: 'https://fashionhub.example/men-mobile.png' },
+    { uri: 'https://fashionhub.example/kids.png' },
   ]);
 });
