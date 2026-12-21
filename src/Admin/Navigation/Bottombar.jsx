@@ -8,9 +8,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Polygon, Stop } from 'react-native-svg';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import ChartNoAxesColumnIcon from 'lucide-react-native/icons/chart-no-axes-column';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
+import Grid2X2PlusIcon from 'lucide-react-native/icons/grid-2x2-plus';
 import HouseIcon from 'lucide-react-native/icons/house';
 import PackageIcon from 'lucide-react-native/icons/package';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
@@ -66,7 +68,7 @@ const ICONS = {
   orders: ClipboardListIcon,
   customer: UserIcon,
   settings: SettingsIcon,
-  more: EllipsisIcon,
+  more: Grid2X2PlusIcon,
 };
 
 function NavigationIcon({ name, color, size = 22, strokeWidth = 2 }) {
@@ -250,35 +252,68 @@ export default function Bottombar({
   );
 }
 
-const ACTIVE_BADGE_SHADOW = {
-  shadowColor: '#2A0B1B',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.35,
-  shadowRadius: 6,
-  elevation: 6,
+const ACTIVE_BAR_STYLE = {
+  position: 'absolute',
+  top: -10,
+  width: '62%',
+  height: 3,
+  borderBottomLeftRadius: 3,
+  borderBottomRightRadius: 3,
+  backgroundColor: '#FFE8AD',
+  shadowColor: '#F4DDA7',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.85,
+  shadowRadius: 5,
+  elevation: 3,
+};
+
+const ACTIVE_SPOTLIGHT_STYLE = {
+  position: 'absolute',
+  top: -10,
+  left: 0,
+  right: 0,
+  height: 68,
+};
+
+const TAB_ITEM_STYLE = {
+  position: 'relative',
+  height: 58,
+  minWidth: 0,
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingHorizontal: 1,
+};
+
+const ICON_WRAP_STYLE = {
+  width: 30,
+  height: 30,
+  marginBottom: 3,
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const ACTIVE_LABEL_STYLE = {
+  textAlign: 'center',
+  fontSize: 10,
+  lineHeight: 13,
+  fontWeight: '700',
+  letterSpacing: 0.25,
+  color: '#FFE8AD',
+};
+
+const INACTIVE_LABEL_STYLE = {
+  textAlign: 'center',
+  fontSize: 10,
+  lineHeight: 13,
+  fontWeight: '500',
+  letterSpacing: 0.2,
+  color: 'rgba(255, 255, 255, 0.72)',
 };
 
 function NavigationItem({ tab, active, onPress }) {
-  const iconColor = active ? '#F4DDA7' : 'rgba(255, 255, 255, 0.78)';
-  const activeBadgeStyle = {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 48,
-    height: 48,
-    marginBottom: 5,
-    borderRadius: 24,
-    borderWidth: 2.5,
-    borderColor: '#F4DDA7',
-    backgroundColor: colors.primary,
-  };
-  const inactiveBadgeStyle = {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 30,
-    height: 30,
-    marginBottom: 4,
-    backgroundColor: 'transparent',
-  };
+  const iconColor = active ? '#FFE8AD' : 'rgba(255, 255, 255, 0.72)';
+  const gradientId = `goldSpotlight-${tab.id}`;
 
   return (
     <Pressable
@@ -286,38 +321,48 @@ function NavigationItem({ tab, active, onPress }) {
       accessibilityLabel={tab.label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className={`h-[58px] min-w-0 flex-1 items-center justify-end px-px pb-[10px] active:opacity-75 ${
-        active ? 'z-10' : ''
-      }`}
+      className="active:opacity-75"
+      style={TAB_ITEM_STYLE}
     >
-      <View
-        style={[
-          active ? activeBadgeStyle : inactiveBadgeStyle,
-          active ? ACTIVE_BADGE_SHADOW : null,
-        ]}
-      >
+      {active ? (
+        <>
+          <View pointerEvents="none" style={ACTIVE_SPOTLIGHT_STYLE}>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+            >
+              <Defs>
+                <LinearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor="#F4DDA7" stopOpacity="0.34" />
+                  <Stop offset="45%" stopColor="#F4DDA7" stopOpacity="0.13" />
+                  <Stop offset="100%" stopColor="#F4DDA7" stopOpacity="0" />
+                </LinearGradient>
+              </Defs>
+              <Polygon
+                points="19,0 81,0 98,100 2,100"
+                fill={`url(#${gradientId})`}
+              />
+            </Svg>
+          </View>
+          <View pointerEvents="none" style={ACTIVE_BAR_STYLE} />
+        </>
+      ) : null}
+      <View style={ICON_WRAP_STYLE}>
         <NavigationIcon
           name={tab.icon}
           color={iconColor}
-          size={21}
-          strokeWidth={active ? 2.3 : 1.85}
+          size={active ? 22 : 21}
+          strokeWidth={active ? 2.3 : 1.75}
         />
       </View>
-      {active ? (
-        <Text
-          numberOfLines={1}
-          className="text-center text-[10px] font-extrabold leading-[13px] tracking-[0.2px] text-[#F4DDA7]"
-        >
-          {tab.label}
-        </Text>
-      ) : (
-        <Text
-          numberOfLines={1}
-          className="text-center text-[10px] font-medium leading-[13px] tracking-[0.2px] text-white/75"
-        >
-          {tab.label}
-        </Text>
-      )}
+      <Text
+        numberOfLines={1}
+        style={active ? ACTIVE_LABEL_STYLE : INACTIVE_LABEL_STYLE}
+      >
+        {tab.label}
+      </Text>
     </Pressable>
   );
 }
