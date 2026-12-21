@@ -149,38 +149,9 @@ function SocialCircleButton({ accessibilityLabel, onPress, children, gradientId 
   );
 }
 
-function IconBadge({ children, idSuffix }) {
+function IconBadge({ children }) {
   return (
     <View style={styles.fieldIconBadge}>
-      <Svg
-        width={42}
-        height={42}
-        viewBox="0 0 42 42"
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      >
-        <Defs>
-          <LinearGradient id={`fhBadgeBg${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FAF0FD" stopOpacity="0.96" />
-            <Stop offset="55%" stopColor="#F0DCF8" stopOpacity="0.92" />
-            <Stop offset="100%" stopColor="#E4C6F0" stopOpacity="0.94" />
-          </LinearGradient>
-          <LinearGradient id={`fhBadgeRim${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-            <Stop offset="100%" stopColor="#CFA5DC" stopOpacity="0.65" />
-          </LinearGradient>
-        </Defs>
-        <Rect
-          x="0.8"
-          y="0.8"
-          width="40.4"
-          height="40.4"
-          rx="12"
-          fill={`url(#fhBadgeBg${idSuffix})`}
-          stroke={`url(#fhBadgeRim${idSuffix})`}
-          strokeWidth="1.2"
-        />
-      </Svg>
       {children}
     </View>
   );
@@ -419,7 +390,7 @@ export default function Login({
 
                   <View style={styles.fieldGroup}>
                     <View style={styles.labelRow}>
-                      <IconBadge idSuffix="Email">
+                      <IconBadge>
                         <MailIcon color="#5A135E" size={20} strokeWidth={1.9} />
                       </IconBadge>
                       <Text style={styles.fieldLabel}>Email or Mobile Number</Text>
@@ -451,7 +422,7 @@ export default function Login({
                   <View style={styles.fieldGroup}>
                     <View style={styles.labelRowBetween}>
                       <View style={styles.labelRowLeft}>
-                        <IconBadge idSuffix="Lock">
+                        <IconBadge>
                           <LockKeyholeIcon color="#5A135E" size={20} strokeWidth={1.9} />
                         </IconBadge>
                         <Text style={styles.fieldLabel}>Password</Text>
@@ -539,80 +510,6 @@ export default function Login({
                       pressed && styles.buttonPressed,
                     ]}
                   >
-                    <Svg
-                      width="100%"
-                      height="100%"
-                      viewBox="0 0 320 56"
-                      preserveAspectRatio="none"
-                      style={StyleSheet.absoluteFill}
-                      pointerEvents="none"
-                    >
-                      <Defs>
-                        <LinearGradient id="fhSignInFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                          <Stop offset="0%" stopColor="#9E1172" />
-                          <Stop offset="26%" stopColor="#770955" />
-                          <Stop offset="65%" stopColor="#4F033B" />
-                          <Stop offset="100%" stopColor="#32002D" />
-                        </LinearGradient>
-                        <RadialGradient id="fhSignInGlow" cx="22%" cy="18%" r="48%">
-                          <Stop offset="0%" stopColor="#E146AA" stopOpacity="0.48" />
-                          <Stop offset="100%" stopColor="#770955" stopOpacity="0" />
-                        </RadialGradient>
-                        <LinearGradient id="fhSignInGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <Stop offset="0%" stopColor="#FFF5C4" />
-                          <Stop offset="24%" stopColor="#DCA242" />
-                          <Stop offset="48%" stopColor="#FFF8D6" />
-                          <Stop offset="76%" stopColor="#B67621" />
-                          <Stop offset="100%" stopColor="#F5D37E" />
-                        </LinearGradient>
-                        <LinearGradient id="fhSignInSheen" x1="0%" y1="0%" x2="0%" y2="100%">
-                          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.32" />
-                          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-                        </LinearGradient>
-                        <RadialGradient id="fhSparkle" cx="50%" cy="50%" r="50%">
-                          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                          <Stop offset="40%" stopColor="#FFE08C" stopOpacity="0.6" />
-                          <Stop offset="100%" stopColor="#FFE08C" stopOpacity="0" />
-                        </RadialGradient>
-                      </Defs>
-                      <Rect
-                        x="2"
-                        y="2"
-                        width="316"
-                        height="52"
-                        rx="26"
-                        fill="url(#fhSignInFill)"
-                      />
-                      <Rect
-                        x="2"
-                        y="2"
-                        width="316"
-                        height="52"
-                        rx="26"
-                        fill="url(#fhSignInGlow)"
-                      />
-                      <Rect
-                        x="10"
-                        y="4"
-                        width="300"
-                        height="16"
-                        rx="8"
-                        fill="url(#fhSignInSheen)"
-                      />
-                      <Rect
-                        x="2"
-                        y="2"
-                        width="316"
-                        height="52"
-                        rx="26"
-                        fill="none"
-                        stroke="url(#fhSignInGold)"
-                        strokeWidth="2.4"
-                      />
-                      <Ellipse cx="64" cy="3" rx="22" ry="3.5" fill="url(#fhSparkle)" />
-                      <Ellipse cx="110" cy="53" rx="24" ry="3.5" fill="url(#fhSparkle)" />
-                    </Svg>
-
                     {isSubmitting ? (
                       <View style={styles.signInContent}>
                         <ActivityIndicator color="#FFFFFF" size="small" />
@@ -766,6 +663,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F3E3EC',
+    borderWidth: 1,
+    borderColor: '#D7B8E1',
     shadowColor: '#8D4D9A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
@@ -858,6 +758,10 @@ const styles = StyleSheet.create({
     borderRadius: 27,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#4A1730',
+    borderWidth: 2,
+    borderColor: '#C9A45C',
     shadowColor: '#5B064C',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.34,
