@@ -14,7 +14,6 @@ import {
   getProductPrice,
 } from '../utils/catalog';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 import { ItemListSkeleton } from '../Components/Skeleton';
 
 export default function Cart({
@@ -51,8 +50,6 @@ export default function Cart({
         <RefreshControl refreshing={refreshing} onRefresh={refreshCart} />
       }
     >
-      <PageHeader title="Your Bag" />
-
       <PageContainer className="pt-4">
       {isLoading && !items.length ? (
         <ItemListSkeleton className="mt-5" />

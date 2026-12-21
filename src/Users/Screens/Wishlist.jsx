@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import api from '../../api';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
 import {
@@ -94,8 +93,6 @@ export default function Wishlist({
         />
       }
     >
-      <PageHeader title="My Wishlist" />
-
       <PageContainer className="pt-4">
       {loading ? (
         <ProductGridSkeleton className="mt-5" />

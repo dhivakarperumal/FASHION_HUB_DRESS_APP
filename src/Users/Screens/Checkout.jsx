@@ -36,7 +36,6 @@ import {
   getProductPrice,
 } from '../utils/catalog';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 import { showToast } from '../Components/Toast';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 import {
@@ -880,8 +879,6 @@ export default function Checkout({
         />
       }
     >
-      <PageHeader title="Secure Checkout" />
-
       <PageContainer className="pt-4">
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
