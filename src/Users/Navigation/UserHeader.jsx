@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   ImageBackground,
+  Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import Svg, {
@@ -16,14 +20,22 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import SearchIcon from 'lucide-react-native/icons/search';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
+import XIcon from 'lucide-react-native/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import api from '../../api';
+import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
+import { SkeletonBlock } from '../Components/Skeleton';
+import { getProductId, getProductImageUri } from '../utils/catalog';
 
 const HEADER_WHITE = '#FFFFFF';
 const ORB_SIZE = 38;
+const LOGO_FALLBACK = require('../../Images/logo.jpeg');
+const MAX_SEARCH_RESULTS = 6;
 
 function ShiningOrb({ idPrefix }) {
   const half = ORB_SIZE / 2;
@@ -146,80 +158,357 @@ function HeaderAction({ label, count, idPrefix, onPress, children }) {
 export default function UserHeader({
   user,
   onNavigate,
+  onOpenProduct,
 }) {
   const insets = useSafeAreaInsets();
+  const searchInputRef = useRef(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchProducts, setSearchProducts] = useState([]);
+  const [searchProductsLoaded, setSearchProductsLoaded] = useState(false);
+  const [searchProductsLoading, setSearchProductsLoading] = useState(false);
+  const [searchProductsError, setSearchProductsError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setSearchQuery('');
+  }, []);
+
+  useEffect(() => {
+    if (!searchOpen || (searchProductsLoaded && !searchProductsError)) {
+      return undefined;
+    }
+
+    let active = true;
+    const loadSearchProducts = async () => {
+      setSearchProductsLoading(true);
+      setSearchProductsError('');
+      try {
+        const { data } = await api.get('/products/public');
+        if (!Array.isArray(data?.products)) {
+          throw new TypeError('The products response must contain a products array.');
+        }
+        if (active) {
+          setSearchProducts(data.products);
+          setSearchProductsLoaded(true);
+        }
+      } catch (error) {
+        if (active) {
+          setSearchProductsError(
+            error?.response?.data?.message ||
+              'Could not load products for search.',
+          );
+        }
+      } finally {
+        if (active) setSearchProductsLoading(false);
+      }
+    };
+
+    loadSearchProducts();
+    return () => {
+      active = false;
+    };
+  }, [retryKey, searchOpen, searchProductsError, searchProductsLoaded]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [searchOpen]);
+
+  const trimmedQuery = searchQuery.trim();
+
+  const searchResults = useMemo(() => {
+    const term = trimmedQuery.toLowerCase();
+    if (!term) return [];
+
+    return searchProducts
+      .filter(product => {
+        const searchableText = [
+          product?.name,
+          product?.category,
+          product?.subcategory,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return searchableText.includes(term);
+      })
+      .slice(0, MAX_SEARCH_RESULTS);
+  }, [searchProducts, trimmedQuery]);
+
+  const handleToggleSearch = () => {
+    if (searchOpen) {
+      closeSearch();
+    } else {
+      setSearchOpen(true);
+    }
+  };
+
+  const handleSearchSubmit = () => {
+    if (!trimmedQuery) return;
+    const term = trimmedQuery;
+    closeSearch();
+    onNavigate('Shop', { search: term });
+  };
+
+  const handleSearchProductPress = product => {
+    const productId = getProductId(product);
+    if (productId == null) return;
+    closeSearch();
+    if (onOpenProduct) {
+      onOpenProduct(product);
+    } else {
+      onNavigate('Shop', { search: product?.name || '' });
+    }
+  };
 
   return (
-    <ImageBackground
-      source={require('../../Images/mobilebg.png')}
-      resizeMode="cover"
-      accessible={false}
-      style={{ height: insets.top + 64, marginTop: -insets.top }}
-      className="border-b border-[#D8A940]"
-    >
-      <PageContainer
-        style={{ paddingTop: insets.top }}
-        className="min-h-[64px] flex-1 flex-row items-center"
+    <>
+      <ImageBackground
+        source={require('../../Images/mobilebg.png')}
+        resizeMode="cover"
+        accessible={false}
+        style={{ height: insets.top + 64, marginTop: -insets.top }}
+        className="border-b border-[#D8A940]"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go to Fashion Hub home"
-          onPress={() => onNavigate('Home')}
-          className="min-w-0 flex-1 flex-row items-center"
+        <PageContainer
+          style={{ paddingTop: insets.top }}
+          className="min-h-[64px] flex-1 flex-row items-center"
         >
-          <Image
-            source={require('../../Images/logo.jpeg')}
-            className="h-10 w-10 rounded-xl"
-            resizeMode="cover"
-            accessible={false}
-          />
-          <View className="ml-2 min-w-0 flex-1">
-            <Text
-              numberOfLines={1}
-              className="font-serif text-[15px] font-extrabold text-white"
-            >
-              Fashion Hub
-            </Text>
-            <Text
-              numberOfLines={1}
-              className="font-serif text-[10px] font-semibold text-white"
-            >
-              &amp; Dress Studio
-            </Text>
-          </View>
-        </Pressable>
-
-        <View style={styles.actionsRow}>
-          <HeaderAction
-            label="Search products"
-            idPrefix="hdr_search"
-            onPress={() => onNavigate('Shop')}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go to Fashion Hub home"
+            onPress={() => {
+              closeSearch();
+              onNavigate('Home');
+            }}
+            className="min-w-0 flex-1 flex-row items-center"
           >
-            <SearchIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
-          </HeaderAction>
-          <HeaderAction
-            label="My orders"
-            idPrefix="hdr_orders"
-            onPress={() => onNavigate('Account', { section: 'orders' })}
-          >
-            <ClipboardListIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
-          </HeaderAction>
-          <HeaderAction
-            label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
-            idPrefix="hdr_account"
-            onPress={() => onNavigate('Account')}
-          >
-            {user?.name || user?.username ? (
-              <Text style={styles.initialText}>
-                {(user.name || user.username).trim().charAt(0).toUpperCase()}
+            <Image
+              source={LOGO_FALLBACK}
+              className="h-10 w-10 rounded-xl"
+              resizeMode="cover"
+              accessible={false}
+            />
+            <View className="ml-2 min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="font-serif text-[15px] font-extrabold text-white"
+              >
+                Fashion Hub
               </Text>
-            ) : (
-              <UserRoundIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
-            )}
-          </HeaderAction>
-      </View>
-      </PageContainer>
-    </ImageBackground>
+              <Text
+                numberOfLines={1}
+                className="font-serif text-[10px] font-semibold text-white"
+              >
+                &amp; Dress Studio
+              </Text>
+            </View>
+          </Pressable>
+
+          <View style={styles.actionsRow}>
+            <HeaderAction
+              label="Search products"
+              idPrefix="hdr_search"
+              onPress={handleToggleSearch}
+            >
+              <SearchIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
+            </HeaderAction>
+            <HeaderAction
+              label="My orders"
+              idPrefix="hdr_orders"
+              onPress={() => {
+                closeSearch();
+                onNavigate('Account', { section: 'orders' });
+              }}
+            >
+              <ClipboardListIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
+            </HeaderAction>
+            <HeaderAction
+              label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
+              idPrefix="hdr_account"
+              onPress={() => {
+                closeSearch();
+                onNavigate('Account');
+              }}
+            >
+              {user?.name || user?.username ? (
+                <Text style={styles.initialText}>
+                  {(user.name || user.username).trim().charAt(0).toUpperCase()}
+                </Text>
+              ) : (
+                <UserRoundIcon color={HEADER_WHITE} size={18} strokeWidth={2} />
+              )}
+            </HeaderAction>
+          </View>
+        </PageContainer>
+      </ImageBackground>
+
+      <Modal
+        visible={searchOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeSearch}
+      >
+        <View style={styles.searchOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close search"
+            onPress={closeSearch}
+            style={styles.searchBackdrop}
+          />
+          <View
+            style={[
+              styles.searchDropdownWrap,
+              { paddingTop: insets.top + 70 },
+            ]}
+            pointerEvents="box-none"
+          >
+            <View style={styles.searchFormCard}>
+              <View style={styles.searchInputBox}>
+                <SearchIcon color={colors.muted} size={17} />
+                <TextInput
+                  ref={searchInputRef}
+                  accessibilityLabel="Search dresses, categories"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  onSubmitEditing={handleSearchSubmit}
+                  placeholder="Search dresses, categories..."
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  style={styles.searchInput}
+                />
+                {searchQuery ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setSearchQuery('')}
+                    hitSlop={8}
+                    style={styles.clearBtn}
+                  >
+                    <XIcon color={colors.muted} size={16} />
+                  </Pressable>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Search"
+                accessibilityState={{ disabled: !trimmedQuery }}
+                disabled={!trimmedQuery}
+                onPress={handleSearchSubmit}
+                style={[
+                  styles.searchSubmitBtn,
+                  !trimmedQuery && styles.searchSubmitBtnDisabled,
+                ]}
+              >
+                <SearchIcon color={HEADER_WHITE} size={15} />
+                <Text style={styles.searchSubmitText}>Search</Text>
+              </Pressable>
+            </View>
+
+            {trimmedQuery ? (
+              <View
+                accessibilityLabel="Product search results"
+                style={styles.searchResultsCard}
+              >
+                {searchProductsLoading ? (
+                  <View
+                    accessibilityRole="progressbar"
+                    accessibilityLabel="Loading search results"
+                    style={styles.skeletonList}
+                  >
+                    {[0, 1, 2].map(item => (
+                      <View key={item} style={styles.skeletonRow}>
+                        <SkeletonBlock className="h-11 w-11 rounded-lg" />
+                        <View className="ml-3 flex-1 gap-2">
+                          <SkeletonBlock className="h-3 w-3/4" />
+                          <SkeletonBlock className="h-3 w-1/3" />
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ) : searchProductsError ? (
+                  <View style={styles.searchStatusBox}>
+                    <Text accessibilityRole="alert" style={styles.searchErrorText}>
+                      {searchProductsError}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setRetryKey(current => current + 1)}
+                      style={styles.retryBtn}
+                    >
+                      <Text style={styles.retryBtnText}>Retry</Text>
+                    </Pressable>
+                  </View>
+                ) : searchResults.length ? (
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                    style={styles.resultsScroll}
+                  >
+                    {searchResults.map((product, index) => {
+                      const productId = getProductId(product);
+                      if (productId == null) return null;
+                      const imageUri = getProductImageUri(product);
+
+                      return (
+                        <Pressable
+                          key={`${String(productId)}-${index}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={product?.name || 'Untitled Style'}
+                          onPress={() => handleSearchProductPress(product)}
+                          style={styles.resultRow}
+                          className="active:bg-[#FFF6F0]"
+                        >
+                          <Image
+                            source={imageUri ? { uri: imageUri } : LOGO_FALLBACK}
+                            style={styles.resultThumb}
+                            resizeMode="cover"
+                            accessible={false}
+                          />
+                          <View style={styles.resultCopy}>
+                            <Text numberOfLines={1} style={styles.resultTitle}>
+                              {product?.name || 'Untitled Style'}
+                            </Text>
+                            <Text numberOfLines={1} style={styles.resultMeta}>
+                              {product?.category || product?.subcategory || 'Collection'}
+                            </Text>
+                          </View>
+                          <ChevronRightIcon color={colors.muted} size={16} />
+                        </Pressable>
+                      );
+                    })}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={handleSearchSubmit}
+                      style={styles.seeAllRow}
+                      className="active:bg-[#FFF6F0]"
+                    >
+                      <Text numberOfLines={1} style={styles.seeAllText}>
+                        See all results for “{trimmedQuery}”
+                      </Text>
+                    </Pressable>
+                  </ScrollView>
+                ) : (
+                  <View style={styles.searchStatusBox}>
+                    <Text style={styles.emptyText}>
+                      No products found for “{trimmedQuery}”.
+                    </Text>
+                  </View>
+                )}
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -261,5 +550,175 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(20, 0, 14, 0.7)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
+  },
+  searchOverlay: {
+    flex: 1,
+  },
+  searchBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(32, 8, 24, 0.36)',
+  },
+  searchDropdownWrap: {
+    paddingHorizontal: 12,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'flex-end',
+  },
+  searchFormCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E3CB93',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    padding: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#351027',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.22,
+        shadowRadius: 18,
+      },
+      android: {
+        elevation: 10,
+      },
+    }),
+  },
+  searchInputBox: {
+    flex: 1,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E3CB93',
+    backgroundColor: '#FFFFFF',
+    paddingLeft: 12,
+    paddingRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#4A1730',
+    paddingVertical: 0,
+  },
+  clearBtn: {
+    padding: 4,
+  },
+  searchSubmitBtn: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 14,
+  },
+  searchSubmitBtnDisabled: {
+    opacity: 0.5,
+  },
+  searchSubmitText: {
+    color: HEADER_WHITE,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  searchResultsCard: {
+    marginTop: 8,
+    overflow: 'hidden',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(227, 203, 147, 0.85)',
+    backgroundColor: '#FFFFFF',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#351027',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.16,
+        shadowRadius: 14,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  resultsScroll: {
+    maxHeight: 390,
+  },
+  skeletonList: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  searchStatusBox: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  searchErrorText: {
+    fontSize: 13,
+    color: colors.danger,
+  },
+  retryBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+  },
+  retryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(227, 203, 147, 0.55)',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  resultThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: '#FFF9F5',
+  },
+  resultCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  resultTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4A1730',
+  },
+  resultMeta: {
+    marginTop: 2,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  seeAllRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFBF7',
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: colors.muted,
   },
 });
