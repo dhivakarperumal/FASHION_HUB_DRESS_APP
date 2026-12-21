@@ -35,6 +35,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import PageHeader from '../Components/PageHeader';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 import {
   CACHE_KEYS,
@@ -829,6 +830,12 @@ export default function Checkout({
         />
       }
     >
+      <PageHeader
+        eyebrow="Order Confirmation"
+        title="Secure Checkout"
+        subtitle="Confirm your delivery address and order total."
+      />
+
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">

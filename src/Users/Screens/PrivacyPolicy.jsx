@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import PageHeader from '../Components/PageHeader';
 
 const SECTIONS = [
   {
@@ -110,6 +111,13 @@ export default function PrivacyPolicy({ onNavigate }) {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
+      <PageHeader
+        eyebrow="Legal & Trust"
+        title="Privacy Policy"
+        subtitle="Last updated 15 Dec 2026"
+        className="mb-4"
+      />
+
       <View className="rounded-2xl bg-primary p-4">
         <Text className="text-lg font-extrabold text-surface">Your Privacy Matters</Text>
         <Text className="mt-2 text-sm leading-6 text-surface/90">

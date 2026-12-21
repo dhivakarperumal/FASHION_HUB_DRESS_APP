@@ -20,6 +20,7 @@ import PencilIcon from 'lucide-react-native/icons/pencil';
 import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
+import PageHeader from '../Components/PageHeader';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductImageUri } from '../utils/catalog';
 import {
@@ -273,6 +274,13 @@ export default function Account({
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
+        <PageHeader
+          eyebrow="Fashion Hub Member"
+          title="My Account"
+          subtitle="Profile, orders, addresses & security."
+          className="mb-4"
+        />
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"

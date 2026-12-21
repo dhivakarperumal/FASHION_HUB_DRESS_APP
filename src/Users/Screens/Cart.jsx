@@ -13,6 +13,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import PageHeader from '../Components/PageHeader';
 import { ItemListSkeleton } from '../Components/Skeleton';
 
 export default function Cart({
@@ -43,16 +44,21 @@ export default function Cart({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-28 pt-4"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshCart} />
       }
     >
-      <Text className="text-2xl font-extrabold text-primary">Your bag</Text>
-      <Text className="mt-1 text-sm text-muted">
-        {items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : 'Your bag is ready for something special.'}
-      </Text>
+      <PageHeader
+        eyebrow="Shopping Bag"
+        title="Your Bag"
+        subtitle={
+          items.length
+            ? `${items.length} ${items.length === 1 ? 'item' : 'items'} ready for checkout`
+            : 'Your bag is ready for something special.'
+        }
+      />
 
       {isLoading && !items.length ? (
         <ItemListSkeleton className="mt-5" />

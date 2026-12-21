@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import PageHeader from '../Components/PageHeader';
 
 const REASONS = [
   ['Premium Quality', 'Only the finest for you.'],
@@ -41,6 +42,13 @@ export default function About({ onNavigate }) {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
+      <PageHeader
+        eyebrow="Fashion Hub Studio"
+        title="About Us"
+        subtitle="Our story, values & craft."
+        className="mb-4"
+      />
+
       <View className="overflow-hidden rounded-2xl border border-secondary bg-surface">
         <Image
           source={{
