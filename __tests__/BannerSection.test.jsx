@@ -51,6 +51,19 @@ test('uses each active banner mobile image for the hero slides', async () => {
     await Promise.resolve();
   });
 
+  const carouselContainer = screen.root.find(node => node.props.onLayout);
+  act(() => {
+    carouselContainer.props.onLayout({
+      nativeEvent: { layout: { width: 360 } },
+    });
+  });
+
+  expect(
+    screen.root.findAll(
+      node => node.props.style?.width === 360 && node.props.style?.height === 210,
+    ),
+  ).toHaveLength(3);
+
   const imageSources = screen.root
     .findAllByType(ImageBackground)
     .map(node => node.props.source);

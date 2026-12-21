@@ -16,6 +16,7 @@ export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const bannerWidth = containerWidth || Math.max(screenWidth - 32, 280);
+  const bannerHeight = Math.min(430, Math.max(210, bannerWidth * 0.58));
   const bannerTrack = useRef(null);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +73,8 @@ export default function BannerSection({ onNavigate }) {
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Loading featured collections"
-          className="aspect-[1.72] min-h-[210px] max-h-[430px] min-w-[280px] w-full justify-end rounded-[20px] border-[3px] border-[#D8A940] bg-[#EADFE1] p-5"
+          style={{ width: bannerWidth, height: bannerHeight }}
+          className="justify-end rounded-[20px] border-[3px] border-[#D8A940] bg-[#EADFE1] p-5"
         >
           <SkeletonBlock className="h-3 w-1/3 bg-[#D9C6CB]" />
           <SkeletonBlock className="mt-3 h-7 w-3/4 bg-[#D9C6CB]" />
@@ -115,7 +117,8 @@ export default function BannerSection({ onNavigate }) {
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
-                  className="aspect-[1.72] min-h-[210px] max-h-[430px] min-w-[280px] w-full overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
+                  style={{ width: bannerWidth, height: bannerHeight }}
+                  className="overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
                 >
                   {hasImage ? (
                     <ImageBackground
