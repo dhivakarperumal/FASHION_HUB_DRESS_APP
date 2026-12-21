@@ -480,9 +480,10 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
               <InnerHeaderAction
                 label="Cart"
                 count={cartCount}
+                active
                 onPress={() => navigate('Cart')}
               >
-                <ShoppingCartIcon color="#FFFFFF" size={18} strokeWidth={2} />
+                <ShoppingCartIcon color="#FFD86B" size={18} strokeWidth={2.2} />
               </InnerHeaderAction>
             ) : null
           }

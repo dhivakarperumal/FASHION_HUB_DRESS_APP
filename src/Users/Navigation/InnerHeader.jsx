@@ -3,9 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PageContainer from '../Components/PageContainer';
-import { colors } from '../../theme/colors';
 
-const HEADER_BG = colors['primary-dark'];
+const HEADER_BG = '#310023';
 const GOLD_ACTIVE = '#FFD86B';
 const ORB_SIZE = 38;
 const HEADER_HEIGHT = 64;
@@ -120,12 +119,12 @@ const styles = StyleSheet.create({
   orbButton: {
     backgroundColor: HEADER_BG,
     borderWidth: 1.25,
-    borderColor: 'rgba(227, 203, 147, 0.55)',
+    borderColor: 'rgba(255, 216, 107, 0.55)',
   },
   orbButtonActive: {
     backgroundColor: HEADER_BG,
     borderWidth: 1.35,
-    borderColor: '#FFD28A',
+    borderColor: GOLD_ACTIVE,
   },
   iconContent: {
     alignItems: 'center',
