@@ -23,7 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PageContainer from '../Components/PageContainer';
 
 const HEADER_WHITE = '#FFFFFF';
-const ORB_SIZE = 40;
+const ORB_SIZE = 38;
 
 function ShiningOrb({ idPrefix }) {
   const half = ORB_SIZE / 2;
@@ -120,22 +120,26 @@ function ShiningOrb({ idPrefix }) {
 
 function HeaderAction({ label, count, idPrefix, onPress, children }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count} items` : label}
-      onPress={onPress}
-      className="relative h-10 w-10 items-center justify-center rounded-full active:opacity-75"
-    >
-      <ShiningOrb idPrefix={idPrefix} />
-      <View style={styles.iconContent}>{children}</View>
-      {count > 0 ? (
-        <View className="absolute right-0 top-0 min-w-4 items-center rounded-full bg-secondary px-1">
-          <Text className="text-[9px] font-extrabold text-text">
-            {count > 99 ? '99+' : count}
-          </Text>
+    <View style={styles.actionSlot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={count > 0 ? `${label}, ${count} items` : label}
+        onPress={onPress}
+        className="h-full w-full items-center justify-center rounded-full active:opacity-75"
+      >
+        <ShiningOrb idPrefix={idPrefix} />
+        <View pointerEvents="none" style={styles.iconContent}>
+          {children}
         </View>
-      ) : null}
-    </Pressable>
+        {count > 0 ? (
+          <View className="absolute right-0 top-0 min-w-4 items-center rounded-full bg-secondary px-1">
+            <Text className="text-[9px] font-extrabold text-text">
+              {count > 99 ? '99+' : count}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </View>
   );
 }
 
@@ -185,7 +189,7 @@ export default function UserHeader({
           </View>
         </Pressable>
 
-        <View className="ml-2 flex-row items-center gap-2">
+        <View style={styles.actionsRow}>
           <HeaderAction
             label="Search products"
             idPrefix="hdr_search"
@@ -220,21 +224,39 @@ export default function UserHeader({
 }
 
 const styles = StyleSheet.create({
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginLeft: 8,
+  },
+  actionSlot: {
+    width: ORB_SIZE,
+    height: ORB_SIZE,
+    position: 'relative',
+  },
   orbBg: {
     position: 'absolute',
     top: 0,
     left: 0,
-    right: 0,
-    bottom: 0,
+    width: ORB_SIZE,
+    height: ORB_SIZE,
   },
   iconContent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: ORB_SIZE,
+    height: ORB_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   initialText: {
     color: HEADER_WHITE,
     fontSize: 16,
+    lineHeight: 20,
     fontWeight: '800',
+    textAlign: 'center',
     includeFontPadding: false,
     textShadowColor: 'rgba(20, 0, 14, 0.7)',
     textShadowOffset: { width: 0, height: 1 },
