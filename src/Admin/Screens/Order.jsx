@@ -13,8 +13,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CalendarDaysIcon from 'lucide-react-native/icons/calendar-days';
+import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import GridIcon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
+import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
@@ -233,27 +236,116 @@ export default function Order({ onViewOrder }) {
     }
   };
 
+  const summaryWidthClass = width >= 980 ? 'w-[23.8%]' : 'w-[48.5%]';
   const summaryCards = [
-    { label: 'Total Orders', value: orders.length, sub: 'All studio orders', color: '#7A1F5C' },
-    { label: 'Today’s Orders', value: todayCount, sub: 'Placed today', color: '#047857' },
-    { label: 'Active Queue', value: activeCount, sub: 'Pending, processing & shipped', color: '#B45309' },
-    { label: 'Order Value', value: formatCurrency(totalAmount), sub: 'Total order value', color: '#0369A1' },
+    {
+      label: 'Total Orders',
+      value: orders.length,
+      sub: 'All studio orders',
+      Icon: ShoppingBagIcon,
+      iconBgClass: 'bg-primary',
+      glowClass: 'bg-primary/10',
+      borderClass: 'border-primary/20',
+      pillBgClass: 'bg-primary/10',
+      pillTextClass: 'text-primary',
+      dotClass: 'bg-primary',
+    },
+    {
+      label: 'Today’s Orders',
+      value: todayCount,
+      sub: 'Placed today',
+      Icon: CalendarDaysIcon,
+      iconBgClass: 'bg-success',
+      glowClass: 'bg-success/10',
+      borderClass: 'border-success/20',
+      pillBgClass: 'bg-success/10',
+      pillTextClass: 'text-success',
+      dotClass: 'bg-success',
+    },
+    {
+      label: 'Active Queue',
+      value: activeCount,
+      sub: 'Pending & in progress',
+      Icon: ClipboardListIcon,
+      iconBgClass: 'bg-warning',
+      glowClass: 'bg-warning/10',
+      borderClass: 'border-warning/20',
+      pillBgClass: 'bg-warning/10',
+      pillTextClass: 'text-warning',
+      dotClass: 'bg-warning',
+    },
+    {
+      label: 'Order Value',
+      value: formatCurrency(totalAmount),
+      sub: 'Total order value',
+      Icon: ReceiptTextIcon,
+      iconBgClass: 'bg-info',
+      glowClass: 'bg-info/10',
+      borderClass: 'border-info/20',
+      pillBgClass: 'bg-info/10',
+      pillTextClass: 'text-info',
+      dotClass: 'bg-info',
+    },
   ];
 
   return (
     <View className="mt-5">
-      <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
-        {summaryCards.map((card) => (
-          <View
-            key={card.label}
-            className={`${width >= 700 ? 'w-[48%]' : 'w-full'} min-h-28 justify-between rounded-2xl p-4`}
-            style={{ backgroundColor: card.color }}
-          >
-            <Text className="text-3xl font-black text-surface">{card.value}</Text>
-            <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{card.label}</Text>
-            <Text className="mt-1 text-[11px] text-surface/80">{card.sub}</Text>
-          </View>
-        ))}
+      <View className="flex-row flex-wrap justify-between gap-y-3">
+        {summaryCards.map((card) => {
+          const Icon = card.Icon;
+          return (
+            <View
+              key={card.label}
+              className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm ${card.borderClass} ${summaryWidthClass}`}
+            >
+              <View
+                pointerEvents="none"
+                className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${card.glowClass}`}
+              />
+              <View
+                pointerEvents="none"
+                className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${card.glowClass}`}
+              />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View
+                  className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${card.iconBgClass}`}
+                >
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                </View>
+              </View>
+
+              <View className="z-10 mt-3.5">
+                <Text
+                  numberOfLines={1}
+                  className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
+                >
+                  {card.label}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  className="mt-1 text-[24px] font-black tracking-tight text-primary-dark"
+                >
+                  {card.value}
+                </Text>
+              </View>
+
+              <View
+                className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${card.pillBgClass}`}
+              >
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${card.dotClass}`} />
+                <Text
+                  numberOfLines={1}
+                  className={`shrink text-[10px] font-bold ${card.pillTextClass}`}
+                >
+                  {card.sub}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <View className="mt-4 flex-row items-center gap-2">
