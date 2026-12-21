@@ -337,7 +337,6 @@ export default function UserBottomBar({
     const svgH = wingBottom + safeBottom;
     const leftX = padX;
     const rightX = barWidth - padX;
-    const r = compact ? 16 : 18;
     const cx = barWidth / 2;
 
     const cartOuterR = compact ? 33 : 35.5;
@@ -352,14 +351,12 @@ export default function UserBottomBar({
     const shoulderEndY = cartCy + 8;
 
     const topGoldPath = [
-      `M ${leftX} ${wingTop + r}`,
-      `A ${r} ${r} 0 0 1 ${leftX + r} ${wingTop}`,
+      `M ${leftX} ${wingTop}`,
       `L ${lxStart} ${wingTop}`,
       `C ${lxStart + shoulderSpan * 0.62} ${wingTop} ${lxEnd - shoulderSpan * 0.25} ${wingTop + 8} ${lxEnd} ${shoulderEndY}`,
       `Q ${cx} ${wingTop + barH * 0.78} ${rxEnd} ${shoulderEndY}`,
       `C ${rxEnd + shoulderSpan * 0.25} ${wingTop + 8} ${rxStart - shoulderSpan * 0.62} ${wingTop} ${rxStart} ${wingTop}`,
-      `L ${rightX - r} ${wingTop}`,
-      `A ${r} ${r} 0 0 1 ${rightX} ${wingTop + r}`,
+      `L ${rightX} ${wingTop}`,
     ].join(' ');
 
     const wingPath = [
@@ -382,10 +379,11 @@ export default function UserBottomBar({
     const orbSize = compact ? 33 : 36;
     const leafScale = compact ? 0.76 : 0.84;
 
-    const wingEdgeInset = barWidth > 540 ? (barWidth - 540) / 2 + 12 : compact ? 10 : 12;
+    const wingEdgeInset = barWidth > 540 ? (barWidth - 540) / 2 + 2 : 2;
+    const cartSideGap = compact ? 14 : 18;
     const leftWingLeft = leftX + wingEdgeInset;
-    const leftWingWidth = Math.max(88, cx - cartOuterR - 4 - leftWingLeft);
-    const rightWingLeft = cx + cartOuterR + 4;
+    const leftWingWidth = Math.max(88, cx - cartOuterR - cartSideGap - leftWingLeft);
+    const rightWingLeft = cx + cartOuterR + cartSideGap;
     const rightWingWidth = Math.max(88, rightX - wingEdgeInset - rightWingLeft);
 
     return {
@@ -397,7 +395,6 @@ export default function UserBottomBar({
       svgH,
       leftX,
       rightX,
-      r,
       cx,
       cartOuterR,
       cartInnerR,
@@ -688,14 +685,14 @@ export default function UserBottomBar({
           {/* Specular lens glints along the gold border */}
           <Ellipse cx={geo.cx} cy={geo.cartCy + geo.cartOuterR + 1} rx={30} ry={6.5} fill="url(#bottomFlare)" />
           <Ellipse
-            cx={geo.leftX + geo.r + 34}
+            cx={geo.leftX + 52}
             cy={geo.wingTop + 0.5}
             rx={18}
             ry={3.2}
             fill="url(#rimGlint)"
           />
           <Ellipse
-            cx={geo.rightX - geo.r - 34}
+            cx={geo.rightX - 52}
             cy={geo.wingTop + 0.5}
             rx={18}
             ry={3.2}
