@@ -22,11 +22,11 @@ import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import MessageIcon from 'lucide-react-native/icons/message-square';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
-import SearchIcon from 'lucide-react-native/icons/search';
 import StarIcon from 'lucide-react-native/icons/star';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
 import UploadIcon from 'lucide-react-native/icons/upload-cloud';
 import XIcon from 'lucide-react-native/icons/x';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -293,20 +293,27 @@ export default function Review({ onNavigate, onBack }) {
         })}
       </View>
 
-      <View className="mt-4 flex-row items-center gap-2">
-        <View className="h-12 flex-1 flex-row items-center rounded-xl border border-border bg-surface px-3">
-          <SearchIcon color={colors.muted} size={18} />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Search reviews..." placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-sm text-text" />
-        </View>
+      <View className="mt-4">
+        <GlobalSearchFilter
+          value={search}
+          onSearchChange={(value) => setSearch(value)}
+          fields={[{
+            key: 'status',
+            label: 'Status',
+            type: 'select',
+            options: [
+              { label: 'All', value: 'All' },
+              { label: 'Pending', value: 'Pending' },
+              { label: 'Published', value: 'Published' },
+              { label: 'Flagged', value: 'Flagged' },
+            ],
+          }]}
+          appliedFilters={filter === 'All' ? {} : { status: filter }}
+          onApplyFilters={(filters) => setFilter(filters.status || 'All')}
+          onResetFilters={() => setFilter('All')}
+          filteredCount={filteredReviews.length}
+        />
       </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
-        {['All', 'Pending', 'Published', 'Flagged'].map((status) => (
-          <Pressable key={status} onPress={() => setFilter(status)} className={`mr-2 rounded-full border px-3 py-2 ${filter === status ? 'border-primary bg-primary' : 'border-border bg-surface'}`}>
-            <Text className={`text-xs font-bold ${filter === status ? 'text-surface' : 'text-muted'}`}>{status}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
 
       {loading ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
@@ -366,9 +373,12 @@ export default function Review({ onNavigate, onBack }) {
         </View>
       )}
 
+      </View>
+      </ScrollView>
+
       <View
         pointerEvents="box-none"
-        style={[styles.fabContainer, { bottom: Math.max(insets.bottom, 8) + 78 }]}
+        style={[styles.fabContainer, { bottom: Math.max(insets.bottom, 8) + 86 }]}
       >
         <Animated.View
           pointerEvents="none"
@@ -464,8 +474,6 @@ export default function Review({ onNavigate, onBack }) {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-        </View>
-      </ScrollView>
     </View>
   );
 }
