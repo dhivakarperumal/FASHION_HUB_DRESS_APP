@@ -18,13 +18,12 @@ import EyeIcon from 'lucide-react-native/icons/eye';
 import Grid2X2Icon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
 import PackageIcon from 'lucide-react-native/icons/package';
-import RefreshCwIcon from 'lucide-react-native/icons/refresh-cw';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
-const ITEMS_PER_PAGE = 10;
+const PRODUCTS_PER_REQUEST = 100;
 
 const STOCK_OPTIONS = [
   { label: 'All stock', value: '' },
@@ -158,10 +157,8 @@ export default function Products({
   const [stockFilter, setStockFilter] = useState('');
   const [lastPriceUpdateFilter, setLastPriceUpdateFilter] = useState('');
   const [sortValue, setSortValue] = useState('created_at:desc');
-  const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('list');
   const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [stats, setStats] = useState({ total: 0, active: 0, lowStock: 0, outOfStock: 0 });
   const [filterOptions, setFilterOptions] = useState({ categories: [], purities: [] });
   const [isLoading, setIsLoading] = useState(true);
@@ -179,7 +176,6 @@ export default function Products({
   const [viewProduct, setViewProduct] = useState(null);
   const requestId = useRef(0);
   const [sortBy, sortOrder] = sortValue.split(':');
-  const totalPages = Math.max(1, Number(pagination.totalPages) || 1);
   const statsWidthClass = width >= 980 ? 'w-[23.8%]' : 'w-[48.5%]';
   const productWidthClass = width >= 760 ? 'w-[48.5%]' : 'w-full';
 
@@ -195,8 +191,6 @@ export default function Products({
     setErrorMessage('');
 
     const params = {
-      page: currentPage,
-      limit: ITEMS_PER_PAGE,
       search: debouncedSearch,
       status: 'All',
       category: categoryFilter,
@@ -207,24 +201,46 @@ export default function Products({
     };
 
     try {
-      const { data } = await api.get('/products/mine', { params });
-      if (currentRequestId !== requestId.current) return;
+      let page = 1;
+      let totalPages = 1;
+      let firstPageData;
+      const allProducts = [];
 
-      const nextProducts = Array.isArray(data) ? data : data?.products;
-      setProducts(Array.isArray(nextProducts) ? nextProducts : []);
-      setPagination(
-        Array.isArray(data)
-          ? { total: data.length, totalPages: 1 }
-          : data?.pagination || { total: 0, totalPages: 1 },
-      );
-      setStats(
-        Array.isArray(data)
-          ? { total: data.length, active: 0, lowStock: 0, outOfStock: 0 }
-          : data?.stats || { total: 0, active: 0, lowStock: 0, outOfStock: 0 },
-      );
+      do {
+        const { data } = await api.get('/products/mine', {
+          params: { ...params, page, limit: PRODUCTS_PER_REQUEST },
+        });
+        if (currentRequestId !== requestId.current) return;
+
+        if (Array.isArray(data)) {
+          allProducts.push(...data);
+          break;
+        }
+
+        if (page === 1) firstPageData = data;
+        const pageProducts = Array.isArray(data?.products) ? data.products : [];
+        allProducts.push(...pageProducts);
+        totalPages = Math.max(1, Number(data?.pagination?.totalPages) || 1);
+        page += 1;
+      } while (page <= totalPages);
+
+      if (currentRequestId !== requestId.current) return;
+      setProducts(allProducts);
+      setStats({
+        total: Number.isFinite(Number(firstPageData?.stats?.total))
+          ? Number(firstPageData.stats.total)
+          : allProducts.length,
+        active: Number(firstPageData?.stats?.active) || 0,
+        lowStock: Number(firstPageData?.stats?.lowStock) || 0,
+        outOfStock: Number(firstPageData?.stats?.outOfStock) || 0,
+      });
       setFilterOptions({
-        categories: Array.isArray(data?.filters?.categories) ? data.filters.categories : [],
-        purities: Array.isArray(data?.filters?.purities) ? data.filters.purities : [],
+        categories: Array.isArray(firstPageData?.filters?.categories)
+          ? firstPageData.filters.categories
+          : [],
+        purities: Array.isArray(firstPageData?.filters?.purities)
+          ? firstPageData.filters.purities
+          : [],
       });
     } catch (error) {
       if (currentRequestId !== requestId.current) return;
@@ -238,7 +254,6 @@ export default function Products({
     }
   }, [
     categoryFilter,
-    currentPage,
     debouncedSearch,
     lastPriceUpdateFilter,
     sortBy,
@@ -390,10 +405,6 @@ export default function Products({
     setNewStock(String(product.total_stock ?? 0));
   };
 
-  const changePage = (page) => {
-    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
-  };
-
   return (
     <View className="w-full gap-4 pb-6">
    
@@ -423,7 +434,7 @@ export default function Products({
           className={statsWidthClass}
           Icon={PackageIcon}
           label="Total Products"
-          value={stats.total ?? pagination.total}
+          value={stats.total}
           detail="Catalog products"
           iconBgClass="bg-primary"
           glowClass="bg-primary/10"
@@ -477,10 +488,7 @@ export default function Products({
       <View className="gap-3 rounded-[18px] border border-border bg-surface p-3.5">
         <GlobalSearchFilter
           value={searchTerm}
-          onSearchChange={(value) => {
-            setSearchTerm(value);
-            setCurrentPage(1);
-          }}
+          onSearchChange={setSearchTerm}
           fields={[
             {
               key: 'category',
@@ -502,14 +510,12 @@ export default function Products({
             ...(sortValue !== 'created_at:desc' ? { sort: sortValue } : {}),
           }}
           onApplyFilters={(filters) => {
-            setCurrentPage(1);
             setCategoryFilter(filters.category || '');
             setStockFilter(filters.stockStatus || '');
             setLastPriceUpdateFilter(filters.lastPriceUpdate || '');
             setSortValue(filters.sort || 'created_at:desc');
           }}
           onResetFilters={() => {
-            setCurrentPage(1);
             setCategoryFilter('');
             setStockFilter('');
             setLastPriceUpdateFilter('');
@@ -540,23 +546,6 @@ export default function Products({
                 onDelete={() => deleteProduct(product)}
               />
             ))}
-          </View>
-          <View className="flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-3">
-            <Text className="text-[10px] font-medium text-muted">
-              Showing {pagination.total === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, pagination.total)} of {pagination.total} products
-            </Text>
-            <View className="flex-row items-center gap-1">
-              <PageButton label="‹" disabled={currentPage <= 1} onPress={() => changePage(currentPage - 1)} />
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, index) => index + 1).map((page) => (
-                <PageButton
-                  key={page}
-                  label={String(page)}
-                  selected={page === currentPage}
-                  onPress={() => changePage(page)}
-                />
-              ))}
-              <PageButton label="›" disabled={currentPage >= totalPages} onPress={() => changePage(currentPage + 1)} />
-            </View>
           </View>
         </>
       ) : (
@@ -796,21 +785,21 @@ function ProductCard({ product, viewMode, widthClass, onView, onEdit, onStock, o
           </View>
         </View>
       </View>
-      <View className="flex-row items-center justify-between border-t border-border px-3 py-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`View ${product.name || 'product'}`}
+      <View className="flex-row items-center border-t border-border px-2 py-2">
+        <ActionButton
+          label={`View ${product.name || 'product'}`}
+          Icon={EyeIcon}
+          color={colors.primary}
           onPress={onView}
-          className="min-h-9 flex-row items-center gap-1.5 rounded-lg px-2 active:bg-background"
-        >
-          <EyeIcon color={colors.primary} size={15} />
-          <Text className="text-[10px] font-bold text-primary">View</Text>
-        </Pressable>
-        <View className="flex-row items-center gap-1">
-          <ActionButton label="Edit" Icon={Edit2Icon} color={colors.info} onPress={onEdit} />
-          <ActionButton label="Stock" Icon={RefreshCwIcon} color={colors.warning} onPress={onStock} />
-          <ActionButton label="Delete" Icon={Trash2Icon} color={colors.danger} onPress={onDelete} />
-        </View>
+        />
+        <ActionButton label="Edit" Icon={Edit2Icon} color={colors.info} onPress={onEdit} />
+        <ActionButton
+          label="Stock Update"
+          Icon={PackageIcon}
+          color={colors.warning}
+          onPress={onStock}
+        />
+        <ActionButton label="Delete" Icon={Trash2Icon} color={colors.danger} onPress={onDelete} />
       </View>
     </View>
   );
@@ -820,28 +809,11 @@ function ActionButton({ label, Icon, color, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label} product`}
+      accessibilityLabel={label.includes('View ') ? label : `${label} product`}
       onPress={onPress}
-      className="h-9 w-9 items-center justify-center rounded-lg active:bg-background"
+      className="min-h-10 flex-1 items-center justify-center rounded-lg active:bg-background"
     >
-      <Icon color={color} size={16} />
-    </Pressable>
-  );
-}
-
-function PageButton({ label, selected, disabled, onPress }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label === '‹' ? 'Previous page' : label === '›' ? 'Next page' : `Page ${label}`}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`h-9 min-w-9 items-center justify-center rounded-lg px-2 ${
-        selected ? 'bg-primary' : 'bg-background active:bg-border'
-      } ${disabled ? 'opacity-40' : ''}`}
-    >
-      <Text className={`text-xs font-bold ${selected ? 'text-surface' : 'text-muted'}`}>{label}</Text>
+      <Icon color={color} size={18} />
     </Pressable>
   );
 }
