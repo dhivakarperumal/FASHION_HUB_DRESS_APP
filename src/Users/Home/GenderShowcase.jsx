@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImageBackground, Pressable, Text, View } from 'react-native';
+import ShowcaseHeading from './ShowcaseHeading';
 
 const GENDERS = [
   {
@@ -23,8 +24,10 @@ const GENDERS = [
 export default function GenderShowcase({ onNavigate }) {
   return (
     <View className="mt-7">
-      <Text className="text-center text-xl font-extrabold text-primary">Shop by Gender</Text>
-      <Text className="mb-4 mt-1 text-center text-xs text-muted">Fashion for Every You</Text>
+      <ShowcaseHeading
+        title="Shop by Gender"
+        subtitle="Fashion for Every You"
+      />
       <View className="flex-row flex-wrap justify-between gap-y-3">
         {GENDERS.map(({ name, image }) => (
           <Pressable

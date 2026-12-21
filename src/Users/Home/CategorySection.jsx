@@ -10,6 +10,7 @@ import api from '../../api';
 import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
 import { getCategoryImage } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import ShowcaseHeading from './ShowcaseHeading';
 
 const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
@@ -74,12 +75,10 @@ export default function CategorySection({ onNavigate, refreshKey }) {
 
   return (
     <View className="mt-7">
-      <View className="mb-4">
-        <Text className="text-xl font-extrabold text-primary">Shop by category</Text>
-        <Text className="mt-1 text-xs text-muted">
-          Find the perfect look for every style and occasion.
-        </Text>
-      </View>
+      <ShowcaseHeading
+        title="Shop by Category"
+        subtitle="Find the perfect look for every style and occasion."
+      />
 
       {error && categories.length ? (
         <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">

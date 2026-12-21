@@ -9,6 +9,7 @@ import {
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import ShowcaseHeading from './ShowcaseHeading';
 
 export default function HomeReviews({ refreshKey }) {
   const [reviews, setReviews] = useState([]);
@@ -45,9 +46,10 @@ export default function HomeReviews({ refreshKey }) {
 
   return (
     <View className="mt-8 border-t border-secondary/30 pt-6">
-      <Text className="mb-4 text-center text-xl font-extrabold text-primary">
-        What Our Customers Say
-      </Text>
+      <ShowcaseHeading
+        title="What Our Customers Say"
+        compact
+      />
       {loading && !reviews.length ? (
         <View
           accessibilityRole="progressbar"
