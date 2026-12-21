@@ -32,9 +32,45 @@ import api from '../../api';
 import { colors } from '../../theme/colors';
 
 const CATEGORIES = [
-  { key: 'users', label: 'Registered Users', icon: UsersIcon, color: '#047857' },
-  { key: 'orders', label: 'Take Order Customers', icon: ShoppingBagIcon, color: '#0F766E' },
-  { key: 'bills', label: 'Billing Customers', icon: FileTextIcon, color: '#B45309' },
+  {
+    key: 'users',
+    label: 'Registered Users',
+    sub: 'App sign-ups',
+    icon: UsersIcon,
+    iconBgClass: 'bg-success',
+    glowClass: 'bg-success/10',
+    borderClass: 'border-success/20',
+    activeBorderClass: 'border-2 border-success',
+    pillBgClass: 'bg-success/10',
+    pillTextClass: 'text-success',
+    dotClass: 'bg-success',
+  },
+  {
+    key: 'orders',
+    label: 'Order Customers',
+    sub: 'Order bookings',
+    icon: ShoppingBagIcon,
+    iconBgClass: 'bg-info',
+    glowClass: 'bg-info/10',
+    borderClass: 'border-info/20',
+    activeBorderClass: 'border-2 border-info',
+    pillBgClass: 'bg-info/10',
+    pillTextClass: 'text-info',
+    dotClass: 'bg-info',
+  },
+  {
+    key: 'bills',
+    label: 'Billing Customers',
+    sub: 'Billing records',
+    icon: FileTextIcon,
+    iconBgClass: 'bg-warning',
+    glowClass: 'bg-warning/10',
+    borderClass: 'border-warning/20',
+    activeBorderClass: 'border-2 border-warning',
+    pillBgClass: 'bg-warning/10',
+    pillTextClass: 'text-warning',
+    dotClass: 'bg-warning',
+  },
 ];
 
 function getRecords(data) {
@@ -329,8 +365,21 @@ export default function Customer({ onNavigate, onBack }) {
     );
   };
 
+  const summaryWidthClass = width >= 980 ? 'w-[23.8%]' : 'w-[48.5%]';
   const categories = [
-    { key: 'all', label: 'All Customers', icon: UsersIcon, color: '#7A1F5C' },
+    {
+      key: 'all',
+      label: 'All Customers',
+      sub: 'All combined',
+      icon: UsersIcon,
+      iconBgClass: 'bg-primary',
+      glowClass: 'bg-primary/10',
+      borderClass: 'border-primary/20',
+      activeBorderClass: 'border-2 border-primary',
+      pillBgClass: 'bg-primary/10',
+      pillTextClass: 'text-primary',
+      dotClass: 'bg-primary',
+    },
     ...CATEGORIES,
   ];
 
@@ -380,24 +429,72 @@ export default function Customer({ onNavigate, onBack }) {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">
-          <View className={width >= 700 ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
+          <View className="flex-row flex-wrap justify-between gap-y-3">
         {categories.map((category) => {
           const Icon = category.icon;
           const selected = activeCategory === category.key;
           return (
             <Pressable
               key={category.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
               onPress={() => setActiveCategory(category.key)}
-              className={`${width >= 700 ? 'w-[48%]' : 'w-full'} min-h-28 justify-between rounded-2xl p-4 ${selected ? 'border-2 border-accent' : 'border-0'}`}
-              style={{ backgroundColor: category.color }}
+              className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] bg-surface p-3.5 shadow-sm active:scale-[0.98] active:opacity-85 ${summaryWidthClass} ${
+                selected ? category.activeBorderClass : `border ${category.borderClass}`
+              }`}
             >
-              <View className="flex-row items-center justify-between">
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface/15">
-                  <Icon color={colors.surface} size={20} />
+              <View
+                pointerEvents="none"
+                className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${category.glowClass}`}
+              />
+              <View
+                pointerEvents="none"
+                className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${category.glowClass}`}
+              />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View
+                  className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${category.iconBgClass}`}
+                >
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
                 </View>
-                <Text className="text-3xl font-black text-surface">{countFor(category.key)}</Text>
+                {selected ? (
+                  <View className={`rounded-full px-2 py-0.5 ${category.pillBgClass}`}>
+                    <Text className={`text-[9px] font-extrabold uppercase tracking-[0.4px] ${category.pillTextClass}`}>
+                      Active
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-              <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{category.label}</Text>
+
+              <View className="z-10 mt-3.5">
+                <Text
+                  numberOfLines={1}
+                  className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
+                >
+                  {category.label}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  className="mt-1 text-[24px] font-black tracking-tight text-primary-dark"
+                >
+                  {countFor(category.key)}
+                </Text>
+              </View>
+
+              <View
+                className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${category.pillBgClass}`}
+              >
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${category.dotClass}`} />
+                <Text
+                  numberOfLines={1}
+                  className={`shrink text-[10px] font-bold ${category.pillTextClass}`}
+                >
+                  {category.sub}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
