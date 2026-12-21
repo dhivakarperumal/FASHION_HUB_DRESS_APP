@@ -8,7 +8,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import LogOutIcon from 'lucide-react-native/icons/log-out';
 import MailIcon from 'lucide-react-native/icons/mail';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
@@ -18,6 +17,7 @@ import SaveIcon from 'lucide-react-native/icons/save';
 import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
 import { SkeletonText } from '../../Components/Skeleton';
 import api from '../../api';
@@ -165,41 +165,22 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
 
   return (
     <View className="flex-1">
-      <View
-        className="mb-5 w-full border-b border-border bg-surface shadow-sm"
-        style={{ paddingTop: insets.top }}
+      <ImagePageHeader
+        title="My Profile"
+        subtitle="Manage your account information"
+        backLabel="Back"
+        onBack={() => (onBack ? onBack() : onNavigate?.('More'))}
       >
-        <View className="min-h-[56px] w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text numberOfLines={1} className="text-[18px] font-extrabold tracking-tight text-primary-dark">
-                My Profile
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                Manage your account information
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Refresh profile"
-            disabled={loading}
-            onPress={refreshProfile}
-            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary active:opacity-80"
-          >
-            <RefreshIcon color="#FFFFFF" size={18} />
-          </Pressable>
-        </View>
-      </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Refresh profile"
+          disabled={loading}
+          onPress={refreshProfile}
+          className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-80 disabled:opacity-50"
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"

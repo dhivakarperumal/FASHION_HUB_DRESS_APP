@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -16,11 +16,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CheckIcon from 'lucide-react-native/icons/check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
 import PackageIcon from 'lucide-react-native/icons/package';
+import PrinterIcon from 'lucide-react-native/icons/printer';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import OrderStatusDialog from './OrderStatusDialog';
+import { printOrderReceipt, showOrderPrintError } from './orderReceipt';
 import useAdminRefresh from '../hooks/useAdminRefresh';
 import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
@@ -297,6 +299,19 @@ export default function Orderdetails({ order, onNavigate }) {
     }
   };
 
+  const printReceipt = async () => {
+    if (!details) {
+      Alert.alert('Receipt unavailable', 'Order details must finish loading before printing.');
+      return;
+    }
+
+    try {
+      await printOrderReceipt(rawOrder);
+    } catch (error) {
+      showOrderPrintError(error);
+    }
+  };
+
   const normalizedStatus = details?.status || 'Order Placed';
   const isCancelled = String(normalizedStatus).toLowerCase().includes('cancel');
   const statusIndex = FORWARD_STATUSES.findIndex((status) =>
@@ -314,15 +329,27 @@ export default function Orderdetails({ order, onNavigate }) {
         backLabel="Back to orders"
         onBack={() => onNavigate?.('Orders')}
       >
-        <Pressable
-          accessibilityLabel="Refresh order details"
-          accessibilityRole="button"
-          className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
-          disabled={loading}
-          onPress={loadOrder}
-        >
-          <RefreshIcon color={colors['secondary-light']} size={18} />
-        </Pressable>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Print order receipt"
+            accessibilityState={{ disabled: loading || !details }}
+            className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+            disabled={loading || !details}
+            onPress={printReceipt}
+          >
+            <PrinterIcon color={colors['secondary-light']} size={18} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Refresh order details"
+            accessibilityRole="button"
+            className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+            disabled={loading}
+            onPress={loadOrder}
+          >
+            <RefreshIcon color={colors['secondary-light']} size={18} />
+          </Pressable>
+        </View>
       </ImagePageHeader>
 
       <ScrollView

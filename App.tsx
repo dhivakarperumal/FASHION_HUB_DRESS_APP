@@ -327,7 +327,8 @@ function AdminApp() {
     || route === 'VideoManagement'
     || route === 'Reports'
     || route === 'Reviews'
-    || route === 'Settings';
+    || route === 'Settings'
+    || route === 'Profile';
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
   const isOrderDetailsRoute = route === 'OrderDetails';

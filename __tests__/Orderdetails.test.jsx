@@ -3,12 +3,17 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { expect, jest, test } from '@jest/globals';
 import { Image, Text } from 'react-native';
 import api from '../src/api';
+import RNPrint from 'react-native-print';
 import Orderdetails from '../src/Admin/Orders/Orderdetails';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
   default: { get: jest.fn(), put: jest.fn() },
   API_BASE_URL: 'https://example.test/api',
+}));
+jest.mock('react-native-print', () => ({
+  __esModule: true,
+  default: { print: jest.fn().mockResolvedValue('Order-FH-42') },
 }));
 jest.mock('lucide-react-native/icons/check', () => ({ __esModule: true, default: () => null }));
 jest.mock('lucide-react-native/icons/circle-alert', () => ({ __esModule: true, default: () => null }));
@@ -28,6 +33,57 @@ jest.mock('../src/Admin/Commencomponents/ImagePageHeader', () => {
   return function MockImagePageHeader({ children }) {
     return <NativeView>{children}</NativeView>;
   };
+});
+
+test('prints a formatted receipt for the loaded order', async () => {
+  RNPrint.print.mockClear();
+  const order = {
+    id: 42,
+    order_no: 'FH-42',
+    status: 'Order Placed',
+    customer_name: 'Test Customer',
+    customer: {
+      name: 'Test Customer',
+      phone: '9876543210',
+      address: '145 Park Road',
+    },
+    order_type: 'Online',
+    payment_method: 'Cash on Delivery',
+    payment_status: 'Pending',
+    created_at: '2026-01-01T12:00:00.000Z',
+    items: [{
+      product_name: 'Coat Suit Reception',
+      color: 'Black',
+      size: 'S',
+      quantity: 1,
+      price: 9359.22,
+    }],
+    sub_total: 9359.22,
+    gst_rate: 3,
+    gst_amount: 280.78,
+    delivery_charge: 35.44,
+    total_amount: 9675.44,
+  };
+  let renderer;
+
+  act(() => {
+    renderer = ReactTestRenderer.create(
+      <Orderdetails order={{ id: 42, orderNo: 'FH-42', raw: order }} />,
+    );
+  });
+
+  await act(async () => {
+    renderer.root.findByProps({ accessibilityLabel: 'Print order receipt' }).props.onPress();
+    await Promise.resolve();
+  });
+
+  expect(RNPrint.print).toHaveBeenCalledTimes(1);
+  const printOptions = RNPrint.print.mock.calls[0][0];
+  expect(printOptions.jobName).toBe('Order-FH-42');
+  expect(printOptions.html).toContain('Coat Suit Reception');
+  expect(printOptions.html).toContain('Black / S');
+  expect(printOptions.html).toContain('Billed &amp; shipped to');
+  expect(printOptions.html).toContain('₹9,675.44');
 });
 
 test('shows order product images from relative and nested image fields', () => {

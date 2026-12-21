@@ -16,10 +16,12 @@ import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import GridIcon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
+import PrinterIcon from 'lucide-react-native/icons/printer';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import { printOrderReceipt, showOrderPrintError } from '../Orders/orderReceipt';
 import OrderStatusDialog from '../Orders/OrderStatusDialog';
 import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
@@ -152,6 +154,14 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
       setLoading(false);
     }
   }, []);
+
+  const printReceipt = async (order) => {
+    try {
+      await printOrderReceipt(order.raw);
+    } catch (error) {
+      showOrderPrintError(error);
+    }
+  };
 
   useEffect(() => {
     fetchOrders();
@@ -510,17 +520,28 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
                 </View>
               </View>
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`View details for order ${order.orderNo}`}
-                onPress={() => onViewOrder?.(order)}
-                className="mx-3 mb-3 min-h-11 flex-row items-center justify-between rounded-xl bg-primary px-3.5 active:opacity-80"
-              >
-                <Text className="text-xs font-bold text-surface">View Order Details</Text>
-                <View className="h-7 w-7 items-center justify-center rounded-full bg-white/15">
-                  <ChevronRightIcon color={colors.surface} size={16} strokeWidth={2.2} />
-                </View>
-              </Pressable>
+              <View className="mx-3 mb-3 flex-row gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`View details for order ${order.orderNo}`}
+                  onPress={() => onViewOrder?.(order)}
+                  className="min-h-11 flex-1 flex-row items-center justify-between rounded-xl bg-primary px-3.5 active:opacity-80"
+                >
+                  <Text className="text-xs font-bold text-surface">View Order Details</Text>
+                  <View className="h-7 w-7 items-center justify-center rounded-full bg-white/15">
+                    <ChevronRightIcon color={colors.surface} size={16} strokeWidth={2.2} />
+                  </View>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Print receipt for order ${order.orderNo}`}
+                  onPress={() => printReceipt(order)}
+                  className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3.5 active:opacity-80"
+                >
+                  <PrinterIcon color={colors.primary} size={17} />
+                  <Text className="text-xs font-bold text-primary">Print</Text>
+                </Pressable>
+              </View>
             </View>
           ))}
         </View>

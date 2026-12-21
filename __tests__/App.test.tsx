@@ -7,6 +7,10 @@ import ReactTestRenderer from 'react-test-renderer';
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
+jest.mock('react-native-print', () => ({
+  __esModule: true,
+  default: { print: jest.fn().mockResolvedValue('document') },
+}));
 import App from '../App';
 
 jest.mock('react-native-razorpay', () => ({

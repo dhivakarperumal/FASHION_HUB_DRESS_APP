@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { expect, jest, test } from '@jest/globals';
-import { Modal } from 'react-native';
+import { Modal, ScrollView } from 'react-native';
 import api from '../src/api';
 import Profile from '../src/Admin/Profiles/Profile';
 
@@ -10,7 +10,7 @@ jest.mock('../src/api', () => ({
   default: { get: jest.fn(), put: jest.fn() },
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 jest.mock('../src/Admin/hooks/useAdminRefresh', () => ({
   __esModule: true,
@@ -37,6 +37,8 @@ test('confirms logout in a custom popup and supports cancel', async () => {
     renderer = ReactTestRenderer.create(<Profile user={{ name: 'Admin' }} onLogout={onLogout} />);
     await Promise.resolve();
   });
+
+  expect(renderer.root.findByType(ScrollView).props.contentContainerStyle.paddingBottom).toBe(120);
 
   act(() => {
     renderer.root.findByProps({ accessibilityLabel: 'Open logout confirmation' }).props.onPress();

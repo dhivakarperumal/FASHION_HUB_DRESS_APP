@@ -10,8 +10,10 @@ import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import DollarSignIcon from 'lucide-react-native/icons/dollar-sign';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import PlusIcon from 'lucide-react-native/icons/plus';
+import PrinterIcon from 'lucide-react-native/icons/printer';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import { printOrderReceipt, showOrderPrintError } from '../Orders/orderReceipt';
 import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
@@ -101,6 +103,14 @@ function StatCard({ label, value, caption, Icon, iconClass, glowClass, borderCla
 }
 
 function InvoiceCard({ invoice, onViewOrder }) {
+  const printReceipt = async () => {
+    try {
+      await printOrderReceipt(invoice.raw);
+    } catch (error) {
+      showOrderPrintError(error);
+    }
+  };
+
   return (
     <View className="w-full rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-start justify-between gap-3">
@@ -128,15 +138,26 @@ function InvoiceCard({ invoice, onViewOrder }) {
         </View>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`View order ${invoice.id}`}
-        onPress={() => onViewOrder?.(invoice.raw)}
-        className="mt-3 h-10 flex-row items-center justify-center gap-2 rounded-xl bg-primary/10"
-      >
-        <EyeIcon color={colors.primary} size={16} />
-        <Text className="text-xs font-bold text-primary">View Details</Text>
-      </Pressable>
+      <View className="mt-3 flex-row gap-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View order ${invoice.id}`}
+          onPress={() => onViewOrder?.(invoice.raw)}
+          className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary/10"
+        >
+          <EyeIcon color={colors.primary} size={16} />
+          <Text className="text-xs font-bold text-primary">View Details</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Print receipt for order ${invoice.id}`}
+          onPress={printReceipt}
+          className="h-10 flex-row items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3"
+        >
+          <PrinterIcon color={colors.primary} size={16} />
+          <Text className="text-xs font-bold text-primary">Print</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
