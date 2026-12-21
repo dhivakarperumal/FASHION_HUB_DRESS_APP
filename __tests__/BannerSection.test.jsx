@@ -58,10 +58,10 @@ test('uses each active banner mobile image for the hero slides', async () => {
     });
   });
 
-  const measuredBanner = screen.root.find(
+  const measuredBanners = screen.root.findAll(
     node => node.props.style?.width === 360 && node.props.style?.height === 210,
   );
-  expect(measuredBanner.props.style).toEqual({ width: 360, height: 210 });
+  expect(measuredBanners).toHaveLength(3);
 
   const imageSources = screen.root
     .findAllByType(ImageBackground)
