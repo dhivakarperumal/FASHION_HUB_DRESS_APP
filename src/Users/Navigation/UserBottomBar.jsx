@@ -30,11 +30,14 @@ const GOLD_ACTIVE = '#FFD86B';
 const GOLD_ACTIVE_LIGHT = '#FFF0A8';
 const ICON_INACTIVE = '#FFFFFF';
 
-const SIDE_TABS = [
-  { route: 'Home', label: 'Home', Icon: HouseIcon, side: 'left', slot: 0 },
-  { route: 'Shop', label: 'Shop', Icon: ShoppingBagIcon, side: 'left', slot: 1 },
-  { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon, side: 'right', slot: 0 },
-  { route: 'More', label: 'More', Icon: null, side: 'right', slot: 1 },
+const LEFT_TABS = [
+  { route: 'Home', label: 'Home', Icon: HouseIcon },
+  { route: 'Shop', label: 'Shop', Icon: ShoppingBagIcon },
+];
+
+const RIGHT_TABS = [
+  { route: 'Wishlist', label: 'Wishlist', Icon: HeartIcon },
+  { route: 'More', label: 'More', Icon: null },
 ];
 
 function CountBadge({ count, size = 'sm' }) {
@@ -52,8 +55,8 @@ function CountBadge({ count, size = 'sm' }) {
   );
 }
 
-function MoreDotsIcon({ color, size = 22 }) {
-  const dotR = size * 0.1;
+function MoreDotsIcon({ color, size = 19 }) {
+  const dotR = size * 0.11;
   const cy = size / 2;
   const gap = size * 0.31;
 
@@ -68,124 +71,124 @@ function MoreDotsIcon({ color, size = 22 }) {
 
 function GlassOrb({ size, active, idPrefix }) {
   const half = size / 2;
-  const outerR = half - 1;
-  const innerR = half - 2.2;
+  const outerR = half - 0.8;
+  const innerR = half - 1.8;
   const fillId = `${idPrefix}_fill`;
   const rimId = `${idPrefix}_rim`;
   const shineId = `${idPrefix}_shine`;
   const glowId = `${idPrefix}_glow`;
 
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
-      <Defs>
-        <RadialGradient
-          id={fillId}
-          cx="50%"
-          cy="28%"
-          rx="62%"
-          ry="68%"
-          fx="50%"
-          fy="24%"
-        >
+    <View pointerEvents="none" style={styles.orbBg}>
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Defs>
           {active ? (
-            <>
+            <RadialGradient
+              id={fillId}
+              cx="50%"
+              cy="28%"
+              rx="62%"
+              ry="68%"
+              fx="50%"
+              fy="24%"
+            >
               <Stop offset="0%" stopColor="#85214F" stopOpacity="0.88" />
               <Stop offset="55%" stopColor="#4B0534" stopOpacity="0.82" />
               <Stop offset="100%" stopColor="#26001A" stopOpacity="0.92" />
-            </>
+            </RadialGradient>
           ) : (
-            <>
+            <RadialGradient
+              id={fillId}
+              cx="50%"
+              cy="28%"
+              rx="62%"
+              ry="68%"
+              fx="50%"
+              fy="24%"
+            >
               <Stop offset="0%" stopColor="#6D1252" stopOpacity="0.82" />
               <Stop offset="58%" stopColor="#3B032C" stopOpacity="0.78" />
               <Stop offset="100%" stopColor="#210017" stopOpacity="0.88" />
-            </>
+            </RadialGradient>
           )}
-        </RadialGradient>
 
-        <LinearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
           {active ? (
-            <>
+            <LinearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
               <Stop offset="0%" stopColor="#FFD28A" stopOpacity="0.95" />
               <Stop offset="34%" stopColor="#C44F7A" stopOpacity="0.58" />
               <Stop offset="76%" stopColor="#5C1340" stopOpacity="0.24" />
               <Stop offset="100%" stopColor="#2B021E" stopOpacity="0.08" />
-            </>
+            </LinearGradient>
           ) : (
-            <>
+            <LinearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
               <Stop offset="0%" stopColor="#E677C7" stopOpacity="0.88" />
               <Stop offset="38%" stopColor="#922670" stopOpacity="0.48" />
               <Stop offset="78%" stopColor="#4B0A38" stopOpacity="0.2" />
               <Stop offset="100%" stopColor="#240019" stopOpacity="0.06" />
-            </>
+            </LinearGradient>
           )}
-        </LinearGradient>
 
-        <RadialGradient
-          id={shineId}
-          cx="50%"
-          cy="14%"
-          rx="48%"
-          ry="34%"
-          fx="50%"
-          fy="10%"
-        >
-          <Stop
-            offset="0%"
-            stopColor={active ? '#FFE6BD' : '#FFB5EB'}
-            stopOpacity={active ? '0.45' : '0.32'}
-          />
-          <Stop offset="100%" stopColor="#6B0A4E" stopOpacity="0" />
-        </RadialGradient>
+          <RadialGradient
+            id={shineId}
+            cx="50%"
+            cy="14%"
+            rx="48%"
+            ry="34%"
+            fx="50%"
+            fy="10%"
+          >
+            <Stop
+              offset="0%"
+              stopColor={active ? '#FFE6BD' : '#FFB5EB'}
+              stopOpacity={active ? '0.45' : '0.32'}
+            />
+            <Stop offset="100%" stopColor="#6B0A4E" stopOpacity="0" />
+          </RadialGradient>
 
-        <RadialGradient id={glowId} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop
-            offset="68%"
-            stopColor={active ? '#FFAE5C' : '#C7389A'}
-            stopOpacity="0"
-          />
-          <Stop
-            offset="100%"
-            stopColor={active ? '#FF9C42' : '#B52C8B'}
-            stopOpacity={active ? '0.26' : '0.16'}
-          />
-        </RadialGradient>
-      </Defs>
+          <RadialGradient id={glowId} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop
+              offset="68%"
+              stopColor={active ? '#FFAE5C' : '#C7389A'}
+              stopOpacity="0"
+            />
+            <Stop
+              offset="100%"
+              stopColor={active ? '#FF9C42' : '#B52C8B'}
+              stopOpacity={active ? '0.26' : '0.16'}
+            />
+          </RadialGradient>
+        </Defs>
 
-      <Circle cx={half} cy={half} r={outerR} fill={`url(#${glowId})`} />
-      <Circle cx={half} cy={half} r={innerR} fill={`url(#${fillId})`} />
-      <Circle cx={half} cy={half} r={innerR} fill={`url(#${shineId})`} />
-      <Circle
-        cx={half}
-        cy={half}
-        r={innerR}
-        fill="none"
-        stroke={`url(#${rimId})`}
-        strokeWidth={1.35}
-      />
-      <Path
-        d={`M ${half - innerR * 0.56} ${half - innerR * 0.68} Q ${half} ${
-          half - innerR * 1.04
-        } ${half + innerR * 0.56} ${half - innerR * 0.68}`}
-        fill="none"
-        stroke={active ? '#FFF0CE' : '#FFD4F4'}
-        strokeOpacity={active ? 0.68 : 0.45}
-        strokeWidth={1.1}
-        strokeLinecap="round"
-      />
-    </Svg>
+        <Circle cx={half} cy={half} r={outerR} fill={`url(#${glowId})`} />
+        <Circle cx={half} cy={half} r={innerR} fill={`url(#${fillId})`} />
+        <Circle cx={half} cy={half} r={innerR} fill={`url(#${shineId})`} />
+        <Circle
+          cx={half}
+          cy={half}
+          r={innerR}
+          fill="none"
+          stroke={`url(#${rimId})`}
+          strokeWidth={1.25}
+        />
+        <Path
+          d={`M ${half - innerR * 0.56} ${half - innerR * 0.68} Q ${half} ${
+            half - innerR * 1.04
+          } ${half + innerR * 0.56} ${half - innerR * 0.68}`}
+          fill="none"
+          stroke={active ? '#FFF0CE' : '#FFD4F4'}
+          strokeOpacity={active ? 0.68 : 0.45}
+          strokeWidth={1}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
   );
 }
 
 function ActiveIndicatorGlow() {
   return (
-    <View style={styles.indicatorWrap} pointerEvents="none">
-      <Svg width={56} height={16} viewBox="0 0 56 16" style={styles.indicatorGlowSvg}>
+    <View pointerEvents="none" style={styles.indicatorWrap}>
+      <Svg width={44} height={10} viewBox="0 0 44 10">
         <Defs>
           <RadialGradient id="activeBarGlow" cx="50%" cy="50%" rx="50%" ry="50%">
             <Stop offset="0%" stopColor="#FFB83A" stopOpacity="0.72" />
@@ -198,8 +201,8 @@ function ActiveIndicatorGlow() {
             <Stop offset="100%" stopColor="#FFC84F" />
           </LinearGradient>
         </Defs>
-        <Ellipse cx={28} cy={8} rx={26} ry={7.5} fill="url(#activeBarGlow)" />
-        <Rect x={14} y={6} width={28} height={3.6} rx={1.8} fill="url(#activeBarFill)" />
+        <Ellipse cx={22} cy={5} rx={20} ry={4.6} fill="url(#activeBarGlow)" />
+        <Rect x={10} y={3.4} width={24} height={3} rx={1.5} fill="url(#activeBarFill)" />
       </Svg>
     </View>
   );
@@ -222,7 +225,6 @@ function LeafCluster({ originX, originY, mirror = false, scale = 1 }) {
         strokeOpacity={0.38}
         strokeWidth={0.7}
       />
-
       <Path
         d="M 0 10 C 4 -4 14 -16 26 -24 C 24 -8 14 4 0 10 Z"
         fill="url(#leafMid)"
@@ -234,37 +236,80 @@ function LeafCluster({ originX, originY, mirror = false, scale = 1 }) {
         strokeOpacity={0.28}
         strokeWidth={0.65}
       />
-
       <Path
         d="M -4 -8 C -10 -24 -6 -38 2 -50 C 10 -36 8 -20 -4 -8 Z"
         fill="url(#leafDeep)"
         opacity={0.55}
       />
-
       <Path
         d="M 6 12 C 14 2 26 -6 38 -8 C 32 6 18 14 6 12 Z"
         fill="url(#leafDeep)"
         opacity={0.52}
       />
-
       <Path
         d="M -4 14 C 0 0 8 -14 14 -28 C 20 -12 12 4 -4 14 Z"
         fill="url(#leafMid)"
         opacity={0.44}
       />
-
       <Path
         d="M 12 -4 C 18 -16 28 -26 40 -32 C 36 -18 26 -8 12 -4 Z"
         fill="url(#leafDeep)"
         opacity={0.34}
       />
-
       <Path
         d="M -6 0 C -12 -14 -10 -26 -2 -38 C 4 -24 2 -10 -6 0 Z"
         fill="url(#leafBright)"
         opacity={0.42}
       />
     </G>
+  );
+}
+
+function SideTabItem({ route, label, Icon, selected, count, compact, orbSize, onNavigate }) {
+  const iconColor = selected ? GOLD_ACTIVE : ICON_INACTIVE;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={() => onNavigate(route)}
+      className="h-full flex-1 items-center justify-center active:opacity-75"
+    >
+      <View
+        style={[
+          styles.orbWrap,
+          { width: orbSize, height: orbSize },
+        ]}
+      >
+        <GlassOrb size={orbSize} active={selected} idPrefix={`orb_${route}`} />
+        <View style={styles.iconCenter}>
+          {route === 'More' ? (
+            <MoreDotsIcon color={iconColor} size={compact ? 18 : 20} />
+          ) : (
+            <Icon
+              color={iconColor}
+              size={compact ? 16 : 18}
+              strokeWidth={2}
+            />
+          )}
+          <CountBadge count={count} />
+        </View>
+      </View>
+
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.sideLabel,
+          compact && styles.sideLabelCompact,
+          { color: iconColor },
+        ]}
+      >
+        {label}
+      </Text>
+
+      {selected ? <ActiveIndicatorGlow /> : <View style={styles.indicatorSpacer} />}
+    </Pressable>
   );
 }
 
@@ -284,34 +329,33 @@ export default function UserBottomBar({
 
   const geo = useMemo(() => {
     const compact = barWidth < 350;
-    const padX = 6;
-    const wingTop = compact ? 28 : 30;
-    const barH = compact ? 74 : 80;
+    const padX = 5;
+    const wingTop = compact ? 18 : 20;
+    const barH = compact ? 58 : 62;
     const wingBottom = wingTop + barH;
-    const svgH = wingBottom + 12;
+    const svgH = wingBottom + 8;
     const leftX = padX;
     const rightX = barWidth - padX;
-    const innerW = rightX - leftX;
     const r = barH / 2;
     const cx = barWidth / 2;
 
-    const cartOuterR = compact ? 40 : 44;
-    const cartInnerR = cartOuterR - (compact ? 5.2 : 5.6);
-    const cartCy = wingTop + (compact ? 18 : 20);
-    const shoulderSpan = compact ? 20 : 24;
+    const cartOuterR = compact ? 33 : 35.5;
+    const cartInnerR = cartOuterR - (compact ? 4.4 : 4.8);
+    const cartCy = wingTop + (compact ? 19 : 20);
+    const shoulderSpan = compact ? 18 : 22;
 
     const lxStart = cx - cartOuterR - shoulderSpan;
     const lxEnd = cx - cartOuterR + 4;
     const rxStart = cx + cartOuterR + shoulderSpan;
     const rxEnd = cx + cartOuterR - 4;
-    const shoulderEndY = cartCy + 10;
+    const shoulderEndY = cartCy + 8;
 
     const wingPath = [
       `M ${leftX + r} ${wingTop}`,
       `L ${lxStart} ${wingTop}`,
-      `C ${lxStart + shoulderSpan * 0.62} ${wingTop} ${lxEnd - shoulderSpan * 0.25} ${wingTop + 10} ${lxEnd} ${shoulderEndY}`,
-      `Q ${cx} ${wingTop + barH * 0.72} ${rxEnd} ${shoulderEndY}`,
-      `C ${rxEnd + shoulderSpan * 0.25} ${wingTop + 10} ${rxStart - shoulderSpan * 0.62} ${wingTop} ${rxStart} ${wingTop}`,
+      `C ${lxStart + shoulderSpan * 0.62} ${wingTop} ${lxEnd - shoulderSpan * 0.25} ${wingTop + 8} ${lxEnd} ${shoulderEndY}`,
+      `Q ${cx} ${wingTop + barH * 0.78} ${rxEnd} ${shoulderEndY}`,
+      `C ${rxEnd + shoulderSpan * 0.25} ${wingTop + 8} ${rxStart - shoulderSpan * 0.62} ${wingTop} ${rxStart} ${wingTop}`,
       `L ${rightX - r} ${wingTop}`,
       `A ${r} ${r} 0 0 1 ${rightX - r} ${wingBottom}`,
       `L ${leftX + r} ${wingBottom}`,
@@ -319,28 +363,24 @@ export default function UserBottomBar({
       'Z',
     ].join(' ');
 
-    // Seamless cream-gold cradle collar hugging the concave notch between each curved wing shoulder and the raised Cart ring
     const saddlePath = [
-      `M ${lxStart + 8} ${wingTop + 2}`,
-      `C ${lxStart + shoulderSpan * 0.8} ${wingTop + 6} ${cx - cartOuterR - 5} ${cartCy - 2} ${cx - cartOuterR + 1} ${cartCy - 14}`,
-      `A ${cartOuterR + 1} ${cartOuterR + 1} 0 0 1 ${cx + cartOuterR - 1} ${cartCy - 14}`,
-      `C ${cx + cartOuterR + 5} ${cartCy - 2} ${rxStart - shoulderSpan * 0.8} ${wingTop + 6} ${rxStart - 8} ${wingTop + 2}`,
-      `L ${rxEnd + 2} ${shoulderEndY + 8}`,
-      `L ${lxEnd - 2} ${shoulderEndY + 8}`,
+      `M ${lxStart + 7} ${wingTop + 2}`,
+      `C ${lxStart + shoulderSpan * 0.8} ${wingTop + 5} ${cx - cartOuterR - 5} ${cartCy - 2} ${cx - cartOuterR + 1} ${cartCy - 12}`,
+      `A ${cartOuterR + 1} ${cartOuterR + 1} 0 0 1 ${cx + cartOuterR - 1} ${cartCy - 12}`,
+      `C ${cx + cartOuterR + 5} ${cartCy - 2} ${rxStart - shoulderSpan * 0.8} ${wingTop + 5} ${rxStart - 7} ${wingTop + 2}`,
+      `L ${rxEnd + 2} ${shoulderEndY + 7}`,
+      `L ${lxEnd - 2} ${shoulderEndY + 7}`,
       'Z',
     ].join(' ');
 
-    const orbSize = compact ? 42 : 46;
-    const itemW = compact ? 58 : 66;
-    const sideCenters = {
-      Home: leftX + innerW * 0.125,
-      Shop: leftX + innerW * 0.285,
-      Wishlist: rightX - innerW * 0.285,
-      More: rightX - innerW * 0.125,
-    };
+    const orbSize = compact ? 33 : 36;
+    const leafScale = compact ? 0.72 : 0.8;
 
-    const tabTop = wingTop + (compact ? 7 : 8);
-    const leafScale = compact ? 0.88 : 1;
+    const wingEdgeInset = compact ? 10 : 12;
+    const leftWingLeft = leftX + wingEdgeInset;
+    const leftWingWidth = Math.max(88, cx - cartOuterR - 4 - leftWingLeft);
+    const rightWingLeft = cx + cartOuterR + 4;
+    const rightWingWidth = Math.max(88, rightX - wingEdgeInset - rightWingLeft);
 
     return {
       compact,
@@ -358,12 +398,11 @@ export default function UserBottomBar({
       wingPath,
       saddlePath,
       orbSize,
-      itemW,
-      sideCenters,
-      tabTop,
       leafScale,
-      lxStart,
-      rxStart,
+      leftWingLeft,
+      leftWingWidth,
+      rightWingLeft,
+      rightWingWidth,
     };
   }, [barWidth]);
 
@@ -537,22 +576,22 @@ export default function UserBottomBar({
             d={geo.wingPath}
             fill="#2E001F"
             opacity={0.18}
-            transform="translate(0, 6)"
+            transform="translate(0, 4.5)"
           />
           <Circle
             cx={geo.cx}
-            cy={geo.cartCy + 5}
-            r={geo.cartOuterR + 1.5}
+            cy={geo.cartCy + 4}
+            r={geo.cartOuterR + 1}
             fill="#2E001F"
             opacity={0.16}
           />
 
-          {/* Seamless cream-gold cradle collar behind the raised Cart ring */}
+          {/* Seamless cream-gold cradle collar hugging the concave notches */}
           <Path
             d={geo.saddlePath}
             fill="url(#saddleGrad)"
             stroke="#FFF4CC"
-            strokeWidth={0.8}
+            strokeWidth={0.75}
           />
 
           {/* Main wing body with rich royal plum gradients & botanical motifs */}
@@ -586,10 +625,10 @@ export default function UserBottomBar({
               fill="url(#bottomCenterGlow)"
             />
             <Path
-              d={`M ${geo.leftX} ${geo.wingBottom - 18} Q ${barWidth * 0.25} ${
-                geo.wingTop + 18
-              } ${barWidth * 0.5} ${geo.wingBottom - 10} T ${geo.rightX} ${
-                geo.wingTop + 26
+              d={`M ${geo.leftX} ${geo.wingBottom - 14} Q ${barWidth * 0.25} ${
+                geo.wingTop + 14
+              } ${barWidth * 0.5} ${geo.wingBottom - 8} T ${geo.rightX} ${
+                geo.wingTop + 20
               } L ${geo.rightX} ${geo.wingBottom} L ${geo.leftX} ${geo.wingBottom} Z`}
               fill="url(#silkWave)"
             />
@@ -601,15 +640,14 @@ export default function UserBottomBar({
               fill="url(#wingVertShade)"
             />
 
-            {/* Delicate botanical leaf motifs at left and right ends */}
             <LeafCluster
-              originX={geo.leftX + 9}
-              originY={geo.wingBottom - 12}
+              originX={geo.leftX + 8}
+              originY={geo.wingBottom - 9}
               scale={geo.leafScale}
             />
             <LeafCluster
-              originX={geo.rightX - 9}
-              originY={geo.wingBottom - 12}
+              originX={geo.rightX - 8}
+              originY={geo.wingBottom - 9}
               mirror
               scale={geo.leafScale}
             />
@@ -621,7 +659,7 @@ export default function UserBottomBar({
             fill="none"
             stroke="#1D0014"
             strokeOpacity={0.55}
-            strokeWidth={4.2}
+            strokeWidth={3.6}
           />
 
           {/* Outer metallic gold wing rim */}
@@ -629,7 +667,7 @@ export default function UserBottomBar({
             d={geo.wingPath}
             fill="none"
             stroke="url(#goldBorderGrad)"
-            strokeWidth={2.8}
+            strokeWidth={2.4}
             strokeLinejoin="round"
           />
 
@@ -639,45 +677,45 @@ export default function UserBottomBar({
             fill="none"
             stroke="#FFF4BF"
             strokeOpacity={0.55}
-            strokeWidth={0.75}
+            strokeWidth={0.65}
           />
 
           {/* Specular lens glints along the gold border */}
-          <Ellipse cx={geo.cx} cy={geo.wingBottom} rx={36} ry={8.5} fill="url(#bottomFlare)" />
+          <Ellipse cx={geo.cx} cy={geo.wingBottom} rx={32} ry={7} fill="url(#bottomFlare)" />
           <Ellipse
-            cx={geo.leftX + geo.r + 36}
+            cx={geo.leftX + geo.r + 30}
             cy={geo.wingTop + 0.5}
-            rx={18}
-            ry={4}
+            rx={16}
+            ry={3.2}
             fill="url(#rimGlint)"
           />
           <Ellipse
-            cx={geo.rightX - geo.r - 36}
+            cx={geo.rightX - geo.r - 30}
             cy={geo.wingTop + 0.5}
-            rx={18}
-            ry={4}
+            rx={16}
+            ry={3.2}
             fill="url(#rimGlint)"
           />
           <Ellipse
-            cx={geo.leftX + geo.r + 22}
+            cx={geo.leftX + geo.r + 18}
             cy={geo.wingBottom - 0.5}
-            rx={16}
-            ry={4}
+            rx={14}
+            ry={3.2}
             fill="url(#rimGlint)"
           />
           <Ellipse
-            cx={geo.rightX - geo.r - 22}
+            cx={geo.rightX - geo.r - 18}
             cy={geo.wingBottom - 0.5}
-            rx={16}
-            ry={4}
+            rx={14}
+            ry={3.2}
             fill="url(#rimGlint)"
           />
 
           {/* Soft shadow cast by raised Cart medallion onto the bar */}
           <Circle
             cx={geo.cx}
-            cy={geo.cartCy + 3.5}
-            r={geo.cartOuterR + 1}
+            cy={geo.cartCy + 3}
+            r={geo.cartOuterR + 0.8}
             fill="#14000E"
             opacity={0.42}
           />
@@ -686,11 +724,11 @@ export default function UserBottomBar({
           <Circle
             cx={geo.cx}
             cy={geo.cartCy}
-            r={geo.cartOuterR + 0.8}
+            r={geo.cartOuterR + 0.7}
             fill="none"
             stroke={cartSelected ? '#FFF4B8' : '#FFE7A0'}
             strokeOpacity={cartSelected ? 0.95 : 0.72}
-            strokeWidth={1.2}
+            strokeWidth={1.1}
           />
 
           {/* Bevelled thick metallic gold bezel */}
@@ -703,10 +741,10 @@ export default function UserBottomBar({
           <Circle
             cx={geo.cx}
             cy={geo.cartCy}
-            r={geo.cartInnerR + 1.5}
+            r={geo.cartInnerR + 1.2}
             fill="none"
             stroke="url(#goldRingInner)"
-            strokeWidth={1.3}
+            strokeWidth={1.15}
           />
 
           {/* Inner glossy royal plum Cart disc */}
@@ -734,7 +772,7 @@ export default function UserBottomBar({
               fill="none"
               stroke={cartSelected ? '#FFE9A8' : '#F49BD4'}
               strokeOpacity={cartSelected ? 0.52 : 0.34}
-              strokeWidth={1.6}
+              strokeWidth={1.4}
               strokeLinecap="round"
             />
             <Ellipse
@@ -751,126 +789,119 @@ export default function UserBottomBar({
           <Ellipse
             cx={geo.cx - geo.cartOuterR * 0.48}
             cy={geo.cartCy - geo.cartOuterR * 0.78}
-            rx={11}
-            ry={4}
+            rx={9.5}
+            ry={3.4}
             fill="url(#rimGlint)"
           />
           <Ellipse
             cx={geo.cx}
-            cy={geo.cartCy + geo.cartOuterR - 1}
-            rx={14}
-            ry={4.5}
+            cy={geo.cartCy + geo.cartOuterR - 0.8}
+            rx={12}
+            ry={3.8}
             fill="url(#bottomFlare)"
           />
         </Svg>
 
-        {/* Left & Right side navigation items */}
-        {SIDE_TABS.map(({ route, label, Icon }) => {
-          const selected =
-            route === 'More'
-              ? ['More', 'Account'].includes(activeRoute)
-              : activeRoute === route;
-          const count = route === 'Wishlist' ? wishlistCount : 0;
-          const iconColor = selected ? GOLD_ACTIVE : ICON_INACTIVE;
-          const centerX = geo.sideCenters[route];
-
-          return (
-            <Pressable
+        {/* Left wing tabs (Home, Shop) inside a positioned View row */}
+        <View
+          style={[
+            styles.wingRow,
+            {
+              left: geo.leftWingLeft,
+              top: geo.wingTop + 1,
+              width: geo.leftWingWidth,
+              height: geo.barH - 2,
+            },
+          ]}
+        >
+          {LEFT_TABS.map(({ route, label, Icon }) => (
+            <SideTabItem
               key={route}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ selected }}
-              onPress={() => onNavigate(route)}
-              style={({ pressed }) => [
-                styles.sideTab,
-                {
-                  left: centerX - geo.itemW / 2,
-                  top: geo.tabTop,
-                  width: geo.itemW,
-                  height: geo.barH - 8,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.orbWrap,
-                  { width: geo.orbSize, height: geo.orbSize },
-                ]}
-              >
-                <GlassOrb
-                  size={geo.orbSize}
-                  active={selected}
-                  idPrefix={`orb_${route}`}
-                />
-                <View style={styles.iconCenter}>
-                  {route === 'More' ? (
-                    <MoreDotsIcon color={iconColor} size={geo.compact ? 22 : 24} />
-                  ) : (
-                    <Icon
-                      color={iconColor}
-                      size={geo.compact ? 20 : 22}
-                      strokeWidth={2}
-                    />
-                  )}
-                  <CountBadge count={count} />
-                </View>
-              </View>
+              route={route}
+              label={label}
+              Icon={Icon}
+              selected={activeRoute === route}
+              count={0}
+              compact={geo.compact}
+              orbSize={geo.orbSize}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </View>
 
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.sideLabel,
-                  geo.compact && styles.sideLabelCompact,
-                  { color: iconColor },
-                ]}
-              >
-                {label}
-              </Text>
+        {/* Right wing tabs (Wishlist, More) inside a positioned View row */}
+        <View
+          style={[
+            styles.wingRow,
+            {
+              left: geo.rightWingLeft,
+              top: geo.wingTop + 1,
+              width: geo.rightWingWidth,
+              height: geo.barH - 2,
+            },
+          ]}
+        >
+          {RIGHT_TABS.map(({ route, label, Icon }) => {
+            const selected =
+              route === 'More'
+                ? ['More', 'Account'].includes(activeRoute)
+                : activeRoute === route;
+            return (
+              <SideTabItem
+                key={route}
+                route={route}
+                label={label}
+                Icon={Icon}
+                selected={selected}
+                count={route === 'Wishlist' ? wishlistCount : 0}
+                compact={geo.compact}
+                orbSize={geo.orbSize}
+                onNavigate={onNavigate}
+              />
+            );
+          })}
+        </View>
 
-              {selected ? <ActiveIndicatorGlow /> : <View style={styles.indicatorSpacer} />}
-            </Pressable>
-          );
-        })}
-
-        {/* Center raised Cart button */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cart"
-          accessibilityState={{ selected: cartSelected }}
-          onPress={() => onNavigate('Cart')}
-          style={({ pressed }) => [
-            styles.cartButton,
+        {/* Center raised Cart button inside a positioned View */}
+        <View
+          style={[
+            styles.cartHitArea,
             {
               left: geo.cx - geo.cartInnerR,
               top: geo.cartCy - geo.cartInnerR,
               width: geo.cartInnerR * 2,
               height: geo.cartInnerR * 2,
               borderRadius: geo.cartInnerR,
-              opacity: pressed ? 0.85 : 1,
-              transform: [{ scale: pressed ? 0.96 : 1 }],
             },
           ]}
         >
-          <View style={styles.cartIconWrap}>
-            <ShoppingCartIcon
-              color={cartLabelColor}
-              size={geo.compact ? 28 : 31}
-              strokeWidth={2}
-            />
-            <CountBadge count={cartCount} size="lg" />
-          </View>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.cartLabel,
-              geo.compact && styles.cartLabelCompact,
-              { color: cartLabelColor },
-            ]}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cart"
+            accessibilityState={{ selected: cartSelected }}
+            onPress={() => onNavigate('Cart')}
+            className="h-full w-full items-center justify-center pt-0.5 active:opacity-80"
           >
-            Cart
-          </Text>
-        </Pressable>
+            <View style={styles.cartIconWrap}>
+              <ShoppingCartIcon
+                color={cartLabelColor}
+                size={geo.compact ? 22 : 25}
+                strokeWidth={2}
+              />
+              <CountBadge count={cartCount} size="lg" />
+            </View>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.cartLabel,
+                geo.compact && styles.cartLabelCompact,
+                { color: cartLabelColor },
+              ]}
+            >
+              Cart
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -891,31 +922,42 @@ const styles = StyleSheet.create({
     ...Platform.select({
       ios: {
         shadowColor: '#3A0028',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.26,
-        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.25,
+        shadowRadius: 12,
       },
     }),
   },
-  sideTab: {
+  wingRow: {
     position: 'absolute',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+  },
+  cartHitArea: {
+    position: 'absolute',
+    overflow: 'hidden',
   },
   orbWrap: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  orbBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   iconCenter: {
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   sideLabel: {
-    marginTop: -6,
-    fontSize: 11,
+    marginTop: -4,
+    fontSize: 10.5,
     fontWeight: '600',
     letterSpacing: 0.15,
     includeFontPadding: false,
@@ -924,27 +966,19 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   sideLabelCompact: {
-    fontSize: 10.5,
-    marginTop: -5,
+    fontSize: 10,
+    marginTop: -3,
   },
   indicatorWrap: {
-    height: 10,
+    height: 8,
+    width: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -1,
-  },
-  indicatorGlowSvg: {
-    marginTop: 1,
   },
   indicatorSpacer: {
-    height: 10,
+    height: 8,
     marginTop: -1,
-  },
-  cartButton: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 2,
   },
   cartIconWrap: {
     position: 'relative',
@@ -953,16 +987,16 @@ const styles = StyleSheet.create({
   },
   cartLabel: {
     marginTop: 1,
-    fontSize: 12.5,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 0.2,
+    letterSpacing: 0.15,
     includeFontPadding: false,
     textShadowColor: 'rgba(20, 0, 14, 0.65)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   cartLabelCompact: {
-    fontSize: 11.5,
+    fontSize: 10.5,
   },
   badge: {
     position: 'absolute',
@@ -972,23 +1006,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFD66B',
     borderWidth: 1,
     borderColor: '#4A0034',
-    paddingHorizontal: 3.5,
+    paddingHorizontal: 3,
   },
   badgeSm: {
     right: -9,
     top: -6,
+    minWidth: 15,
+    height: 15,
+  },
+  badgeLg: {
+    right: -9,
+    top: -5,
     minWidth: 16,
     height: 16,
   },
-  badgeLg: {
-    right: -10,
-    top: -6,
-    minWidth: 18,
-    height: 18,
-  },
   badgeText: {
     color: '#3B0029',
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '800',
     includeFontPadding: false,
   },
