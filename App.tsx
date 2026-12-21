@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BackHandler,
   Image,
   Modal,
   Pressable,
@@ -204,6 +205,22 @@ function AdminApp() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if ((user && route !== 'Login') || authScreen !== 'register') {
+      return undefined;
+    }
+
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        setAuthScreen('login');
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [authScreen, route, user]);
 
   const navigate = (destination: string) => {
     setRoute(isRoute(destination) ? destination : 'Dashboard');

@@ -1,8 +1,19 @@
-import React, { useState } from 'react';
-import { Pressable, StatusBar, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  BackHandler,
+  Modal,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import LogOutIcon from 'lucide-react-native/icons/log-out';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import api from '../api';
+import { colors as themeColors } from '../theme/colors';
 import Cart from './Screens/Cart';
 import Account from './Screens/Account';
 import Home from './Home/Home';
@@ -148,6 +159,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [cartActionError, setCartActionError] = useState('');
   const [checkoutNavigationLocked, setCheckoutNavigationLocked] =
     useState(false);
+  const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [shopFilters, setShopFilters] = useState({
     category: '',
     gender: '',
@@ -240,16 +252,21 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       });
     }
     if (target !== route) {
-      if (INNER_ROUTES.has(target)) {
-        setRouteHistory(current => [...current, route]);
-      } else {
+      if (target === 'Home') {
         setRouteHistory([]);
+      } else {
+        setRouteHistory(current => {
+          const lastRoute = current[current.length - 1];
+          const nextHistory =
+            lastRoute === route ? current : [...current, route];
+          return nextHistory.slice(-25);
+        });
       }
     }
     setRoute(target);
   };
 
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     if (route === 'Checkout' && checkoutNavigationLocked) {
       return;
     }
@@ -260,11 +277,43 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       return;
     }
     setRoute(INNER_BACK_FALLBACK[route] || 'Home');
+  }, [checkoutNavigationLocked, route, routeHistory]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (exitConfirmVisible) {
+          setExitConfirmVisible(false);
+          return true;
+        }
+        if (route === 'Checkout' && checkoutNavigationLocked) {
+          return true;
+        }
+        if (route !== 'Home') {
+          handleBack();
+          return true;
+        }
+        setExitConfirmVisible(true);
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [checkoutNavigationLocked, exitConfirmVisible, handleBack, route]);
+
+  const handleConfirmExit = () => {
+    setExitConfirmVisible(false);
+    BackHandler.exitApp();
   };
 
   const openProduct = product => {
     if (route !== 'ProductDetails') {
-      setRouteHistory(current => [...current, route]);
+      setRouteHistory(current => {
+        const lastRoute = current[current.length - 1];
+        const nextHistory = lastRoute === route ? current : [...current, route];
+        return nextHistory.slice(-25);
+      });
     }
     setSelectedProduct(product);
     setRoute('ProductDetails');
@@ -632,6 +681,159 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
           onNavigate={navigate}
         />
       ) : null}
+
+      <Modal
+        visible={exitConfirmVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setExitConfirmVisible(false)}
+      >
+        <View style={styles.exitOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel exit"
+            onPress={() => setExitConfirmVisible(false)}
+            style={styles.exitBackdrop}
+          />
+          <View
+            accessibilityRole="alertdialog"
+            accessibilityLabel="Exit app confirmation"
+            style={styles.exitDialog}
+          >
+            <View style={styles.exitBody}>
+              <View style={styles.exitIconBox}>
+                <LogOutIcon color={themeColors.primary} size={22} strokeWidth={2} />
+              </View>
+              <Text style={styles.exitTitle}>Exit Fashion Hub?</Text>
+              <Text style={styles.exitDescription}>
+                Are you sure you want to close the app?
+              </Text>
+            </View>
+            <View style={styles.exitActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Stay in app"
+                onPress={() => setExitConfirmVisible(false)}
+                style={styles.exitCancelBtn}
+                className="active:bg-[#F7EEF2]"
+              >
+                <Text style={styles.exitCancelText}>Stay</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Exit app"
+                onPress={handleConfirmExit}
+                style={styles.exitConfirmBtn}
+                className="active:opacity-85"
+              >
+                <LogOutIcon color="#FFFFFF" size={16} strokeWidth={2} />
+                <Text style={styles.exitConfirmText}>Exit App</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  exitOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  exitBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(44, 15, 32, 0.55)',
+  },
+  exitDialog: {
+    width: '100%',
+    maxWidth: 360,
+    overflow: 'hidden',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.15)',
+    backgroundColor: '#FFFFFF',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C0F20',
+        shadowOffset: { width: 0, height: 18 },
+        shadowOpacity: 0.25,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 16,
+      },
+    }),
+  },
+  exitBody: {
+    paddingHorizontal: 22,
+    paddingVertical: 22,
+    backgroundColor: '#FCF8FA',
+  },
+  exitIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(122, 40, 78, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  exitTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#4A1730',
+  },
+  exitDescription: {
+    marginTop: 6,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: themeColors.muted,
+  },
+  exitActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(122, 40, 78, 0.1)',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  exitCancelBtn: {
+    minHeight: 42,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.25)',
+    paddingHorizontal: 16,
+  },
+  exitCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#4A1730',
+  },
+  exitConfirmBtn: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 12,
+    backgroundColor: themeColors.primary,
+    paddingHorizontal: 18,
+  },
+  exitConfirmText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+});
