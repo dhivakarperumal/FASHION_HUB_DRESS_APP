@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
+  Alert,
   Animated,
   Easing,
   Image,
@@ -332,6 +333,7 @@ function AdminApp() {
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [visitedRoutes, setVisitedRoutes] = useState<Route[]>(['Dashboard']);
+  const [routeHistory, setRouteHistory] = useState<Route[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshRequests, setRefreshRequests] = useState<Record<string, number>>({});
   const [stockInitialStatus, setStockInitialStatus] = useState('All');
@@ -491,25 +493,73 @@ function AdminApp() {
   }, [setRouteAndCache]);
 
   useEffect(() => {
-    if ((user && route !== 'Login') || authScreen !== 'register') {
+    if (guestMode || (user && !isAdminRole(user.role))) {
       return undefined;
     }
 
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        setAuthScreen('login');
+        if (!sessionReady) return true;
+        if (sidebarOpen) {
+          setSidebarOpen(false);
+          return true;
+        }
+        if (authScreen === 'register' && route === 'Login') {
+          setAuthScreen('login');
+          return true;
+        }
+        if (route === 'Login' || route === 'Dashboard') {
+          Alert.alert(
+            'Exit app?',
+            'Are you sure you want to close Fashion Hub?',
+            [
+              { text: 'Stay', style: 'cancel' },
+              { text: 'Exit', style: 'destructive', onPress: () => BackHandler.exitApp() },
+            ],
+          );
+          return true;
+        }
+
+        if (routeHistory.length > 0) {
+          const nextRoute = routeHistory[routeHistory.length - 1];
+          const nextHistory = routeHistory.slice(0, -1);
+          setRouteHistory(nextHistory);
+          setPreviousRoute(nextHistory[nextHistory.length - 1] || 'Dashboard');
+          setEditingProduct(null);
+          setSelectedProduct(null);
+          setSelectedOrder(null);
+          setRouteAndCache(nextRoute);
+          return true;
+        }
+
+        setRouteHistory([]);
+        setPreviousRoute('More');
+        setRouteAndCache('Dashboard');
         return true;
       },
     );
 
     return () => subscription.remove();
-  }, [authScreen, route, user]);
+  }, [authScreen, guestMode, route, routeHistory, sessionReady, setRouteAndCache, sidebarOpen, user]);
 
   const navigate = (destination: string) => {
     const nextRoute: Route = isRoute(destination) ? destination : 'Dashboard';
-    if (nextRoute !== route && route !== 'Login') {
-      setPreviousRoute(route);
+    if (nextRoute !== route) {
+      if (nextRoute === 'Dashboard' || nextRoute === 'Login') {
+        setRouteHistory([]);
+        setPreviousRoute('More');
+      } else if (
+        nextRoute === previousRoute &&
+        routeHistory[routeHistory.length - 1] === nextRoute
+      ) {
+        const nextHistory = routeHistory.slice(0, -1);
+        setRouteHistory(nextHistory);
+        setPreviousRoute(nextHistory[nextHistory.length - 1] || 'Dashboard');
+      } else if (route !== 'Login') {
+        setRouteHistory(current => [...current, route].slice(-30));
+        setPreviousRoute(route);
+      }
     }
     if (nextRoute === 'Stock') {
       setStockInitialStatus('All');
@@ -523,6 +573,7 @@ function AdminApp() {
 
   const showLowStock = () => {
     if (route !== 'Login' && route !== 'Stock') {
+      setRouteHistory(current => [...current, route].slice(-30));
       setPreviousRoute(route);
     }
     setEditingProduct(null);
@@ -534,18 +585,30 @@ function AdminApp() {
   };
 
   const showProductDetails = (product: ProductRecord) => {
+    if (route !== 'ProductDetails') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedProduct(product);
     setRouteAndCache('ProductDetails');
     setSidebarOpen(false);
   };
 
   const showOrderDetails = (order: Record<string, unknown>) => {
+    if (route !== 'OrderDetails') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedOrder(order);
     setRouteAndCache('OrderDetails');
     setSidebarOpen(false);
   };
 
   const editProduct = (product: ProductRecord) => {
+    if (route !== 'AddProduct') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedProduct(null);
     setEditingProduct(product);
     setRouteAndCache('AddProduct');
@@ -583,6 +646,8 @@ function AdminApp() {
     setGuestMode(false);
     setAuthScreen('login');
     setAuthNotice('');
+    setRouteHistory([]);
+    setPreviousRoute('More');
     setRouteAndCache('Login');
   };
 
