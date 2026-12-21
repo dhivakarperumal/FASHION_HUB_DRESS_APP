@@ -319,13 +319,12 @@ export default function UserBottomBar({
       'Z',
     ].join(' ');
 
-    const rightEdgeCart = Math.sqrt(Math.max(0, cartOuterR * cartOuterR - (cartCy - wingTop) * (cartCy - wingTop)));
-    // Seamless cream-gold cradle collar tucked between the curved wing shoulders and raised Cart ring
+    // Seamless cream-gold cradle collar hugging the concave notch between each curved wing shoulder and the raised Cart ring
     const saddlePath = [
-      `M ${lxStart} ${wingTop + 1}`,
-      `C ${lxStart + shoulderSpan * 0.72} ${wingTop + 1.5} ${cx - rightEdgeCart - 6} ${wingTop + 3} ${cx - rightEdgeCart + 1} ${wingTop - 2}`,
-      `A ${cartOuterR + 1.5} ${cartOuterR + 1.5} 0 0 1 ${cx + rightEdgeCart - 1} ${wingTop - 2}`,
-      `C ${cx + rightEdgeCart + 6} ${wingTop + 3} ${rxStart - shoulderSpan * 0.72} ${wingTop + 1.5} ${rxStart} ${wingTop + 1}`,
+      `M ${lxStart + 8} ${wingTop + 2}`,
+      `C ${lxStart + shoulderSpan * 0.8} ${wingTop + 6} ${cx - cartOuterR - 5} ${cartCy - 2} ${cx - cartOuterR + 1} ${cartCy - 14}`,
+      `A ${cartOuterR + 1} ${cartOuterR + 1} 0 0 1 ${cx + cartOuterR - 1} ${cartCy - 14}`,
+      `C ${cx + cartOuterR + 5} ${cartCy - 2} ${rxStart - shoulderSpan * 0.8} ${wingTop + 6} ${rxStart - 8} ${wingTop + 2}`,
       `L ${rxEnd + 2} ${shoulderEndY + 8}`,
       `L ${lxEnd - 2} ${shoulderEndY + 8}`,
       'Z',
