@@ -54,17 +54,22 @@ import TicketIcon from 'lucide-react-native/icons/ticket';
 import VideoIcon from 'lucide-react-native/icons/video';
 import MessageSquareIcon from 'lucide-react-native/icons/message-square';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
+import XIcon from 'lucide-react-native/icons/x';
 import { colors } from './src/theme/colors';
 
 const COLORS = {
-  primary: '#004D40',
-  secondary: '#0F766E',
-  accent: '#D4A017',
-  background: '#F6F8F7',
-  surface: '#FFFFFF',
-  text: '#19332D',
-  muted: '#71817D',
-  border: '#E4EBE8',
+  primary: colors.primary,
+  primaryDark: colors['primary-dark'],
+  secondary: colors.secondary,
+  secondaryDark: colors['secondary-dark'],
+  accent: colors.accent,
+  background: colors.background,
+  surface: colors.surface,
+  text: colors.text,
+  muted: colors.muted,
+  border: colors.border,
+  success: colors.success,
 };
 
 const ROUTES = {
@@ -171,22 +176,42 @@ type ProductRecord = {
   [key: string]: unknown;
 };
 
-const SIDEBAR_LINKS = [
-  { label: 'Dashboard', route: 'Dashboard', icon: HouseIcon },
-  { label: 'Products', route: 'Products', icon: PackageIcon },
-  { label: 'Billing', route: 'Billing', icon: ReceiptTextIcon },
-  { label: 'Orders', route: 'Orders', icon: ShoppingBagIcon },
-  { label: 'Customers', route: 'Customers', icon: UsersIcon },
-  { label: 'Categories', route: 'Categories', icon: TagsIcon },
-  { label: 'Stock', route: 'Stock', icon: PackageIcon },
-  { label: 'Top Tag Offers', route: 'TopTagOffers', icon: TagIcon },
-  { label: 'Banner Management', route: 'BannerManagement', icon: ImageIcon },
-  { label: 'Coupons', route: 'Coupons', icon: TicketIcon },
-  { label: 'Video Management', route: 'VideoManagement', icon: VideoIcon },
-  { label: 'Reports', route: 'Reports', icon: ChartNoAxesColumnIcon },
-  { label: 'Reviews', route: 'Reviews', icon: MessageSquareIcon },
-  { label: 'Settings', route: 'Settings', icon: SettingsIcon },
-  { label: 'More', route: 'More', icon: EllipsisIcon },
+const SIDEBAR_SECTIONS = [
+  {
+    title: 'OVERVIEW',
+    links: [
+      { label: 'Dashboard', route: 'Dashboard', icon: HouseIcon },
+    ],
+  },
+  {
+    title: 'STORE & SALES',
+    links: [
+      { label: 'Products', route: 'Products', icon: PackageIcon },
+      { label: 'Categories', route: 'Categories', icon: TagsIcon },
+      { label: 'Stock', route: 'Stock', icon: PackageIcon },
+      { label: 'Orders', route: 'Orders', icon: ShoppingBagIcon },
+      { label: 'Billing', route: 'Billing', icon: ReceiptTextIcon },
+      { label: 'Customers', route: 'Customers', icon: UsersIcon },
+    ],
+  },
+  {
+    title: 'MARKETING',
+    links: [
+      { label: 'Top Tag Offers', route: 'TopTagOffers', icon: TagIcon },
+      { label: 'Banner Management', route: 'BannerManagement', icon: ImageIcon },
+      { label: 'Coupons', route: 'Coupons', icon: TicketIcon },
+      { label: 'Video Management', route: 'VideoManagement', icon: VideoIcon },
+    ],
+  },
+  {
+    title: 'INSIGHTS & TOOLS',
+    links: [
+      { label: 'Reports', route: 'Reports', icon: ChartNoAxesColumnIcon },
+      { label: 'Reviews', route: 'Reviews', icon: MessageSquareIcon },
+      { label: 'Settings', route: 'Settings', icon: SettingsIcon },
+      { label: 'More', route: 'More', icon: EllipsisIcon },
+    ],
+  },
 ];
 
 const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
@@ -682,6 +707,7 @@ function AdminApp() {
         visible={sidebarOpen}
         width={width}
         insets={insets}
+        user={user}
         activeRoute={route}
         onClose={() => setSidebarOpen(false)}
         onNavigate={navigate}
@@ -704,10 +730,21 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
+function getAdminDisplayName(user: AuthUser | null) {
+  if (!user) return 'Admin';
+  const candidate = user.name || user.fullName || user.displayName || user.username;
+  if (typeof candidate === 'string' && candidate.trim()) {
+    return candidate.trim();
+  }
+  const combined = `${typeof user.firstName === 'string' ? user.firstName : ''} ${typeof user.lastName === 'string' ? user.lastName : ''}`.trim();
+  return combined || 'Admin';
+}
+
 function SidebarDrawer({
   visible,
   width,
   insets,
+  user,
   activeRoute,
   onClose,
   onNavigate,
@@ -715,10 +752,14 @@ function SidebarDrawer({
   visible: boolean;
   width: number;
   insets: EdgeInsets;
+  user: AuthUser | null;
   activeRoute: Route;
   onClose: () => void;
   onNavigate: (destination: string) => void;
 }) {
+  const adminName = getAdminDisplayName(user);
+  const initial = adminName.charAt(0).toUpperCase() || 'A';
+
   return (
     <Modal
       visible={visible}
@@ -738,92 +779,144 @@ function SidebarDrawer({
           style={[
             styles.drawer,
             {
-              width: Math.min(width * 0.82, 300),
-              paddingTop: insets.top + 16,
-              paddingBottom: Math.max(insets.bottom, 16),
+              width: Math.min(width * 0.82, 312),
             },
           ]}
         >
-          <View style={styles.drawerBrand}>
-            <View style={styles.drawerLogo}>
-              <Image
-                source={require('./src/Images/logo.jpeg')}
-                style={styles.drawerLogoImage}
-                resizeMode="cover"
-                accessible={false}
-              />
-            </View>
-            <View style={styles.drawerBrandCopy}>
-              <Text numberOfLines={1} style={styles.drawerBrandName}>
-                FASHION HUB &amp; DRESS STUDIO
-              </Text>
-              <Text style={styles.drawerBrandSubtitle}>Administration</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close navigation menu"
-              onPress={onClose}
-              hitSlop={8}
-              style={styles.drawerClose}
+          <View style={styles.drawerHeaderClip}>
+            <Image
+              source={require('./src/Images/header.png')}
+              resizeMode="cover"
+              style={styles.drawerHeaderBg}
+              accessible={false}
+            />
+            <View pointerEvents="none" style={styles.drawerHeaderVeil} />
+            <View
+              style={[
+                styles.drawerBrand,
+                { paddingTop: insets.top + 18 },
+              ]}
             >
-              <Text style={styles.drawerCloseText}>×</Text>
-            </Pressable>
+              <View style={styles.drawerLogo}>
+                <Image
+                  source={require('./src/Images/logo.jpeg')}
+                  style={styles.drawerLogoImage}
+                  resizeMode="cover"
+                  accessible={false}
+                />
+              </View>
+              <View style={styles.drawerBrandCopy}>
+                <Text numberOfLines={1} style={styles.drawerBrandName}>
+                  FASHION HUB
+                </Text>
+                <Text numberOfLines={1} style={styles.drawerBrandSubtitle}>
+                  Dress Studio · Admin
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close navigation menu"
+                onPress={onClose}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.drawerClose,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <XIcon color="#FFFFFF" size={18} strokeWidth={2.2} />
+              </Pressable>
+            </View>
           </View>
-          <Text style={styles.drawerSection}>ADMINISTRATION</Text>
+
           <ScrollView
             style={styles.drawerScroll}
             contentContainerStyle={styles.drawerScrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {SIDEBAR_LINKS.map((link) => {
-              const active = activeRoute === link.route;
-              const Icon = link.icon;
+            {SIDEBAR_SECTIONS.map((section, sectionIndex) => (
+              <View
+                key={section.title}
+                style={[
+                  styles.drawerSectionBlock,
+                  sectionIndex > 0 && styles.drawerSectionBlockSpaced,
+                ]}
+              >
+                <Text style={styles.drawerSection}>{section.title}</Text>
+                {section.links.map((link) => {
+                  const active = activeRoute === link.route;
+                  const Icon = link.icon;
 
-              return (
-                <Pressable
-                  key={link.route}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => onNavigate(link.route)}
-                  style={({ pressed }) => [
-                    styles.drawerLink,
-                    active && styles.drawerLinkActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={styles.drawerLinkMain}>
-                    <View style={[styles.drawerIconBox, active && styles.drawerIconBoxActive]}>
-                      <Icon
-                        color={active ? COLORS.primary : COLORS.muted}
-                        size={19}
-                        strokeWidth={active ? 2.4 : 2}
-                      />
-                    </View>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.drawerLinkText,
-                        active && styles.drawerLinkTextActive,
+                  return (
+                    <Pressable
+                      key={link.route}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => onNavigate(link.route)}
+                      style={({ pressed }) => [
+                        styles.drawerLink,
+                        active && styles.drawerLinkActive,
+                        pressed && styles.pressed,
                       ]}
                     >
-                      {link.label}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.drawerLinkChevron,
-                      active && styles.drawerLinkChevronActive,
-                    ]}
-                  >
-                    ›
-                  </Text>
-                </Pressable>
-              );
-            })}
+                      {active ? (
+                        <View pointerEvents="none" style={styles.drawerActiveRail} />
+                      ) : null}
+                      <View style={styles.drawerLinkMain}>
+                        <View
+                          style={[
+                            styles.drawerIconBox,
+                            active && styles.drawerIconBoxActive,
+                          ]}
+                        >
+                          <Icon
+                            color={active ? '#FFE8AD' : COLORS.primary}
+                            size={18}
+                            strokeWidth={active ? 2.3 : 1.9}
+                          />
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.drawerLinkText,
+                            active && styles.drawerLinkTextActive,
+                          ]}
+                        >
+                          {link.label}
+                        </Text>
+                      </View>
+                      <ChevronRightIcon
+                        color={active ? '#FFE8AD' : '#C2AEB6'}
+                        size={17}
+                        strokeWidth={active ? 2.4 : 2}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </ScrollView>
-          <View style={styles.drawerFooter}>
-            <View style={styles.drawerFooterDot} />
-            <Text style={styles.drawerFooterText}>Admin workspace</Text>
+
+          <View
+            style={[
+              styles.drawerFooter,
+              { paddingBottom: Math.max(insets.bottom, 14) },
+            ]}
+          >
+            <View style={styles.drawerFooterAvatar}>
+              <Text style={styles.drawerFooterAvatarText}>{initial}</Text>
+            </View>
+            <View style={styles.drawerFooterCopy}>
+              <Text numberOfLines={1} style={styles.drawerFooterName}>
+                {adminName}
+              </Text>
+              <Text numberOfLines={1} style={styles.drawerFooterRole}>
+                Admin workspace
+              </Text>
+            </View>
+            <View style={styles.drawerStatusPill}>
+              <View style={styles.drawerFooterDot} />
+              <Text style={styles.drawerStatusText}>Live</Text>
+            </View>
           </View>
         </View>
       </View>
@@ -857,7 +950,7 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     borderWidth: 3,
-    borderColor: '#D4A017',
+    borderColor: COLORS.secondary,
   },
   productFab: {
     width: 58,
@@ -865,8 +958,8 @@ const styles = StyleSheet.create({
     borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
-    shadowColor: '#10251F',
+    backgroundColor: COLORS.primary,
+    shadowColor: '#2A0B1B',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.28,
     shadowRadius: 8,
@@ -931,7 +1024,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    backgroundColor: '#E9F2EF',
+    backgroundColor: '#F5E9EE',
   },
   placeholderInitial: {
     color: COLORS.primary,
@@ -957,30 +1050,47 @@ const styles = StyleSheet.create({
   },
   drawerOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(16, 37, 31, 0.42)',
+    backgroundColor: 'rgba(42, 11, 27, 0.5)',
   },
   drawer: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    shadowColor: '#10251F',
-    shadowOffset: { width: 5, height: 0 },
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    elevation: 18,
+    backgroundColor: COLORS.background,
+    borderTopRightRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: '#2A0B1B',
+    shadowOffset: { width: 6, height: 0 },
+    shadowOpacity: 0.24,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+  drawerHeaderClip: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderTopRightRadius: 24,
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'rgba(201, 164, 92, 0.8)',
+  },
+  drawerHeaderBg: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+  drawerHeaderVeil: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(42, 11, 27, 0.52)',
   },
   drawerBrand: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 18,
+    paddingHorizontal: 16,
     paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   drawerLogo: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(244, 221, 167, 0.9)',
     backgroundColor: COLORS.primary,
   },
   drawerLogoImage: {
@@ -989,18 +1099,22 @@ const styles = StyleSheet.create({
   },
   drawerBrandCopy: {
     flex: 1,
-    marginLeft: 10,
+    marginLeft: 12,
+    marginRight: 8,
   },
   drawerBrandName: {
-    color: COLORS.primary,
-    fontSize: 11,
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: '800',
-    lineHeight: 15,
+    letterSpacing: 0.5,
+    lineHeight: 19,
   },
   drawerBrandSubtitle: {
-    color: COLORS.muted,
-    fontSize: 10,
-    marginTop: 4,
+    color: '#F4DDA7',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+    marginTop: 2,
   },
   drawerClose: {
     width: 34,
@@ -1008,100 +1122,157 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 17,
-    backgroundColor: COLORS.background,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  drawerCloseText: {
-    color: COLORS.muted,
-    fontSize: 23,
-    lineHeight: 25,
-  },
-  drawerSection: {
-    color: COLORS.muted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    marginBottom: 10,
-    marginLeft: 10,
+    borderColor: 'rgba(244, 221, 167, 0.45)',
   },
   drawerScroll: {
     flex: 1,
   },
   drawerScrollContent: {
-    paddingBottom: 12,
+    paddingHorizontal: 14,
+    paddingTop: 16,
+    paddingBottom: 18,
+  },
+  drawerSectionBlock: {
+    marginBottom: 4,
+  },
+  drawerSectionBlockSpaced: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(232, 218, 212, 0.7)',
+  },
+  drawerSection: {
+    color: COLORS.secondaryDark,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.3,
+    marginBottom: 8,
+    marginLeft: 8,
   },
   drawerLink: {
     minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 3,
-    paddingHorizontal: 8,
+    justifyContent: 'space-between',
+    marginVertical: 2,
+    paddingLeft: 8,
     paddingRight: 12,
     borderRadius: 14,
     position: 'relative',
   },
   drawerLinkActive: {
-    backgroundColor: '#E9F2EF',
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.accent,
-    paddingLeft: 5,
+    backgroundColor: COLORS.primary,
+    shadowColor: '#2A0B1B',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  drawerActiveRail: {
+    position: 'absolute',
+    left: 0,
+    top: 10,
+    bottom: 10,
+    width: 3.5,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+    backgroundColor: '#FFE8AD',
   },
   drawerLinkMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 24,
+    paddingRight: 8,
   },
   drawerIconBox: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 11,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   drawerIconBoxActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(244, 221, 167, 0.18)',
+    borderColor: 'rgba(244, 221, 167, 0.48)',
   },
   drawerLinkText: {
+    flex: 1,
     color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '500',
-    marginLeft: 8,
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginLeft: 11,
   },
   drawerLinkTextActive: {
-    color: COLORS.primary,
+    color: '#FFFFFF',
     fontWeight: '700',
-  },
-  drawerLinkChevron: {
-    position: 'absolute',
-    right: 10,
-    top: 12,
-    color: '#A6B3AF',
-    fontSize: 20,
-    lineHeight: 22,
-  },
-  drawerLinkChevronActive: {
-    color: COLORS.primary,
   },
   drawerFooter: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingTop: 14,
+    borderBottomRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  drawerFooterDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#22C55E',
+  drawerFooterAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderWidth: 1.5,
+    borderColor: COLORS.secondary,
+  },
+  drawerFooterAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  drawerFooterCopy: {
+    flex: 1,
+    marginLeft: 10,
     marginRight: 8,
   },
-  drawerFooterText: {
+  drawerFooterName: {
+    color: COLORS.primaryDark,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  drawerFooterRole: {
     color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10.5,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  drawerStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    backgroundColor: '#E9F4EE',
+    borderWidth: 1,
+    borderColor: 'rgba(54, 122, 87, 0.22)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  drawerFooterDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+    marginRight: 5,
+  },
+  drawerStatusText: {
+    color: COLORS.success,
+    fontSize: 10,
+    fontWeight: '700',
   },
 });
 

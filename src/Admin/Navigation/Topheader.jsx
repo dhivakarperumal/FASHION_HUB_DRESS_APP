@@ -11,9 +11,9 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Rect } from 'react-native-svg';
 import BellIcon from 'lucide-react-native/icons/bell';
 import LogOutIcon from 'lucide-react-native/icons/log-out';
-import MenuIcon from 'lucide-react-native/icons/menu';
 import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import api from '../../api';
@@ -26,11 +26,21 @@ const COLORS = {
 };
 
 const ICONS = {
-  menu: MenuIcon,
+  menu: 'menu',
   bell: BellIcon,
   user: UserIcon,
   logout: LogOutIcon,
 };
+
+function MenuListIcon({ color, size = 22 }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="1.5" y="3" width="21" height="4" rx="2" fill={color} />
+      <Rect x="1.5" y="10" width="16" height="4" rx="2" fill={color} />
+      <Rect x="1.5" y="17" width="10" height="4" rx="2" fill={color} />
+    </Svg>
+  );
+}
 
 function getDisplayName(user, username) {
   if (username) return username;
@@ -41,6 +51,9 @@ function getDisplayName(user, username) {
 }
 
 function HeaderIcon({ name, color, size = 22 }) {
+  if (name === 'menu') {
+    return <MenuListIcon color={color} size={size} />;
+  }
   const Icon = ICONS[name] || UserIcon;
   return <Icon color={color} size={size} strokeWidth={2} />;
 }
@@ -187,13 +200,15 @@ export default function Topheader({
                 <HeaderIcon name="menu" color="#FFFFFF" size={22} />
               </Pressable>
 
-              <View className="ml-[7px] h-9 w-9 overflow-hidden rounded-xl border border-white/60 bg-primary">
-                <Image
-                  source={require('../../Images/logo.jpeg')}
-                  className="h-full w-full"
-                  resizeMode="cover"
-                  accessible={false}
-                />
+              <View className="ml-[7px] h-11 w-11 items-center justify-center rounded-xl border border-[#F4DDA7]/90 bg-[#2A0B1B]/75 p-[3px] shadow-sm">
+                <View className="h-full w-full overflow-hidden rounded-lg bg-white">
+                  <Image
+                    source={require('../../Images/logo.jpeg')}
+                    className="h-full w-full"
+                    resizeMode="cover"
+                    accessible={false}
+                  />
+                </View>
               </View>
               <View className="ml-2 min-w-0 flex-1">
                 <Text

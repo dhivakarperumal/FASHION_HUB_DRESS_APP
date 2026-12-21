@@ -396,27 +396,7 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
 
   return (
     <View className="w-full gap-4 pb-6">
-      <View className="overflow-hidden rounded-[24px] bg-primary-dark p-5">
-        <View className="flex-row flex-wrap items-center justify-between gap-4">
-          <View className="min-w-0 flex-1">
-            <Text className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-accent">
-              Product management · Inventory overview
-            </Text>
-            <Text className="mt-2 text-[26px] font-black text-surface">All Products</Text>
-            <Text className="mt-1 text-xs leading-[18px] text-surface/80">
-              Manage your catalog, stock levels, pricing and product details.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onNavigate?.('AddProduct')}
-            className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-surface px-4 active:opacity-70"
-          >
-            <PlusIcon color={colors['primary-dark']} size={18} />
-            <Text className="text-xs font-extrabold text-primary-dark">Add Product</Text>
-          </Pressable>
-        </View>
-      </View>
+   
 
       {notice ? (
         <Pressable
