@@ -46,7 +46,11 @@ const STATUS_ICONS = {
 };
 
 function getDisplayStatus(value) {
-  switch (String(value || '').trim().toLowerCase()) {
+  switch (
+    String(value || '')
+      .trim()
+      .toLowerCase()
+  ) {
     case 'pending':
     case 'new':
     case 'order placed':
@@ -109,7 +113,10 @@ function formatDeliveryWindow(value) {
     day: 'numeric',
     year: 'numeric',
   };
-  return `${earliest.toLocaleDateString(undefined, options)} – ${latest.toLocaleDateString(undefined, options)}`;
+  return `${earliest.toLocaleDateString(
+    undefined,
+    options,
+  )} – ${latest.toLocaleDateString(undefined, options)}`;
 }
 
 function OrderDetail({ order }) {
@@ -165,7 +172,9 @@ function OrderDetail({ order }) {
         <DetailRow
           icon={CreditCardIcon}
           label="Payment method"
-          value={`${order.payment_method || 'Not specified'} · ${order.payment_status || 'Pending'}`}
+          value={`${order.payment_method || 'Not specified'} · ${
+            order.payment_status || 'Pending'
+          }`}
         />
       </View>
 
@@ -201,51 +210,53 @@ function OrderDetail({ order }) {
         </View>
         {displayStatus !== 'Cancelled' ? (
           <>
-          <View className="flex-row items-center">
-            {TRACKING_STEPS.map((label, index) => {
-              const complete = step >= index;
-              return (
-                <View
-                  key={label}
-                  accessibilityLabel={`${label}${complete ? ', complete' : ', pending'}`}
-                  className="flex-1 flex-row items-center"
-                >
+            <View className="flex-row items-center">
+              {TRACKING_STEPS.map((label, index) => {
+                const complete = step >= index;
+                return (
                   <View
-                    className={`h-6 w-6 items-center justify-center rounded-full border ${
-                      complete
-                        ? 'border-primary bg-primary'
-                        : 'border-primary/40 bg-surface'
+                    key={label}
+                    accessibilityLabel={`${label}${
+                      complete ? ', complete' : ', pending'
                     }`}
+                    className="flex-1 flex-row items-center"
                   >
-                    <Text
-                      className={`text-[9px] font-bold ${
-                        complete ? 'text-surface' : 'text-primary'
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-full border ${
+                        complete
+                          ? 'border-primary bg-primary'
+                          : 'border-primary/40 bg-surface'
                       }`}
                     >
-                      {index + 1}
-                    </Text>
-                  </View>
-                  {index < TRACKING_STEPS.length - 1 ? (
-                    <View
-                      className={`h-[2px] flex-1 ${
-                        step > index ? 'bg-primary' : 'bg-border'
-                      }`}
-                    />
-                  ) : null}
+                      <Text
+                        className={`text-[9px] font-bold ${
+                          complete ? 'text-surface' : 'text-primary'
+                        }`}
+                      >
+                        {index + 1}
+                      </Text>
                     </View>
+                    {index < TRACKING_STEPS.length - 1 ? (
+                      <View
+                        className={`h-[2px] flex-1 ${
+                          step > index ? 'bg-primary' : 'bg-border'
+                        }`}
+                      />
+                    ) : null}
+                  </View>
                 );
               })}
             </View>
             <View className="mt-2 flex-row justify-between">
               {TRACKING_STEPS.map((label, index) => (
                 <Text
-                    key={label}
-                    numberOfLines={1}
-                    className={`w-[16.6%] text-center text-[8px] ${
-                  index <= step ? 'font-bold text-primary' : 'text-muted'
-                    }`}
+                  key={label}
+                  numberOfLines={1}
+                  className={`w-[16.6%] text-center text-[8px] ${
+                    index <= step ? 'font-bold text-primary' : 'text-muted'
+                  }`}
                 >
-                    {label}
+                  {label}
                 </Text>
               ))}
             </View>
@@ -305,10 +316,7 @@ function OrderDetail({ order }) {
           </Text>
         </View>
         <View className="gap-2">
-          <DetailRow
-            label="Order status"
-            value={displayStatus}
-          />
+          <DetailRow label="Order status" value={displayStatus} />
           {order.courier_name ? (
             <DetailRow label="Courier name" value={order.courier_name} />
           ) : null}
@@ -349,8 +357,8 @@ function OrderDetail({ order }) {
               (order.coupon_id
                 ? 'Applied'
                 : discount > 0
-                  ? 'Discount applied'
-                  : 'None')
+                ? 'Discount applied'
+                : 'None')
             }
           />
           {discount > 0 ? (
@@ -364,7 +372,9 @@ function OrderDetail({ order }) {
             value={formatCheckoutCurrency(Math.max(0, subtotal - discount))}
           />
           <DetailRow
-            label={`GST (${Number(order.gst_rate || 0)}%, ${taxIncluded ? 'Tax Inclusive' : 'Tax Exclusive'})`}
+            label={`GST (${Number(order.gst_rate || 0)}%, ${
+              taxIncluded ? 'Tax Inclusive' : 'Tax Exclusive'
+            })`}
             value={formatCheckoutCurrency(order.gst_amount || 0)}
           />
           {order.delivery_base_charge != null ? (
@@ -470,9 +480,7 @@ function OrderDetail({ order }) {
                   </Text>
                 </View>
                 <Text className="ml-2 text-xs font-extrabold text-primary-dark">
-                  {formatCheckoutCurrency(
-                    quantity * unitPrice,
-                  )}
+                  {formatCheckoutCurrency(quantity * unitPrice)}
                 </Text>
               </View>
             );
@@ -510,7 +518,9 @@ function DetailRow({ icon: Icon, label, value, emphasized = false }) {
       </View>
       <Text
         className={`min-w-0 flex-1 text-right text-xs ${
-          emphasized ? 'font-extrabold text-primary-dark' : 'font-semibold text-text'
+          emphasized
+            ? 'font-extrabold text-primary-dark'
+            : 'font-semibold text-text'
         }`}
       >
         {value}
@@ -542,9 +552,7 @@ export default function ProfileOrders({
       String(order.id ?? order.order_no ?? index) === selectedOrderId,
   );
   if (loading) {
-    return (
-      <ItemListSkeleton count={2} className="mt-4" />
-    );
+    return <ItemListSkeleton count={2} className="mt-4" />;
   }
 
   if (error) {
@@ -590,7 +598,8 @@ export default function ProfileOrders({
       <View className="mt-4 gap-3">
         {orders.map((order, index) => {
           const orderId = String(order.id ?? order.order_no ?? index);
-          const orderNumber = order.order_no || `Order ${order.id ?? index + 1}`;
+          const orderNumber =
+            order.order_no || `Order ${order.id ?? index + 1}`;
           const status = getDisplayStatus(order.status || order.order_status);
           const StatusIcon = STATUS_ICONS[status] || PackageCheckIcon;
           const itemCount = Array.isArray(order.items)
@@ -623,7 +632,9 @@ export default function ProfileOrders({
                   </Text>
                   <Text className="mt-1 text-[10px] text-muted">
                     {formatOrderDate(order.created_at)}
-                    {itemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}
+                    {itemCount
+                      ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
+                      : ''}
                   </Text>
                 </View>
                 <View className="ml-2 items-end">
@@ -632,8 +643,8 @@ export default function ProfileOrders({
                       status === 'Delivered'
                         ? 'bg-success/10 text-success'
                         : status === 'Cancelled'
-                          ? 'bg-danger/10 text-danger'
-                          : 'bg-primary/10 text-primary'
+                        ? 'bg-danger/10 text-danger'
+                        : 'bg-primary/10 text-primary'
                     }`}
                   >
                     {status}
@@ -679,7 +690,8 @@ export default function ProfileOrders({
                     numberOfLines={1}
                     className="text-[9px] font-extrabold uppercase tracking-[1.2px] text-surface/75"
                   >
-                    Order #{selectedOrderEntry?.order_no || selectedOrderEntry?.id}
+                    Order #
+                    {selectedOrderEntry?.order_no || selectedOrderEntry?.id}
                   </Text>
                   <Text className="font-serif text-lg font-extrabold text-surface">
                     Order Details
@@ -690,7 +702,8 @@ export default function ProfileOrders({
                 {selectedOrderEntry ? (
                   <Text className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-bold text-primary">
                     {getDisplayStatus(
-                      selectedOrderEntry.status || selectedOrderEntry.order_status,
+                      selectedOrderEntry.status ||
+                        selectedOrderEntry.order_status,
                     )}
                   </Text>
                 ) : null}
@@ -721,4 +734,3 @@ export default function ProfileOrders({
 }
 
 export { getDisplayStatus };
-
