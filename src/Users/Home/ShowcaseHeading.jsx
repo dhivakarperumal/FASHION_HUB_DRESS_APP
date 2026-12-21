@@ -54,7 +54,6 @@ function GoldFlourish({ idPrefix, mirror = false }) {
 
 export default function ShowcaseHeading({
   title,
-  subtitle,
   actionLabel,
   onAction,
   compact = false,
@@ -78,10 +77,6 @@ export default function ShowcaseHeading({
 
         <GoldFlourish idPrefix={safeId} mirror />
       </View>
-
-      {subtitle ? (
-        <Text style={styles.subtitle}>{subtitle}</Text>
-      ) : null}
 
       {actionLabel && onAction ? (
         <Pressable
@@ -149,18 +144,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     includeFontPadding: false,
   },
-  subtitle: {
-    marginTop: 5,
-    fontSize: 11,
-    fontWeight: '500',
-    lineHeight: 15,
-    letterSpacing: 0.15,
-    color: '#7A6670',
-    textAlign: 'center',
-    paddingHorizontal: 12,
-  },
   actionBtn: {
-    marginTop: 3,
+    marginTop: 5,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
