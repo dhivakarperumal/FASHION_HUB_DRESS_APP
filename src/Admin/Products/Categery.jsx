@@ -28,6 +28,7 @@ import TrashIcon from 'lucide-react-native/icons/trash-2';
 import UploadIcon from 'lucide-react-native/icons/upload-cloud';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -114,6 +115,8 @@ export default function Categery({ onNavigate, onBack }) {
       setLoading(false);
     }
   }, []);
+
+  const refreshControl = useAdminRefresh(loadCategories);
 
   useEffect(() => {
     loadCategories();
@@ -324,6 +327,7 @@ export default function Categery({ onNavigate, onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

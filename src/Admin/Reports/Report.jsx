@@ -17,6 +17,7 @@ import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
 import UsersIcon from 'lucide-react-native/icons/users-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -159,6 +160,8 @@ export default function Report({ onNavigate, onBack }) {
     }
   }, [activeTab, endDate, page, paymentMethod, search, startDate, status]);
 
+  const refreshControl = useAdminRefresh(loadReport);
+
   useEffect(() => {
     const timeout = setTimeout(loadReport, 250);
     return () => clearTimeout(timeout);
@@ -227,6 +230,7 @@ export default function Report({ onNavigate, onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

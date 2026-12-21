@@ -35,6 +35,7 @@ import TrashIcon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import ZapIcon from 'lucide-react-native/icons/zap';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -105,6 +106,8 @@ export default function TopTageoffers({ onNavigate, onBack }) {
       setLoading(false);
     }
   }, []);
+
+  const refreshControl = useAdminRefresh(fetchOffers);
 
   useEffect(() => {
     fetchOffers();
@@ -241,6 +244,7 @@ export default function TopTageoffers({ onNavigate, onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

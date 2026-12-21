@@ -20,6 +20,7 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -117,6 +118,8 @@ export default function Orderdetails({ order, onNavigate }) {
       setLoading(false);
     }
   }, [order]);
+
+  const refreshControl = useAdminRefresh(loadOrder);
 
   useEffect(() => {
     if (order?.raw) setRawOrder(order.raw);
@@ -227,6 +230,7 @@ export default function Orderdetails({ order, onNavigate }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] gap-4 self-center px-4">

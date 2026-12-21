@@ -110,7 +110,7 @@ function statusClasses(status) {
   return 'border-warning/30 bg-warning/10 text-warning';
 }
 
-export default function Order({ onViewOrder }) {
+export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComplete }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState([]);
@@ -148,6 +148,11 @@ export default function Order({ onViewOrder }) {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  useEffect(() => {
+    if (!refreshRequest) return;
+    fetchOrders(true).finally(() => onRefreshComplete?.());
+  }, [fetchOrders, onRefreshComplete, refreshRequest]);
 
   const statusOptions = useMemo(() => [...new Set(orders.map((order) => order.status).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b)), [orders]);

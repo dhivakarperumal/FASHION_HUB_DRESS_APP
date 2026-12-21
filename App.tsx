@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Animated,
@@ -6,6 +6,7 @@ import {
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -246,6 +247,8 @@ function AdminApp() {
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [visitedRoutes, setVisitedRoutes] = useState<Route[]>(['Dashboard']);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshRequests, setRefreshRequests] = useState<Record<string, number>>({});
   const [stockInitialStatus, setStockInitialStatus] = useState('All');
   const productFabPulse = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
@@ -293,6 +296,16 @@ function AdminApp() {
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
+  const canRefreshPage = ['Dashboard', 'Products', 'Billing', 'Orders'].includes(route);
+  const requestPageRefresh = () => {
+    if (!canRefreshPage || refreshing) return;
+    setRefreshing(true);
+    setRefreshRequests((current) => ({
+      ...current,
+      [route]: (current[route] || 0) + 1,
+    }));
+  };
+  const completePageRefresh = useCallback(() => setRefreshing(false), []);
   useEffect(() => {
     if (route !== 'Login') {
       setVisitedRoutes((current) => (
@@ -652,6 +665,14 @@ function AdminApp() {
     return (
       <ScrollView
         style={styles.content}
+        refreshControl={canRefreshPage ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={requestPageRefresh}
+            colors={[COLORS.secondary]}
+            tintColor={COLORS.secondary}
+          />
+        ) : undefined}
         contentContainerStyle={[
           styles.contentContainer,
           cachedRoute === 'Dashboard' && styles.dashboardContentContainer,
@@ -669,15 +690,26 @@ function AdminApp() {
           width: hideRouteHeading ? width : Math.min(width - 32, 1080),
         }]}>
           {cachedRoute === 'Dashboard' ? (
-            <Home onNavigate={navigate} />
+            <Home
+              onNavigate={navigate}
+              refreshRequest={refreshRequests[cachedRoute] || 0}
+              onRefreshComplete={completePageRefresh}
+            />
           ) : cachedRoute === 'Products' ? (
             <Products
               onNavigate={navigate}
               onEditProduct={editProduct}
               onViewProduct={showProductDetails}
+              refreshRequest={refreshRequests[cachedRoute] || 0}
+              onRefreshComplete={completePageRefresh}
             />
           ) : cachedRoute === 'Billing' ? (
-            <Billing onNavigate={navigate} onViewOrder={showOrderDetails} />
+            <Billing
+              onNavigate={navigate}
+              onViewOrder={showOrderDetails}
+              refreshRequest={refreshRequests[cachedRoute] || 0}
+              onRefreshComplete={completePageRefresh}
+            />
           ) : cachedRoute === 'More' ? (
             <More onNavigate={navigate} />
           ) : cachedRoute === 'Reports' ? (
@@ -691,7 +723,11 @@ function AdminApp() {
               onBack={() => navigate(previousRoute === 'Reviews' ? 'More' : previousRoute)}
             />
           ) : cachedRoute === 'Orders' ? (
-            <Order onViewOrder={showOrderDetails} />
+            <Order
+              onViewOrder={showOrderDetails}
+              refreshRequest={refreshRequests[cachedRoute] || 0}
+              onRefreshComplete={completePageRefresh}
+            />
           ) : (
             <ModulePlaceholder title={routePage.title} />
           )}

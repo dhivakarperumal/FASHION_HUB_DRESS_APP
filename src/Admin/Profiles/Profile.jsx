@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import SaveIcon from 'lucide-react-native/icons/save';
 import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -101,6 +102,25 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
     };
   }, [user]);
 
+  const refreshProfile = useCallback(async () => {
+    setProfile(getProfile(user));
+    setLoading(true);
+    setError('');
+    try {
+      const { data } = await api.get('/auth/me');
+      const currentUser = data?.user || data;
+      const updatedUser = { ...user, ...currentUser };
+      setProfile(getProfile(updatedUser));
+      onUserUpdate?.(updatedUser);
+    } catch (requestError) {
+      setError(requestError?.message || 'Could not refresh your profile information.');
+    } finally {
+      setLoading(false);
+    }
+  }, [onUserUpdate, user]);
+
+  const refreshControl = useAdminRefresh(refreshProfile);
+
   const updateField = (field, value) => {
     setNotice('');
     setProfile((current) => ({ ...current, [field]: value }));
@@ -174,19 +194,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
             accessibilityRole="button"
             accessibilityLabel="Refresh profile"
             disabled={loading}
-            onPress={() => {
-              setProfile(getProfile(user));
-              setLoading(true);
-              api.get('/auth/me')
-                .then(({ data }) => {
-                  const currentUser = data?.user || data;
-                  setProfile(getProfile({ ...user, ...currentUser }));
-                  onUserUpdate?.({ ...user, ...currentUser });
-                  setError('');
-                })
-                .catch((requestError) => setError(requestError?.message || 'Could not refresh your profile information.'))
-                .finally(() => setLoading(false));
-            }}
+            onPress={refreshProfile}
             className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary active:opacity-80"
           >
             <RefreshIcon color="#FFFFFF" size={18} />
@@ -197,6 +205,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28 pt-5"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >

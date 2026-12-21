@@ -25,6 +25,7 @@ import SearchIcon from 'lucide-react-native/icons/search';
 import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -137,6 +138,9 @@ export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
       setLoading(false);
     }
   }, [currentPage, debouncedSearch, statusFilter]);
+
+  const refreshProducts = useCallback(() => fetchProducts(true), [fetchProducts]);
+  const refreshControl = useAdminRefresh(refreshProducts);
 
   useEffect(() => {
     fetchProducts();
@@ -327,6 +331,7 @@ export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

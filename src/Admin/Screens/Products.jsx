@@ -144,7 +144,13 @@ function getStatusClasses(status) {
   }
 }
 
-export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
+export default function Products({
+  onNavigate,
+  onEditProduct,
+  onViewProduct,
+  refreshRequest = 0,
+  onRefreshComplete,
+}) {
   const { width } = useWindowDimensions();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -246,6 +252,11 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
       requestId.current += 1;
     };
   }, [fetchProducts]);
+
+  useEffect(() => {
+    if (!refreshRequest) return;
+    fetchProducts(true).finally(() => onRefreshComplete?.());
+  }, [fetchProducts, onRefreshComplete, refreshRequest]);
 
   const deleteProduct = (product) => {
     Alert.alert(

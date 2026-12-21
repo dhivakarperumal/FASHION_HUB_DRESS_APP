@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -27,6 +27,7 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import ShareIcon from 'lucide-react-native/icons/share-2';
 import StarIcon from 'lucide-react-native/icons/star';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -210,7 +211,7 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
   const productId = getProductId(initialProduct);
   const [product, setProduct] = useState(initialProduct || null);
   const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const requestId = useRef(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeImage, setActiveImage] = useState(0);
   const [activeVariantIndex, setActiveVariantIndex] = useState(-1);
@@ -218,42 +219,44 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
   const [deleting, setDeleting] = useState(false);
   const [mainImageFailed, setMainImageFailed] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const loadProduct = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
     if (!productId) {
       setLoading(false);
       setErrorMessage('This product does not have a valid ID.');
-      return () => {
-        active = false;
-      };
+      return;
     }
     setLoading(true);
     setErrorMessage('');
-    api.get(`/products/${productId}`)
-      .then(({ data }) => {
-        const details = data?.product || data;
-        if (!details || typeof details !== 'object' || Array.isArray(details)) {
-          throw new Error('The server returned invalid product details.');
-        }
-        if (!active) return;
-        setProduct(details);
-        setActiveImage(0);
-        setActiveVariantIndex(-1);
-        setActiveTab('information');
-        setMainImageFailed(false);
-      })
-      .catch((error) => {
-        if (!active) return;
-        setErrorMessage(error?.message || 'Could not load product details.');
-        if (!initialProduct) setProduct(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    try {
+      const { data } = await api.get(`/products/${productId}`);
+      const details = data?.product || data;
+      if (!details || typeof details !== 'object' || Array.isArray(details)) {
+        throw new Error('The server returned invalid product details.');
+      }
+      if (currentRequestId !== requestId.current) return;
+      setProduct(details);
+      setActiveImage(0);
+      setActiveVariantIndex(-1);
+      setActiveTab('information');
+      setMainImageFailed(false);
+    } catch (error) {
+      if (currentRequestId !== requestId.current) return;
+      setErrorMessage(error?.message || 'Could not load product details.');
+      if (!initialProduct) setProduct(null);
+    } finally {
+      if (currentRequestId === requestId.current) setLoading(false);
+    }
+  }, [initialProduct, productId]);
+
+  useEffect(() => {
+    loadProduct();
     return () => {
-      active = false;
+      requestId.current += 1;
     };
-  }, [initialProduct, productId, refreshKey]);
+  }, [loadProduct]);
+
+  const refreshControl = useAdminRefresh(loadProduct);
 
   const variants = useMemo(() => parseArray(product?.variants), [product?.variants]);
   const variantImages = useMemo(() => variants.map((variant) => {
@@ -304,10 +307,7 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
     : displayValue(product?.full_description);
   const summaryDescription = descriptionAbout || fullDescription;
 
-  const refreshProduct = () => {
-    setErrorMessage('');
-    setRefreshKey((current) => current + 1);
-  };
+  const refreshProduct = loadProduct;
 
   const editCurrentProduct = () => {
     if (product && onEditProduct) onEditProduct(product);
@@ -462,6 +462,7 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28 pt-5"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] gap-4 self-center px-4">

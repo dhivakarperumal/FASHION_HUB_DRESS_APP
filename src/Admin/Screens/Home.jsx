@@ -243,7 +243,7 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-export default function Home({ onNavigate }) {
+export default function Home({ onNavigate, refreshRequest = 0, onRefreshComplete }) {
   const { width } = useWindowDimensions();
   const [dashboardData, setDashboardData] = useState(null);
   const [datePreset, setDatePreset] = useState('all');
@@ -308,14 +308,19 @@ export default function Home({ onNavigate }) {
     };
   }, [fetchDashboardData]);
 
-  const refreshNow = async () => {
+  const refreshNow = useCallback(async () => {
     setIsRefreshing(true);
     try {
       await fetchDashboardData();
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, [fetchDashboardData]);
+
+  useEffect(() => {
+    if (!refreshRequest) return;
+    refreshNow().finally(() => onRefreshComplete?.());
+  }, [onRefreshComplete, refreshNow, refreshRequest]);
 
   const stats = dashboardData?.stats || [];
   const revenueTrends = Array.isArray(dashboardData?.revenueTrends)

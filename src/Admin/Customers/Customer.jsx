@@ -28,6 +28,7 @@ import UsersIcon from 'lucide-react-native/icons/users-round';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -239,6 +240,8 @@ export default function Customer({ onNavigate, onBack }) {
     }
   }, []);
 
+  const refreshControl = useAdminRefresh(loadCustomers);
+
   useEffect(() => {
     loadCustomers();
   }, [loadCustomers]);
@@ -407,6 +410,7 @@ export default function Customer({ onNavigate, onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

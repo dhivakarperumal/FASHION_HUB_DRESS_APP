@@ -141,7 +141,12 @@ function InvoiceCard({ invoice, onViewOrder }) {
   );
 }
 
-export default function Billing({ onNavigate, onViewOrder }) {
+export default function Billing({
+  onNavigate,
+  onViewOrder,
+  refreshRequest = 0,
+  onRefreshComplete,
+}) {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -169,6 +174,11 @@ export default function Billing({ onNavigate, onViewOrder }) {
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices]);
+
+  useEffect(() => {
+    if (!refreshRequest) return;
+    fetchInvoices().finally(() => onRefreshComplete?.());
+  }, [fetchInvoices, onRefreshComplete, refreshRequest]);
 
   const filteredInvoices = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();

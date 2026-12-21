@@ -24,6 +24,7 @@ import TagIcon from 'lucide-react-native/icons/tag';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -116,6 +117,12 @@ export default function Coupen({ onNavigate, onBack }) {
       setOptionsLoading(false);
     }
   }, []);
+
+  const refreshData = useCallback(
+    () => Promise.all([fetchCoupons(), fetchOptions()]),
+    [fetchCoupons, fetchOptions],
+  );
+  const refreshControl = useAdminRefresh(refreshData);
 
   useEffect(() => {
     fetchCoupons();
@@ -240,6 +247,7 @@ export default function Coupen({ onNavigate, onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="pb-28"
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">
