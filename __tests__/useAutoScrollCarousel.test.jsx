@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { ScrollView } from 'react-native';
 import useAutoScrollCarousel from '../src/Users/hooks/useAutoScrollCarousel';
 
-function TestCarousel() {
-  const { scrollRef } = useAutoScrollCarousel(4, 2, 100);
+function TestCarousel({ interval }) {
+  const { scrollRef } = useAutoScrollCarousel(4, 2, 100, interval);
   return <ScrollView ref={scrollRef} />;
 }
 
@@ -17,23 +17,19 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('carousels mounted at different times advance on the same cadence', () => {
-  let firstCarousel;
-  let secondCarousel;
+test('category carousel advances before the slower product carousel', () => {
+  let categoryCarousel;
+  let productCarousel;
   act(() => {
-    firstCarousel = ReactTestRenderer.create(<TestCarousel />);
+    categoryCarousel = ReactTestRenderer.create(<TestCarousel interval={2500} />);
+    productCarousel = ReactTestRenderer.create(<TestCarousel interval={4500} />);
   });
-  const firstScrollTo = jest.spyOn(
-    firstCarousel.root.findByType(ScrollView).instance,
+  const categoryScrollTo = jest.spyOn(
+    categoryCarousel.root.findByType(ScrollView).instance,
     'scrollTo',
   );
-
-  act(() => {
-    jest.advanceTimersByTime(1000);
-    secondCarousel = ReactTestRenderer.create(<TestCarousel />);
-  });
-  const secondScrollTo = jest.spyOn(
-    secondCarousel.root.findByType(ScrollView).instance,
+  const productScrollTo = jest.spyOn(
+    productCarousel.root.findByType(ScrollView).instance,
     'scrollTo',
   );
 
@@ -41,6 +37,12 @@ test('carousels mounted at different times advance on the same cadence', () => {
     jest.advanceTimersByTime(2500);
   });
 
-  expect(firstScrollTo).toHaveBeenCalledWith({ x: 100, animated: true });
-  expect(secondScrollTo).toHaveBeenCalledWith({ x: 100, animated: true });
+  expect(categoryScrollTo).toHaveBeenCalledWith({ x: 100, animated: true });
+  expect(productScrollTo).not.toHaveBeenCalled();
+
+  act(() => {
+    jest.advanceTimersByTime(2000);
+  });
+
+  expect(productScrollTo).toHaveBeenCalledWith({ x: 100, animated: true });
 });

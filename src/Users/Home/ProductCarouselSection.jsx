@@ -5,6 +5,7 @@ import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
 
 const CARDS_PER_VIEW = 2;
 const CARD_GAP = 12;
+const AUTO_SCROLL_INTERVAL = 4500;
 
 export default function ProductCarouselSection({
   title,
@@ -32,6 +33,7 @@ export default function ProductCarouselSection({
     products.length,
     CARDS_PER_VIEW,
     cardWidth > 0 ? cardWidth + CARD_GAP : 0,
+    AUTO_SCROLL_INTERVAL,
   );
   if (!products.length) return null;
 

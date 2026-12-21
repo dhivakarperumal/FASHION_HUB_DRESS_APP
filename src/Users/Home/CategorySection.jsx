@@ -13,6 +13,7 @@ import { SkeletonBlock } from '../Components/Skeleton';
 
 const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
+const AUTO_SCROLL_INTERVAL = 2500;
 export default function CategorySection({ onNavigate }) {
   const [categories, setCategories] = useState([]);
   const [carouselWidth, setCarouselWidth] = useState(0);
@@ -68,6 +69,7 @@ export default function CategorySection({ onNavigate }) {
     categories.length,
     CARDS_PER_VIEW,
     cardWidth > 0 ? cardWidth + CARD_GAP : 0,
+    AUTO_SCROLL_INTERVAL,
   );
 
   return (

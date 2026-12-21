@@ -62,17 +62,17 @@ test('shows two products at a time and loops forward without reversing', async (
   const scrollView = screen.root.find(node => node.props.horizontal === true);
   const scrollTo = jest.spyOn(scrollView.instance, 'scrollTo');
   act(() => {
-    jest.advanceTimersByTime(3500);
+    jest.advanceTimersByTime(4500);
   });
   expect(scrollTo).toHaveBeenLastCalledWith({ x: 186, animated: true });
 
   act(() => {
-    jest.advanceTimersByTime(3500 * 3);
+    jest.advanceTimersByTime(4500 * 3);
   });
   expect(scrollTo).toHaveBeenLastCalledWith({ x: 744, animated: true });
 
   act(() => {
-    jest.advanceTimersByTime(3500);
+    jest.advanceTimersByTime(4500);
   });
   expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
 });
