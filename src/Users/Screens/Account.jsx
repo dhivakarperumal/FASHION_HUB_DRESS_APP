@@ -20,6 +20,7 @@ import PencilIcon from 'lucide-react-native/icons/pencil';
 import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductImageUri } from '../utils/catalog';
@@ -267,7 +268,7 @@ export default function Account({
     <>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-10 pt-4"
+        contentContainerClassName="pb-10"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -278,9 +279,9 @@ export default function Account({
           eyebrow="Fashion Hub Member"
           title="My Account"
           subtitle="Profile, orders, addresses & security."
-          className="mb-4"
         />
 
+        <PageContainer className="pt-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
@@ -454,6 +455,7 @@ export default function Account({
             Sign out of your account
           </Text>
         </Pressable>
+        </PageContainer>
       </ScrollView>
 
       <Modal

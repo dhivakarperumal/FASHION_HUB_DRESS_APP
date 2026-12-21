@@ -35,6 +35,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 import {
@@ -768,27 +769,29 @@ export default function Checkout({
 
   if (isLoading && !items.length) {
     return (
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading checkout"
-        className="flex-1 pt-5"
-      >
-        <SkeletonBlock className="h-7 w-40" />
-        <SkeletonBlock className="mt-2 h-4 w-56" />
-        <ItemListSkeleton count={2} className="mt-5" />
-        <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
-          <SkeletonBlock className="h-4 w-32" />
-          <SkeletonBlock className="mt-4 h-3 w-full" />
-          <SkeletonBlock className="mt-3 h-3 w-3/4" />
-          <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+      <PageContainer className="flex-1 pt-5">
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading checkout"
+          className="flex-1"
+        >
+          <SkeletonBlock className="h-7 w-40" />
+          <SkeletonBlock className="mt-2 h-4 w-56" />
+          <ItemListSkeleton count={2} className="mt-5" />
+          <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
+            <SkeletonBlock className="h-4 w-32" />
+            <SkeletonBlock className="mt-4 h-3 w-full" />
+            <SkeletonBlock className="mt-3 h-3 w-3/4" />
+            <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+          </View>
         </View>
-      </View>
+      </PageContainer>
     );
   }
 
   if (cartError && !items.length) {
     return (
-      <View className="flex-1 justify-center">
+      <PageContainer className="flex-1 justify-center">
         <Text accessibilityRole="alert" className="text-sm text-danger">
           {cartError}
         </Text>
@@ -799,27 +802,27 @@ export default function Checkout({
         >
           <Text className="text-sm font-bold text-primary">Retry</Text>
         </Pressable>
-      </View>
+      </PageContainer>
     );
   }
 
   if (!items.length) {
     return (
-      <View className="flex-1 items-center justify-center">
+      <PageContainer className="flex-1 items-center justify-center">
         <Text className="text-lg font-extrabold text-primary-dark">
           Your cart is empty
         </Text>
         <Text className="mt-2 text-center text-sm text-muted">
           Add some styles before heading to checkout.
         </Text>
-      </View>
+      </PageContainer>
     );
   }
 
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -836,6 +839,7 @@ export default function Checkout({
         subtitle="Confirm your delivery address and order total."
       />
 
+      <PageContainer className="pt-4">
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -1428,6 +1432,7 @@ export default function Checkout({
           ? 'Stock is confirmed and reduced when the server places your order.'
           : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
       </Text>
+      </PageContainer>
     </ScrollView>
   );
 }

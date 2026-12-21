@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import api from '../../api';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
@@ -84,7 +85,7 @@ export default function Wishlist({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-4"
+      contentContainerClassName="pb-28"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -99,6 +100,7 @@ export default function Wishlist({
         subtitle="Your saved styles, all in one place."
       />
 
+      <PageContainer className="pt-4">
       {loading ? (
         <ProductGridSkeleton className="mt-5" />
       ) : error && items.length === 0 ? (
@@ -169,6 +171,7 @@ export default function Wishlist({
           </Pressable>
         </View>
       )}
+      </PageContainer>
     </ScrollView>
   );
 }

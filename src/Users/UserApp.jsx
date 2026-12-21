@@ -110,6 +110,17 @@ function normalizeCartItem(item) {
   };
 }
 
+const FULL_BLEED_ROUTES = new Set([
+  'Shop',
+  'Cart',
+  'Wishlist',
+  'Account',
+  'About',
+  'Contact',
+  'Privacy',
+  'Checkout',
+]);
+
 const INNER_ROUTES = new Set([
   'ProductDetails',
   'Account',
@@ -579,106 +590,112 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         </View>
       ) : null}
 
-      <PageContainer className="flex-1">
-        {route === 'Shop' ? (
-          <Shop
-            key={`${shopFilters.category}-${shopFilters.gender}-${shopFilters.search}`}
-            initialCategory={shopFilters.category}
-            initialGender={shopFilters.gender}
-            initialSearch={shopFilters.search}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            wishlistIds={wishlistIds}
-          />
-        ) : route === 'Cart' ? (
-          <Cart
-            items={cartItems}
-            isLoading={cartLoading}
-            error={cartActionError}
-            onChangeQuantity={changeQuantity}
-            onRemoveItem={removeCartItem}
-            onContinueShopping={() => navigate('Shop')}
-            onContinueToCheckout={() => navigate('Checkout')}
-            onRetry={fetchCart}
-          />
-        ) : route === 'Checkout' ? (
-          <Checkout
-            items={cartItems}
-            isLoading={cartLoading}
-            cartError={cartActionError}
-            onRetryCart={fetchCart}
-            onChangeQuantity={changeQuantity}
-            onRemoveItem={removeCartItem}
-            user={user}
-            onNavigationLockChange={setCheckoutNavigationLocked}
-            onOrderComplete={() => {
-              deleteCachedData(ordersMyCacheKey(userId));
-              setCheckoutNavigationLocked(false);
-              setAccountInitialSection('orders');
-              setRouteHistory(['Home']);
-              setRoute('Account');
-              fetchCart();
-            }}
-          />
-        ) : route === 'Wishlist' ? (
-          <Wishlist
-            userId={userId}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            onNavigate={navigate}
-            refreshKey={wishlistRefreshKey}
-            onRefreshIndicators={() =>
-              setWishlistRefreshKey(current => current + 1)
-            }
-          />
-        ) : route === 'Account' ? (
-          <Account
-            user={user}
-            initialSection={accountInitialSection}
-            onNavigate={navigate}
-            onLogout={onLogout}
-            onUserUpdate={onUserUpdate}
-            onSectionChange={setAccountInitialSection}
-          />
-        ) : route === 'More' ? (
-          <More
-            user={user}
-            onNavigate={navigate}
-            onLogout={onLogout}
-            onUserUpdate={onUserUpdate}
-          />
-        ) : route === 'About' ? (
-          <About onNavigate={navigate} />
-        ) : route === 'Contact' ? (
-          <Contact />
-        ) : route === 'Privacy' ? (
-          <PrivacyPolicy onNavigate={navigate} />
-        ) : route === 'ProductDetails' ? (
-          <ProductDetails
-            initialProduct={selectedProduct}
-            onBack={handleBack}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onToggleWishlist={toggleWishlist}
-            isWishlisted={wishlistIds.has(
-              String(getProductId(selectedProduct)),
-            )}
-          />
+      <View className="flex-1">
+        {FULL_BLEED_ROUTES.has(route) ? (
+          route === 'Shop' ? (
+            <Shop
+              key={`${shopFilters.category}-${shopFilters.gender}-${shopFilters.search}`}
+              initialCategory={shopFilters.category}
+              initialGender={shopFilters.gender}
+              initialSearch={shopFilters.search}
+              onAddToCart={addToCart}
+              onBuyNow={buyNow}
+              onOpenProduct={openProduct}
+              onToggleWishlist={toggleWishlist}
+              wishlistIds={wishlistIds}
+            />
+          ) : route === 'Cart' ? (
+            <Cart
+              items={cartItems}
+              isLoading={cartLoading}
+              error={cartActionError}
+              onChangeQuantity={changeQuantity}
+              onRemoveItem={removeCartItem}
+              onContinueShopping={() => navigate('Shop')}
+              onContinueToCheckout={() => navigate('Checkout')}
+              onRetry={fetchCart}
+            />
+          ) : route === 'Checkout' ? (
+            <Checkout
+              items={cartItems}
+              isLoading={cartLoading}
+              cartError={cartActionError}
+              onRetryCart={fetchCart}
+              onChangeQuantity={changeQuantity}
+              onRemoveItem={removeCartItem}
+              user={user}
+              onNavigationLockChange={setCheckoutNavigationLocked}
+              onOrderComplete={() => {
+                deleteCachedData(ordersMyCacheKey(userId));
+                setCheckoutNavigationLocked(false);
+                setAccountInitialSection('orders');
+                setRouteHistory(['Home']);
+                setRoute('Account');
+                fetchCart();
+              }}
+            />
+          ) : route === 'Wishlist' ? (
+            <Wishlist
+              userId={userId}
+              onAddToCart={addToCart}
+              onBuyNow={buyNow}
+              onOpenProduct={openProduct}
+              onToggleWishlist={toggleWishlist}
+              onNavigate={navigate}
+              refreshKey={wishlistRefreshKey}
+              onRefreshIndicators={() =>
+                setWishlistRefreshKey(current => current + 1)
+              }
+            />
+          ) : route === 'Account' ? (
+            <Account
+              user={user}
+              initialSection={accountInitialSection}
+              onNavigate={navigate}
+              onLogout={onLogout}
+              onUserUpdate={onUserUpdate}
+              onSectionChange={setAccountInitialSection}
+            />
+          ) : route === 'About' ? (
+            <About onNavigate={navigate} />
+          ) : route === 'Contact' ? (
+            <Contact />
+          ) : (
+            <PrivacyPolicy onNavigate={navigate} />
+          )
         ) : (
-          <Home
-            onNavigate={navigate}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            wishlistIds={wishlistIds}
-          />
+          <PageContainer className="flex-1">
+            {route === 'More' ? (
+              <More
+                user={user}
+                onNavigate={navigate}
+                onLogout={onLogout}
+                onUserUpdate={onUserUpdate}
+              />
+            ) : route === 'ProductDetails' ? (
+              <ProductDetails
+                initialProduct={selectedProduct}
+                onBack={handleBack}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+                onToggleWishlist={toggleWishlist}
+                isWishlisted={wishlistIds.has(
+                  String(getProductId(selectedProduct)),
+                )}
+              />
+            ) : (
+              <Home
+                onNavigate={navigate}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+                onOpenProduct={openProduct}
+                onToggleWishlist={toggleWishlist}
+                wishlistIds={wishlistIds}
+              />
+            )}
+          </PageContainer>
         )}
-      </PageContainer>
+      </View>
 
       {!isInnerRoute ? (
         <UserBottomBar

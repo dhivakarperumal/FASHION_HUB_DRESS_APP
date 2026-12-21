@@ -15,6 +15,7 @@ import SearchIcon from 'lucide-react-native/icons/search';
 import SlidersHorizontalIcon from 'lucide-react-native/icons/sliders-horizontal';
 import XIcon from 'lucide-react-native/icons/x';
 import { colors } from '../../theme/colors';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
@@ -242,7 +243,7 @@ export default function Shop({
     <>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-4"
+        contentContainerClassName="pb-28"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -258,7 +259,8 @@ export default function Shop({
           subtitle="Discover your style"
         />
 
-        <View className="mt-4 h-12 flex-row items-center rounded-full border border-border bg-surface px-4">
+        <PageContainer className="pt-4">
+        <View className="h-12 flex-row items-center rounded-full border border-border bg-surface px-4">
           <SearchIcon color={colors.muted} size={19} />
           <TextInput
             accessibilityLabel="Search products"
@@ -406,6 +408,7 @@ export default function Shop({
             </Text>
           </View>
         )}
+        </PageContainer>
       </ScrollView>
 
       <ShopFilterDrawer

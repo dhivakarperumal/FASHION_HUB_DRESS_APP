@@ -13,6 +13,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import { ItemListSkeleton } from '../Components/Skeleton';
 
@@ -44,7 +45,7 @@ export default function Cart({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-4"
+      contentContainerClassName="pb-28"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshCart} />
@@ -60,6 +61,7 @@ export default function Cart({
         }
       />
 
+      <PageContainer className="pt-4">
       {isLoading && !items.length ? (
         <ItemListSkeleton className="mt-5" />
       ) : error && !items.length ? (
@@ -183,6 +185,7 @@ export default function Cart({
           </Pressable>
         </View>
       )}
+      </PageContainer>
     </ScrollView>
   );
 }

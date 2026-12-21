@@ -7,8 +7,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import PageContainer from './PageContainer';
 
 const PAGE_HEADER_IMAGE = require('../../Images/pageheadermobile.png');
+// Exact natural dimensions of src/Images/pageheadermobile.png (2048 x 768 => 8:3)
+const IMAGE_ASPECT_RATIO = 2048 / 768;
 
 export default function PageHeader({
   title,
@@ -20,10 +23,10 @@ export default function PageHeader({
   const [containerWidth, setContainerWidth] = useState(0);
   const rawId = useId();
   const gradientId = `pageHdrScrim_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const headerWidth =
-    containerWidth > 0 ? containerWidth : Math.max(screenWidth * 0.92, 280);
-  // Shorter than the Home hero banner (0.58 aspect, min 210, max 430)
-  const headerHeight = Math.min(180, Math.max(124, Math.round(headerWidth * 0.36)));
+  const headerWidth = containerWidth > 0 ? containerWidth : Math.max(screenWidth, 300);
+  // Uses exact image aspect ratio so the entire image shows with zero cropping
+  // and stays shorter than the Home hero banner (0.58 aspect ratio).
+  const headerHeight = Math.round(headerWidth / IMAGE_ASPECT_RATIO);
 
   const handleLayout = event => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);
@@ -40,19 +43,16 @@ export default function PageHeader({
     >
       <View
         style={[styles.card, { height: headerHeight }]}
-        className="w-full overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
+        className="w-full overflow-hidden border-b-[3px] border-[#D8A940] bg-[#4A0034]"
       >
         <Image
           source={PAGE_HEADER_IMAGE}
-          resizeMode="cover"
+          resizeMode="contain"
           accessible={false}
           style={StyleSheet.absoluteFill}
         />
 
-        <View
-          pointerEvents="none"
-          className="absolute inset-0 overflow-hidden rounded-[17px]"
-        >
+        <View pointerEvents="none" className="absolute inset-0">
           <Svg
             width="100%"
             height="100%"
@@ -79,8 +79,8 @@ export default function PageHeader({
           </Svg>
         </View>
 
-        <View className="flex-1 justify-center py-2 pl-4 pr-2">
-          <View className="w-[54%] max-w-[320px]">
+        <PageContainer className="flex-1 justify-center py-2">
+          <View className="w-[50%] max-w-[360px]">
             {eyebrow ? (
               <Text
                 numberOfLines={1}
@@ -111,7 +111,7 @@ export default function PageHeader({
               </Text>
             ) : null}
           </View>
-        </View>
+        </PageContainer>
       </View>
     </View>
   );

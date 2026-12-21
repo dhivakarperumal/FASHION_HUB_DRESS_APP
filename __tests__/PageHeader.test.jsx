@@ -4,7 +4,7 @@ import { expect, test } from '@jest/globals';
 import { Image } from 'react-native';
 import PageHeader from '../src/Users/Components/PageHeader';
 
-test('renders eyebrow, title, subtitle, and background image with compact height', () => {
+test('renders full-width header using exact image ratio with zero cropping', () => {
   let screen;
 
   act(() => {
@@ -24,7 +24,10 @@ test('renders eyebrow, title, subtitle, and background image with compact height
   expect(
     screen.root.find(node => node.props.children === 'Discover your style'),
   ).toBeTruthy();
-  expect(screen.root.findAllByType(Image)).toHaveLength(1);
+
+  const images = screen.root.findAllByType(Image);
+  expect(images).toHaveLength(1);
+  expect(images[0].props.resizeMode).toBe('contain');
 
   const container = screen.root.find(
     node => node.props.accessibilityRole === 'header',
@@ -36,8 +39,8 @@ test('renders eyebrow, title, subtitle, and background image with compact height
   const phoneCard = screen.root.find(
     node => typeof node.props.style?.[1]?.height === 'number',
   );
-  // Hero banner is max(210, width * 0.58) => 210px at 360px
-  expect(phoneCard.props.style[1].height).toBeGreaterThanOrEqual(124);
+  // Exact 2048x768 ratio at 360px => 135px (smaller than hero banner 210px)
+  expect(phoneCard.props.style[1].height).toBe(135);
   expect(phoneCard.props.style[1].height).toBeLessThan(210);
 
   act(() => {
@@ -47,8 +50,8 @@ test('renders eyebrow, title, subtitle, and background image with compact height
   const tabletCard = screen.root.find(
     node => typeof node.props.style?.[1]?.height === 'number',
   );
-  // Hero banner is min(430, width * 0.58) => 430px at 800px
-  expect(tabletCard.props.style[1].height).toBe(180);
+  // Exact 2048x768 ratio at 800px => 300px (smaller than hero banner 430px)
+  expect(tabletCard.props.style[1].height).toBe(300);
   expect(tabletCard.props.style[1].height).toBeLessThan(430);
 
   act(() => {

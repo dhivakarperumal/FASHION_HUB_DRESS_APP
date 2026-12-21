@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { colors } from '../../theme/colors';
+import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 
 const CONTACT_DETAILS = [
@@ -108,7 +109,7 @@ export default function Contact() {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -119,9 +120,9 @@ export default function Contact() {
         eyebrow="Get In Touch"
         title="Contact Us"
         subtitle="We'd love to hear from you."
-        className="mb-4"
       />
 
+      <PageContainer className="pt-4">
       <View className="rounded-2xl border border-secondary/50 bg-surface p-4">
         <Text className="mb-3 text-lg font-extrabold text-primary">Our Contact Details</Text>
         <View className="gap-3">
@@ -265,6 +266,7 @@ export default function Contact() {
           );
         })}
       </View>
+      </PageContainer>
     </ScrollView>
   );
 }
