@@ -72,6 +72,40 @@ test('login validation uses the branded custom alert dialog', async () => {
   act(() => screen.unmount());
 });
 
+test('renders the correct field icons and full-width sign-in button', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const fieldIcons = screen.root.findAll(
+    node => node.props.color === '#5A135E' && node.props.size === 20,
+  );
+  expect(fieldIcons).toHaveLength(2);
+
+  const signInButton = screen.root.find(
+    node => node.props.accessibilityLabel === 'Sign in',
+  );
+  const signInStyles = signInButton.props.style({ pressed: false });
+  expect(signInStyles).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        width: '100%',
+        height: 54,
+        backgroundColor: '#4A1730',
+        borderWidth: 2,
+        borderColor: '#C9A45C',
+      }),
+    ]),
+  );
+
+  act(() => screen.unmount());
+});
+
 test('increases scroll padding when the keyboard opens', async () => {
   const listeners = {};
   const addListenerSpy = jest.spyOn(Keyboard, 'addListener')

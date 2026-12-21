@@ -14,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
   Defs,
-  Ellipse,
   LinearGradient,
   Path,
   Polygon,
@@ -754,6 +753,7 @@ const styles = StyleSheet.create({
   },
   signInOuter: {
     marginTop: 14,
+    width: '100%',
     height: 54,
     borderRadius: 27,
     justifyContent: 'center',
