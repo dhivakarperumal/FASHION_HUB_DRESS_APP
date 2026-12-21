@@ -25,7 +25,6 @@ import HouseIcon from 'lucide-react-native/icons/house';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 
-const MAX_BAR_WIDTH = 480;
 const GOLD_ACTIVE = '#FFD86B';
 const GOLD_ACTIVE_LIGHT = '#FFF0A8';
 const ICON_INACTIVE = '#FFFFFF';
@@ -321,22 +320,24 @@ export default function UserBottomBar({
 }) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const fallbackWidth = Math.min(Math.max(windowWidth - 16, 300), MAX_BAR_WIDTH);
+  const fallbackWidth = Math.max(windowWidth, 300);
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const barWidth = measuredWidth > 0 ? measuredWidth : fallbackWidth;
+  const safeBottom = Math.min(Math.max(insets.bottom, 0), 34);
 
   const cartSelected = activeRoute === 'Cart';
 
   const geo = useMemo(() => {
     const compact = barWidth < 350;
-    const padX = 5;
+    const padX = 0;
     const wingTop = compact ? 18 : 20;
     const barH = compact ? 58 : 62;
     const wingBottom = wingTop + barH;
-    const svgH = wingBottom + 5;
+    const totalFillH = barH + safeBottom;
+    const svgH = wingBottom + safeBottom;
     const leftX = padX;
     const rightX = barWidth - padX;
-    const r = compact ? 18 : 20;
+    const r = compact ? 16 : 18;
     const cx = barWidth / 2;
 
     const cartOuterR = compact ? 33 : 35.5;
@@ -350,20 +351,21 @@ export default function UserBottomBar({
     const rxEnd = cx + cartOuterR - 4;
     const shoulderEndY = cartCy + 8;
 
-    const wingPath = [
-      `M ${leftX + r} ${wingTop}`,
+    const topGoldPath = [
+      `M ${leftX} ${wingTop + r}`,
+      `A ${r} ${r} 0 0 1 ${leftX + r} ${wingTop}`,
       `L ${lxStart} ${wingTop}`,
       `C ${lxStart + shoulderSpan * 0.62} ${wingTop} ${lxEnd - shoulderSpan * 0.25} ${wingTop + 8} ${lxEnd} ${shoulderEndY}`,
       `Q ${cx} ${wingTop + barH * 0.78} ${rxEnd} ${shoulderEndY}`,
       `C ${rxEnd + shoulderSpan * 0.25} ${wingTop + 8} ${rxStart - shoulderSpan * 0.62} ${wingTop} ${rxStart} ${wingTop}`,
       `L ${rightX - r} ${wingTop}`,
       `A ${r} ${r} 0 0 1 ${rightX} ${wingTop + r}`,
-      `L ${rightX} ${wingBottom - r}`,
-      `A ${r} ${r} 0 0 1 ${rightX - r} ${wingBottom}`,
-      `L ${leftX + r} ${wingBottom}`,
-      `A ${r} ${r} 0 0 1 ${leftX} ${wingBottom - r}`,
-      `L ${leftX} ${wingTop + r}`,
-      `A ${r} ${r} 0 0 1 ${leftX + r} ${wingTop}`,
+    ].join(' ');
+
+    const wingPath = [
+      topGoldPath,
+      `L ${rightX} ${svgH}`,
+      `L ${leftX} ${svgH}`,
       'Z',
     ].join(' ');
 
@@ -378,9 +380,9 @@ export default function UserBottomBar({
     ].join(' ');
 
     const orbSize = compact ? 33 : 36;
-    const leafScale = compact ? 0.72 : 0.8;
+    const leafScale = compact ? 0.76 : 0.84;
 
-    const wingEdgeInset = compact ? 10 : 12;
+    const wingEdgeInset = barWidth > 540 ? (barWidth - 540) / 2 + 12 : compact ? 10 : 12;
     const leftWingLeft = leftX + wingEdgeInset;
     const leftWingWidth = Math.max(88, cx - cartOuterR - 4 - leftWingLeft);
     const rightWingLeft = cx + cartOuterR + 4;
@@ -389,6 +391,7 @@ export default function UserBottomBar({
     return {
       compact,
       barH,
+      totalFillH,
       wingTop,
       wingBottom,
       svgH,
@@ -399,6 +402,7 @@ export default function UserBottomBar({
       cartOuterR,
       cartInnerR,
       cartCy,
+      topGoldPath,
       wingPath,
       saddlePath,
       orbSize,
@@ -408,7 +412,7 @@ export default function UserBottomBar({
       rightWingLeft,
       rightWingWidth,
     };
-  }, [barWidth]);
+  }, [barWidth, safeBottom]);
 
   const handleLayout = event => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);
@@ -419,21 +423,16 @@ export default function UserBottomBar({
 
   const cartLabelColor = cartSelected ? GOLD_ACTIVE_LIGHT : ICON_INACTIVE;
 
-  const bottomOffset = Math.max(insets.bottom - 14, 2);
-
   return (
     <View
       pointerEvents="box-none"
-      style={[
-        styles.outerContainer,
-        { paddingBottom: bottomOffset },
-      ]}
+      style={styles.outerContainer}
     >
       <View
         onLayout={handleLayout}
         style={[
           styles.barShell,
-          { width: fallbackWidth, height: geo.svgH },
+          { height: geo.svgH },
         ]}
       >
         <Svg
@@ -577,19 +576,19 @@ export default function UserBottomBar({
             </LinearGradient>
           </Defs>
 
-          {/* Soft ambient shadow under the bar */}
+          {/* Soft ambient shadow above the top edge */}
           <Path
             d={geo.wingPath}
             fill="#2E001F"
-            opacity={0.18}
-            transform="translate(0, 4.5)"
+            opacity={0.14}
+            transform="translate(0, -2.5)"
           />
           <Circle
             cx={geo.cx}
-            cy={geo.cartCy + 4}
-            r={geo.cartOuterR + 1}
+            cy={geo.cartCy - 1.5}
+            r={geo.cartOuterR + 1.5}
             fill="#2E001F"
-            opacity={0.16}
+            opacity={0.14}
           />
 
           {/* Seamless cream-gold cradle collar hugging the concave notches */}
@@ -606,28 +605,28 @@ export default function UserBottomBar({
               x={geo.leftX}
               y={geo.wingTop}
               width={geo.rightX - geo.leftX}
-              height={geo.barH}
+              height={geo.totalFillH}
               fill="url(#wingBgGrad)"
             />
             <Rect
               x={geo.leftX}
               y={geo.wingTop}
               width={geo.rightX - geo.leftX}
-              height={geo.barH}
+              height={geo.totalFillH}
               fill="url(#leftMagentaGlow)"
             />
             <Rect
               x={geo.leftX}
               y={geo.wingTop}
               width={geo.rightX - geo.leftX}
-              height={geo.barH}
+              height={geo.totalFillH}
               fill="url(#rightMagentaGlow)"
             />
             <Rect
               x={geo.leftX}
               y={geo.wingTop}
               width={geo.rightX - geo.leftX}
-              height={geo.barH}
+              height={geo.totalFillH}
               fill="url(#bottomCenterGlow)"
             />
             <Path
@@ -635,42 +634,42 @@ export default function UserBottomBar({
                 geo.wingTop + 14
               } ${barWidth * 0.5} ${geo.wingBottom - 8} T ${geo.rightX} ${
                 geo.wingTop + 20
-              } L ${geo.rightX} ${geo.wingBottom} L ${geo.leftX} ${geo.wingBottom} Z`}
+              } L ${geo.rightX} ${geo.svgH} L ${geo.leftX} ${geo.svgH} Z`}
               fill="url(#silkWave)"
             />
             <Rect
               x={geo.leftX}
               y={geo.wingTop}
               width={geo.rightX - geo.leftX}
-              height={geo.barH}
+              height={geo.totalFillH}
               fill="url(#wingVertShade)"
             />
 
             <LeafCluster
-              originX={geo.leftX + 8}
-              originY={geo.wingBottom - 9}
+              originX={geo.leftX + 6}
+              originY={geo.wingBottom - 8}
               scale={geo.leafScale}
             />
             <LeafCluster
-              originX={geo.rightX - 8}
-              originY={geo.wingBottom - 9}
+              originX={geo.rightX - 6}
+              originY={geo.wingBottom - 8}
               mirror
               scale={geo.leafScale}
             />
           </G>
 
-          {/* Subtle dark plum inner bevel stroke */}
+          {/* Subtle dark plum inner bevel stroke along top contour */}
           <Path
-            d={geo.wingPath}
+            d={geo.topGoldPath}
             fill="none"
             stroke="#1D0014"
             strokeOpacity={0.55}
             strokeWidth={3.6}
           />
 
-          {/* Outer metallic gold wing rim */}
+          {/* Outer metallic gold top rim */}
           <Path
-            d={geo.wingPath}
+            d={geo.topGoldPath}
             fill="none"
             stroke="url(#goldBorderGrad)"
             strokeWidth={2.4}
@@ -679,7 +678,7 @@ export default function UserBottomBar({
 
           {/* Thin crisp inner champagne highlight on gold rim */}
           <Path
-            d={geo.wingPath}
+            d={geo.topGoldPath}
             fill="none"
             stroke="#FFF4BF"
             strokeOpacity={0.55}
@@ -687,32 +686,18 @@ export default function UserBottomBar({
           />
 
           {/* Specular lens glints along the gold border */}
-          <Ellipse cx={geo.cx} cy={geo.wingBottom} rx={32} ry={7} fill="url(#bottomFlare)" />
+          <Ellipse cx={geo.cx} cy={geo.cartCy + geo.cartOuterR + 1} rx={30} ry={6.5} fill="url(#bottomFlare)" />
           <Ellipse
-            cx={geo.leftX + geo.r + 30}
+            cx={geo.leftX + geo.r + 34}
             cy={geo.wingTop + 0.5}
-            rx={16}
+            rx={18}
             ry={3.2}
             fill="url(#rimGlint)"
           />
           <Ellipse
-            cx={geo.rightX - geo.r - 30}
+            cx={geo.rightX - geo.r - 34}
             cy={geo.wingTop + 0.5}
-            rx={16}
-            ry={3.2}
-            fill="url(#rimGlint)"
-          />
-          <Ellipse
-            cx={geo.leftX + geo.r + 18}
-            cy={geo.wingBottom - 0.5}
-            rx={14}
-            ry={3.2}
-            fill="url(#rimGlint)"
-          />
-          <Ellipse
-            cx={geo.rightX - geo.r - 18}
-            cy={geo.wingBottom - 0.5}
-            rx={14}
+            rx={18}
             ry={3.2}
             fill="url(#rimGlint)"
           />
@@ -920,11 +905,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 50,
-    alignItems: 'center',
-    paddingHorizontal: 8,
+    alignItems: 'stretch',
   },
   barShell: {
     position: 'relative',
+    width: '100%',
     ...Platform.select({
       ios: {
         shadowColor: '#3A0028',
