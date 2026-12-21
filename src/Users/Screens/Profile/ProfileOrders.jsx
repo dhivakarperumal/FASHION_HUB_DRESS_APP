@@ -187,19 +187,20 @@ function OrderDetail({ order }) {
         </View>
       ) : null}
 
-      {displayStatus !== 'Cancelled' ? (
-        <View className="rounded-xl border border-border bg-background px-3 py-4">
-          <View className="mb-3 flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center">
-              <TruckIcon color={colors['primary-dark']} size={16} />
-              <Text className="ml-2 text-sm font-bold text-primary-dark">
-                Order Tracking
-              </Text>
-            </View>
-            <Text className="rounded-full bg-primary/10 px-2.5 py-1 text-[9px] font-bold text-primary-dark">
-              Current: {displayStatus}
+      <View className="rounded-xl border border-border bg-background px-3 py-4">
+        <View className="mb-3 flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center">
+            <TruckIcon color={colors['primary-dark']} size={16} />
+            <Text className="ml-2 text-sm font-bold text-primary-dark">
+              Order Tracking
             </Text>
           </View>
+          <Text className="rounded-full bg-primary/10 px-2.5 py-1 text-[9px] font-bold text-primary-dark">
+            Current: {displayStatus}
+          </Text>
+        </View>
+        {displayStatus !== 'Cancelled' ? (
+          <>
           <View className="flex-row items-center">
             {TRACKING_STEPS.map((label, index) => {
               const complete = step >= index;
@@ -210,18 +211,20 @@ function OrderDetail({ order }) {
                   className="flex-1 flex-row items-center"
                 >
                   <View
-                  className={`h-6 w-6 items-center justify-center rounded-full border ${
-                    complete ? 'border-primary bg-primary' : 'border-primary/40 bg-surface'
-                    }`}
-                >
-                  <Text
-                    className={`text-[9px] font-bold ${
-                      complete ? 'text-surface' : 'text-primary'
+                    className={`h-6 w-6 items-center justify-center rounded-full border ${
+                      complete
+                        ? 'border-primary bg-primary'
+                        : 'border-primary/40 bg-surface'
                     }`}
                   >
-                    {index + 1}
-                  </Text>
-                </View>
+                    <Text
+                      className={`text-[9px] font-bold ${
+                        complete ? 'text-surface' : 'text-primary'
+                      }`}
+                    >
+                      {index + 1}
+                    </Text>
+                  </View>
                   {index < TRACKING_STEPS.length - 1 ? (
                     <View
                       className={`h-[2px] flex-1 ${
@@ -229,29 +232,35 @@ function OrderDetail({ order }) {
                       }`}
                     />
                   ) : null}
-                </View>
-              );
-            })}
-          </View>
-          <View className="mt-2 flex-row justify-between">
-            {TRACKING_STEPS.map((label, index) => (
-              <Text
-                key={label}
-                numberOfLines={1}
-                className={`w-[16.6%] text-center text-[8px] ${
+                    </View>
+                );
+              })}
+            </View>
+            <View className="mt-2 flex-row justify-between">
+              {TRACKING_STEPS.map((label, index) => (
+                <Text
+                    key={label}
+                    numberOfLines={1}
+                    className={`w-[16.6%] text-center text-[8px] ${
                   index <= step ? 'font-bold text-primary' : 'text-muted'
-                }`}
-              >
-                {label}
-              </Text>
-            ))}
-          </View>
-        </View>
-      ) : (
-        <Text className="mb-3 text-xs font-semibold text-danger">
-          This order was cancelled.
-        </Text>
-      )}
+                    }`}
+                >
+                    {label}
+                </Text>
+              ))}
+            </View>
+          </>
+        ) : (
+          <Text className="text-xs font-semibold text-danger">
+            This order was cancelled.
+          </Text>
+        )}
+        {order.cancellation_reason || order.cancellation_notes ? (
+          <Text className="mt-2 text-xs leading-4 text-muted">
+            {order.cancellation_reason || order.cancellation_notes}
+          </Text>
+        ) : null}
+      </View>
 
       <View className="rounded-xl border border-border bg-surface p-3">
         <View className="mb-3 flex-row items-center">
