@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -82,15 +83,38 @@ export default function ProductDetails({
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshRequests = useRef({ token: 0, pending: new Set() });
+
+  const finishRefresh = useCallback((token, section) => {
+    const request = refreshRequests.current;
+    if (request.token !== token || !request.pending.has(section)) return;
+    request.pending.delete(section);
+    if (request.pending.size === 0) setRefreshing(false);
+  }, []);
+
+  const refreshProduct = () => {
+    if (productId === null || productId === undefined) return;
+    const token = refreshRequests.current.token + 1;
+    refreshRequests.current = {
+      token,
+      pending: new Set(['product', 'reviews']),
+    };
+    setRefreshing(true);
+    setRetryKey(current => current + 1);
+    setReviewsRetryKey(current => current + 1);
+  };
 
   useEffect(() => {
     let active = true;
+    const refreshToken = refreshRequests.current.token;
     setProduct(initialProduct);
     setProductError('');
     setLoading(true);
 
     if (productId === null || productId === undefined) {
       setLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'product');
       return () => {
         active = false;
       };
@@ -112,22 +136,27 @@ export default function ProductDetails({
         );
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'product');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [initialProduct, productId, retryKey]);
+  }, [finishRefresh, initialProduct, productId, retryKey]);
 
   useEffect(() => {
     let active = true;
+    const refreshToken = refreshRequests.current.token;
     setReviews([]);
     setReviewsError('');
     setReviewsLoading(true);
 
     if (productId === null || productId === undefined) {
       setReviewsLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'reviews');
       return () => {
         active = false;
       };
@@ -151,13 +180,16 @@ export default function ProductDetails({
         );
       })
       .finally(() => {
-        if (active) setReviewsLoading(false);
+        if (active) {
+          setReviewsLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'reviews');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [productId, reviewsRetryKey]);
+  }, [finishRefresh, productId, reviewsRetryKey]);
 
   const variants = useMemo(() => getProductVariants(product), [product]);
   const variant = variants[variantIndex] || variants[0];
@@ -221,6 +253,9 @@ export default function ProductDetails({
       className="flex-1"
       contentContainerClassName="pb-10 pt-4"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshProduct} />
+      }
     >
       {productError ? (
         <View className="mb-4 rounded-xl border border-danger/20 bg-surface p-3">

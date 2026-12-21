@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -227,6 +228,30 @@ export default function Checkout({
     useState(false);
   const checkoutReference = useRef(createCheckoutReference());
   const navigationLocked = checkoutBusy || Boolean(pendingPayment);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshRequests = useRef({ token: 0, pending: new Set() });
+
+  const finishRefresh = useCallback((token, section) => {
+    const request = refreshRequests.current;
+    if (request.token !== token || !request.pending.has(section)) return;
+    request.pending.delete(section);
+    if (request.pending.size === 0) setRefreshing(false);
+  }, []);
+
+  const refreshCheckout = () => {
+    if (navigationLocked) return;
+    const token = refreshRequests.current.token + 1;
+    refreshRequests.current = {
+      token,
+      pending: new Set(['pricing', 'addresses', 'cart']),
+    };
+    setRefreshing(true);
+    setPricingRetryKey(current => current + 1);
+    setAddressesRetryKey(current => current + 1);
+    Promise.resolve(onRetryCart?.())
+      .catch(() => null)
+      .finally(() => finishRefresh(token, 'cart'));
+  };
 
   useEffect(() => {
     onNavigationLockChange?.(navigationLocked);
@@ -239,6 +264,7 @@ export default function Checkout({
 
   useEffect(() => {
     let active = true;
+    const refreshToken = refreshRequests.current.token;
     setPricingLoading(true);
     setPricingError('');
     Promise.all([
@@ -261,16 +287,20 @@ export default function Checkout({
         );
       })
       .finally(() => {
-        if (active) setPricingLoading(false);
+        if (active) {
+          setPricingLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'pricing');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [pricingRetryKey]);
+  }, [finishRefresh, pricingRetryKey]);
 
   useEffect(() => {
     let active = true;
+    const refreshToken = refreshRequests.current.token;
     setAddressesLoading(true);
     setAddressesError('');
     const request = user?.user_id ?? user?.id
@@ -291,13 +321,16 @@ export default function Checkout({
         );
       })
       .finally(() => {
-        if (active) setAddressesLoading(false);
+        if (active) {
+          setAddressesLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'addresses');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [addressesRetryKey, user?.user_id, user?.id]);
+  }, [addressesRetryKey, finishRefresh, user?.user_id, user?.id]);
 
   const subtotal = useMemo(
     () =>
@@ -750,6 +783,13 @@ export default function Checkout({
       contentContainerClassName="pb-10 pt-4"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refreshCheckout}
+          enabled={!navigationLocked}
+        />
+      }
     >
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
