@@ -207,7 +207,9 @@ function StaticHero({ bannerWidth, bannerHeight, onNavigate }) {
 
 function BannerCopy({ banner, onNavigate }) {
   const { width } = useWindowDimensions();
-  const title = String(banner.title || 'Step into your style');
+  const title = String(banner.mobile_title || banner.title || 'Step into your style');
+  const subtitle = banner.mobile_subtitle || banner.subtitle;
+  const description = banner.mobile_description || banner.description;
   const titleParts = title.split('&');
 
   return (
@@ -223,7 +225,7 @@ function BannerCopy({ banner, onNavigate }) {
         minimumFontScale={0.75}
         className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#FFE05C]"
       >
-        {banner.subtitle || 'Celebrate your beautiful style'}
+        {subtitle || 'Celebrate your beautiful style'}
       </Text>
       <View className="mt-1 flex-row items-center self-start">
         <View className="h-px w-16 bg-[#D8A940]" />
@@ -244,12 +246,12 @@ function BannerCopy({ banner, onNavigate }) {
           title
         )}
       </Text>
-      {banner.description ? (
+      {description ? (
         <Text
           numberOfLines={3}
           className="mt-1 text-[10px] leading-[14px] text-[#FFF7E5] sm:text-[14px] sm:leading-5"
         >
-          {banner.description}
+          {description}
         </Text>
       ) : null}
       <Pressable

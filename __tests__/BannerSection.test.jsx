@@ -21,6 +21,11 @@ test('uses each active banner mobile image for the hero slides', async () => {
         title: 'Women',
         image: '/women-desktop.png',
         mobile_image: '/women-mobile.png',
+        subtitle: 'Desktop subtitle',
+        mobile_subtitle: 'Mobile collection',
+        mobile_title: 'Fresh styles',
+        description: 'A new season collection',
+        mobile_description: 'Discover the latest looks.',
       },
       {
         id: 2,
@@ -55,4 +60,17 @@ test('uses each active banner mobile image for the hero slides', async () => {
     { uri: 'https://fashionhub.example/men-mobile.png' },
     { uri: 'https://fashionhub.example/kids.png' },
   ]);
+
+  const textContent = screen.root.findAll(
+    node => [
+      'Mobile collection',
+      'Fresh styles',
+      'Discover the latest looks.',
+      'Desktop subtitle',
+    ].includes(node.props.children),
+  ).map(node => node.props.children);
+  expect(textContent).toContain('Mobile collection');
+  expect(textContent).toContain('Fresh styles');
+  expect(textContent).toContain('Discover the latest looks.');
+  expect(textContent).not.toContain('Desktop subtitle');
 });
