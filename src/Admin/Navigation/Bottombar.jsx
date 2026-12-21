@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Image,
+  ImageBackground,
   Modal,
   Pressable,
   Text,
@@ -7,9 +9,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Polygon, Stop } from 'react-native-svg';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import ChartNoAxesColumnIcon from 'lucide-react-native/icons/chart-no-axes-column';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
+import Grid2X2PlusIcon from 'lucide-react-native/icons/grid-2x2-plus';
 import HouseIcon from 'lucide-react-native/icons/house';
 import PackageIcon from 'lucide-react-native/icons/package';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
@@ -22,22 +26,38 @@ const TABS = [
   { id: 'Home', label: 'Home', destination: 'Dashboard', icon: 'home' },
   { id: 'Products', label: 'Products', destination: 'Products', icon: 'products' },
   { id: 'Order', label: 'Order', destination: 'Orders', icon: 'orders' },
-  { id: 'More', label: 'More', destination: null, icon: 'more' },
+  { id: 'More', label: 'More', destination: 'More', icon: 'more' },
 ];
 
 const QUICK_ACTIONS = [
-  { label: 'Add Product', destination: 'AddProduct', icon: 'products' },
-  { label: 'Create Bill', destination: 'Billing', icon: 'billing' },
-  { label: 'Add Order', destination: 'AddOrder', icon: 'orders' },
-  { label: 'Add Customer', destination: 'AddCustomer', icon: 'customer' },
+  { label: 'View All Bills', destination: 'Billing', icon: 'billing' },
+  { label: 'Create New Bill', destination: 'CreateBill', icon: 'billing' },
 ];
 
-const MORE_LINKS = [
-  { label: 'Customers', destination: 'Customers', icon: 'customer' },
-  { label: 'Categories', destination: 'Categories', icon: 'categories' },
-  { label: 'Reports', destination: 'Reports', icon: 'reports' },
-  { label: 'Settings', destination: 'Settings', icon: 'settings' },
-];
+const ACTIVE_TAB_BY_ROUTE = {
+  Dashboard: 'Home',
+  Products: 'Products',
+  AddProduct: 'Products',
+  ProductDetails: 'Products',
+  Categories: 'Products',
+  Stock: 'Products',
+  Orders: 'Order',
+  AddOrder: 'Order',
+  OrderDetails: 'Order',
+  AddCustomer: 'More',
+  Customers: 'More',
+  Billing: 'More',
+  CreateBill: 'More',
+  TopTagOffers: 'More',
+  BannerManagement: 'More',
+  Coupons: 'More',
+  VideoManagement: 'More',
+  Reports: 'More',
+  Reviews: 'More',
+  Settings: 'More',
+  Profile: 'More',
+  More: 'More',
+};
 
 const ICONS = {
   home: HouseIcon,
@@ -48,12 +68,12 @@ const ICONS = {
   orders: ClipboardListIcon,
   customer: UserIcon,
   settings: SettingsIcon,
-  more: EllipsisIcon,
+  more: Grid2X2PlusIcon,
 };
 
-function NavigationIcon({ name, color, size = 22 }) {
+function NavigationIcon({ name, color, size = 22, strokeWidth = 2 }) {
   const Icon = ICONS[name] || EllipsisIcon;
-  return <Icon color={color} size={size} strokeWidth={2} />;
+  return <Icon color={color} size={size} strokeWidth={strokeWidth} />;
 }
 
 function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets }) {
@@ -92,21 +112,28 @@ function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets 
               <Text className="text-2xl leading-[27px] text-muted">×</Text>
             </Pressable>
           </View>
-          <View className="gap-2">
+          <View className="flex-row gap-3">
             {items.map((item) => (
               <Pressable
                 key={item.destination}
                 accessibilityRole="button"
                 onPress={() => onSelect(item)}
-                className="min-h-14 flex-row items-center rounded-[14px] bg-background px-3 active:opacity-70"
+                className="min-h-24 flex-1 items-center justify-center overflow-hidden rounded-[14px] border border-secondary/30 px-2 py-3 active:opacity-70"
               >
-                <View className="mr-3 h-[38px] w-[38px] items-center justify-center rounded-xl bg-background">
-                  <NavigationIcon name={item.icon} color={colors.secondary} size={22} />
+                <ImageBackground
+                  source={require('../../Images/header.png')}
+                  resizeMode="cover"
+                  className="absolute inset-0"
+                  accessible={false}
+                >
+                  <View className="absolute inset-0 bg-primary-dark/70" />
+                </ImageBackground>
+                <View className="z-10 mb-2 h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15">
+                  <NavigationIcon name={item.icon} color={colors.surface} size={22} />
                 </View>
-                <Text className="flex-1 text-sm font-semibold text-primary">
+                <Text className="z-10 text-center text-xs font-semibold text-surface">
                   {item.label}
                 </Text>
-                <Text className="ml-2 text-[26px] leading-7 text-muted">›</Text>
               </Pressable>
             ))}
           </View>
@@ -118,6 +145,7 @@ function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets 
 
 export default function Bottombar({
   activeTab,
+  activeRoute,
   onNavigate,
   onQuickAction,
 }) {
@@ -125,7 +153,9 @@ export default function Bottombar({
   const { width } = useWindowDimensions();
   const [selectedTab, setSelectedTab] = useState(activeTab || 'Home');
   const [openMenu, setOpenMenu] = useState(null);
-  const currentTab = activeTab || selectedTab;
+  const currentTab = activeRoute
+    ? ACTIVE_TAB_BY_ROUTE[activeRoute] || activeTab || 'More'
+    : activeTab || selectedTab;
   const barWidth = Math.min(width, 760);
 
   const navigate = (destination, tab) => {
@@ -144,14 +174,10 @@ export default function Bottombar({
     const activeKey = activeDestination === 'Orders' || activeDestination === 'AddOrder'
       ? 'Order'
       : activeDestination === 'Billing'
+        || activeDestination === 'CreateBill'
         ? 'More'
         : activeDestination;
     navigate(item.destination, activeKey);
-  };
-
-  const selectMoreLink = (item) => {
-    setOpenMenu(null);
-    navigate(item.destination, 'More');
   };
 
   return (
@@ -161,51 +187,64 @@ export default function Bottombar({
         className="absolute bottom-0 left-0 right-0 z-10 items-center"
       >
         <View
-          className="min-h-[76px] max-w-[760px] flex-row items-center justify-between rounded-t-[22px] border-t border-border bg-surface px-[7px] pt-2.5 shadow-lg"
-          style={{
-            width: barWidth,
-            paddingBottom: Math.max(insets.bottom, 8),
-          }}
+          className="relative max-w-[760px]"
+          style={{ width: barWidth }}
         >
-          {TABS.slice(0, 2).map((tab) => (
-            <NavigationItem
-              key={tab.id}
-              tab={tab}
-              active={currentTab === tab.id}
-              onPress={() => navigate(tab.destination, tab.id)}
-            />
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open quick actions"
-            accessibilityHint="Add a product, create a bill, add an order, or add a customer"
-            onPress={() => setOpenMenu('quick')}
-            className="h-[76px] min-w-0 flex-1 -mt-[25px] items-center justify-start active:opacity-80 active:scale-95"
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 overflow-hidden border-t border-[#C9A45C]/70"
           >
-            <View className="h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-surface bg-primary shadow-lg">
-              <Text className="mt-[-2px] text-[34px] font-light leading-[38px] text-surface">
-                +
-              </Text>
-            </View>
-            <Text className="mt-px text-center text-[9px] font-bold text-primary">
-              Quick Add
-            </Text>
-          </Pressable>
-          {TABS.slice(2).map((tab) => (
-            <NavigationItem
-              key={tab.id}
-              tab={tab}
-              active={currentTab === tab.id}
-              onPress={() => {
-                if (tab.id === 'More') {
-                  setSelectedTab('More');
-                  setOpenMenu('more');
-                  return;
-                }
-                navigate(tab.destination, tab.id);
-              }}
+            <Image
+              source={require('../../Images/header.png')}
+              resizeMode="cover"
+              className="h-full w-full"
+              accessible={false}
             />
-          ))}
+            <View className="absolute inset-0 bg-[#2A0B1B]/55" />
+          </View>
+          <View
+            className="relative min-h-[76px] flex-row items-center justify-between px-[7px] pt-2.5"
+            style={{ paddingBottom: Math.max(insets.bottom, 8) }}
+          >
+            {TABS.slice(0, 2).map((tab) => (
+              <NavigationItem
+                key={tab.id}
+                tab={tab}
+                active={currentTab === tab.id}
+                onPress={() => navigate(tab.destination, tab.id)}
+              />
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open quick actions"
+              accessibilityHint="View all bills or create a new bill"
+              onPress={() => setOpenMenu('quick')}
+              className="h-[76px] min-w-0 flex-1 -mt-[25px] items-center justify-start active:opacity-80 active:scale-95"
+            >
+              <View className="h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-white/90 bg-primary shadow-lg">
+                <Text className="mt-[-2px] text-[34px] font-light leading-[38px] text-white">
+                  +
+                </Text>
+              </View>
+              <Text className="mt-px text-center text-[9px] font-bold text-[#F4DDA7]">
+                Quick Add
+              </Text>
+            </Pressable>
+            {TABS.slice(2).map((tab) => (
+              <NavigationItem
+                key={tab.id}
+                tab={tab}
+                active={currentTab === tab.id}
+                onPress={() => {
+                  if (tab.id === 'More') {
+                      navigate(tab.destination, tab.id);
+                      return;
+                  }
+                  navigate(tab.destination, tab.id);
+                }}
+              />
+            ))}
+          </View>
         </View>
       </View>
       <MenuSheet
@@ -217,21 +256,72 @@ export default function Bottombar({
         onSelect={selectQuickAction}
         insets={insets}
       />
-      <MenuSheet
-        visible={openMenu === 'more'}
-        title="More"
-        subtitle="Explore admin tools"
-        items={MORE_LINKS}
-        onClose={() => setOpenMenu(null)}
-        onSelect={selectMoreLink}
-        insets={insets}
-      />
     </>
   );
 }
 
+const ACTIVE_BAR_STYLE = {
+  position: 'absolute',
+  top: -10,
+  width: '62%',
+  height: 3,
+  borderBottomLeftRadius: 3,
+  borderBottomRightRadius: 3,
+  backgroundColor: '#FFE8AD',
+  shadowColor: '#F4DDA7',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.85,
+  shadowRadius: 5,
+  elevation: 3,
+};
+
+const ACTIVE_SPOTLIGHT_STYLE = {
+  position: 'absolute',
+  top: -10,
+  left: 0,
+  right: 0,
+  height: 68,
+};
+
+const TAB_ITEM_STYLE = {
+  position: 'relative',
+  height: 58,
+  minWidth: 0,
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingHorizontal: 1,
+};
+
+const ICON_WRAP_STYLE = {
+  width: 30,
+  height: 30,
+  marginBottom: 3,
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const ACTIVE_LABEL_STYLE = {
+  textAlign: 'center',
+  fontSize: 10,
+  lineHeight: 13,
+  fontWeight: '700',
+  letterSpacing: 0.25,
+  color: '#FFE8AD',
+};
+
+const INACTIVE_LABEL_STYLE = {
+  textAlign: 'center',
+  fontSize: 10,
+  lineHeight: 13,
+  fontWeight: '500',
+  letterSpacing: 0.2,
+  color: 'rgba(255, 255, 255, 0.72)',
+};
+
 function NavigationItem({ tab, active, onPress }) {
-  const iconColor = active ? colors.primary : colors.muted;
+  const iconColor = active ? '#FFE8AD' : 'rgba(255, 255, 255, 0.72)';
+  const gradientId = `goldSpotlight-${tab.id}`;
 
   return (
     <Pressable
@@ -239,22 +329,45 @@ function NavigationItem({ tab, active, onPress }) {
       accessibilityLabel={tab.label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className="relative h-[58px] min-w-0 flex-1 items-center justify-center px-px active:opacity-70"
+      className="active:opacity-75"
+      style={TAB_ITEM_STYLE}
     >
       {active ? (
-        <View className="absolute -top-2.5 h-[3px] w-[18px] rounded-full bg-accent" />
+        <>
+          <View pointerEvents="none" style={ACTIVE_SPOTLIGHT_STYLE}>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+            >
+              <Defs>
+                <LinearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor="#F4DDA7" stopOpacity="0.34" />
+                  <Stop offset="45%" stopColor="#F4DDA7" stopOpacity="0.13" />
+                  <Stop offset="100%" stopColor="#F4DDA7" stopOpacity="0" />
+                </LinearGradient>
+              </Defs>
+              <Polygon
+                points="19,0 81,0 98,100 2,100"
+                fill={`url(#${gradientId})`}
+              />
+            </Svg>
+          </View>
+          <View pointerEvents="none" style={ACTIVE_BAR_STYLE} />
+        </>
       ) : null}
-      <View
-        className={`mb-0.5 h-[30px] w-[34px] items-center justify-center rounded-xl ${
-          active ? 'bg-background' : ''
-        }`}
-      >
-        <NavigationIcon name={tab.icon} color={iconColor} />
+      <View style={ICON_WRAP_STYLE}>
+        <NavigationIcon
+          name={tab.icon}
+          color={iconColor}
+          size={active ? 22 : 21}
+          strokeWidth={active ? 2.3 : 1.75}
+        />
       </View>
       <Text
-        className={`text-center text-[10px] tracking-[0.1px] ${
-          active ? 'font-bold text-primary' : 'font-medium text-muted'
-        }`}
+        numberOfLines={1}
+        style={active ? ACTIVE_LABEL_STYLE : INACTIVE_LABEL_STYLE}
       >
         {tab.label}
       </Text>

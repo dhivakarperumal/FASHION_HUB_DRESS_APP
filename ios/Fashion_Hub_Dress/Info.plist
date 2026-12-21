@@ -42,6 +42,8 @@
 		<string>phonepe</string>
 		<string>paytmmp</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select product photos and size charts to upload to your catalog.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
