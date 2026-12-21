@@ -48,6 +48,7 @@ const EMPTY_PRODUCT = {
   category: '',
   quantity: 1,
   price: 0,
+  image: '',
 };
 
 function formatCurrency(value) {
@@ -375,6 +376,26 @@ function ProductCard({ product, addedQuantity, onAdd }) {
   );
 }
 
+function CartProductImage({ uri, name }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <View className="h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#FAF3EE]">
+      {uri && !imageFailed ? (
+        <Image
+          accessibilityLabel={`${name || 'Product'} image`}
+          className="h-full w-full"
+          onError={() => setImageFailed(true)}
+          resizeMode="cover"
+          source={{ uri }}
+        />
+      ) : (
+        <PackageIcon color={colors.secondary} size={21} strokeWidth={1.8} />
+      )}
+    </View>
+  );
+}
+
 function Field({
   label,
   value,
@@ -520,6 +541,7 @@ export default function CreatenewBilling({ onNavigate }) {
   const [selectedProductId, setSelectedProductId] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
+  const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [productSearch, setProductSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [cart, setCart] = useState([]);
@@ -605,7 +627,16 @@ export default function CreatenewBilling({ onNavigate }) {
       ? selectedProduct.selectedSizes.map(String)
       : []
   );
-  const selectedStock = getAvailableStock(selectedProduct, selectedColor, selectedSize);
+  const selectedStockByVariant = getAvailableStock(selectedProduct, selectedColor, selectedSize);
+  const rawProductStock = Number(selectedProduct?.total_stock);
+  const productStock = variants.length === 0
+    && selectedProduct?.total_stock != null
+    && selectedProduct.total_stock !== ''
+    && Number.isSafeInteger(rawProductStock)
+    && rawProductStock >= 0
+    ? rawProductStock
+    : null;
+  const selectedStock = selectedStockByVariant ?? productStock;
 
   const subtotal = cart.reduce(
     (sum, product) => sum + (Number(product.price) || 0) * (Number(product.quantity) || 1),
@@ -637,10 +668,15 @@ export default function CreatenewBilling({ onNavigate }) {
       ? quantity + product.quantity
       : quantity
   ), 0);
+  const remainingStock = selectedStock == null
+    ? null
+    : Math.max(0, selectedStock - selectedCartQuantity);
   const canAddProduct = Boolean(selectedProduct)
     && (!variants.length || Boolean(selectedColor))
     && (availableSizes.length === 0 || Boolean(selectedSize))
-    && (selectedStock == null || selectedCartQuantity < selectedStock);
+    && Number.isSafeInteger(selectedQuantity)
+    && selectedQuantity > 0
+    && (remainingStock == null || selectedQuantity <= remainingStock);
   const productCategories = useMemo(() => [...new Set(
     catalogProducts.map((product) => String(product.category || 'Uncategorized')),
   )].sort((a, b) => a.localeCompare(b)), [catalogProducts]);
@@ -709,6 +745,7 @@ export default function CreatenewBilling({ onNavigate }) {
     const product = catalogProducts.find((row) => String(row.id) === String(item.value));
     const nextVariants = getProductVariants(product);
     setSelectedProductId(String(item.value));
+    setSelectedQuantity(1);
     setSelectedColor(nextVariants.length === 1 ? nextVariants[0].color : '');
     setSelectedSize(
       nextVariants.length === 1 && nextVariants[0].sizes.length === 1
@@ -734,6 +771,8 @@ export default function CreatenewBilling({ onNavigate }) {
       category: selectedProduct.category || '',
       price: productPrice,
       stock: selectedStock,
+      quantity: selectedQuantity,
+      image: getProductImage(selectedProduct) || '',
     };
     setCart((current) => {
       const index = current.findIndex((product) => (
@@ -744,13 +783,19 @@ export default function CreatenewBilling({ onNavigate }) {
       if (index < 0) return [...current, nextProduct];
       return current.map((product, productIndex) => (
         productIndex === index
-          ? { ...product, quantity: product.quantity + 1 }
+          ? {
+              ...product,
+              quantity: selectedStock == null
+                ? product.quantity + selectedQuantity
+                : Math.min(product.quantity + selectedQuantity, selectedStock),
+            }
           : product
       ));
     });
     setSelectedProductId('');
     setSelectedColor('');
     setSelectedSize('');
+    setSelectedQuantity(1);
     setShowVariantSheet(false);
   };
 
@@ -761,6 +806,7 @@ export default function CreatenewBilling({ onNavigate }) {
     setSelectedProductId('');
     setSelectedColor('');
     setSelectedSize('');
+    setSelectedQuantity(1);
     setProductSearch('');
     setCategoryFilter('');
     setDiscountInput('');
@@ -775,8 +821,10 @@ export default function CreatenewBilling({ onNavigate }) {
   const changeQuantity = (index, delta) => {
     setCart((current) => current.map((item, itemIndex) => {
       if (itemIndex !== index) return item;
-      const quantity = Math.max(1, item.quantity + delta);
-      return item.stock != null ? { ...item, quantity: Math.min(quantity, item.stock) } : { ...item, quantity };
+      const quantity = item.quantity + delta;
+      if (!Number.isSafeInteger(quantity) || quantity < 1) return item;
+      if (item.stock != null && quantity > item.stock) return item;
+      return { ...item, quantity };
     }));
   };
 
@@ -1034,6 +1082,7 @@ export default function CreatenewBilling({ onNavigate }) {
         ) : cart.map((product, index) => (
           <View key={`${product.product_id}-${product.color}-${product.size}-${index}`} className="rounded-xl border border-border bg-background p-3.5">
             <View className="flex-row items-start justify-between gap-3">
+              <CartProductImage uri={product.image} name={product.product_name} />
               <View className="min-w-0 flex-1">
                 <Text numberOfLines={2} className="text-sm font-bold text-text">{product.product_name}</Text>
                 <Text className="mt-1 text-xs text-muted">
@@ -1053,6 +1102,7 @@ export default function CreatenewBilling({ onNavigate }) {
             <View className="mt-3 flex-row items-center justify-between border-t border-border pt-3">
               <View className="flex-row items-center gap-3">
                 <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={`Decrease quantity for ${product.product_name}`}
                   disabled={product.quantity <= 1}
                   onPress={() => changeQuantity(index, -1)}
@@ -1060,8 +1110,14 @@ export default function CreatenewBilling({ onNavigate }) {
                 >
                   <MinusIcon color={colors.primary} size={15} />
                 </Pressable>
-                <Text className="min-w-5 text-center text-sm font-bold text-text">{product.quantity}</Text>
+                <Text
+                  accessibilityLabel={`Quantity for ${product.product_name}`}
+                  className="min-w-5 text-center text-sm font-bold text-text"
+                >
+                  {product.quantity}
+                </Text>
                 <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={`Increase quantity for ${product.product_name}`}
                   disabled={product.stock != null && product.quantity >= product.stock}
                   onPress={() => changeQuantity(index, 1)}
@@ -1176,6 +1232,7 @@ export default function CreatenewBilling({ onNavigate }) {
                 key={`${product.product_id}-${product.color}-${product.size}-${index}`}
                 className="flex-row items-start justify-between gap-3 rounded-xl border border-border bg-background p-3.5"
               >
+                <CartProductImage uri={product.image} name={product.product_name} />
                 <View className="min-w-0 flex-1">
                   <Text className="text-sm font-bold text-text">{product.product_name}</Text>
                   <Text className="mt-1 text-xs text-muted">
@@ -1281,6 +1338,7 @@ export default function CreatenewBilling({ onNavigate }) {
                           key={variant.color}
                           onPress={() => {
                             setSelectedColor(variant.color);
+                            setSelectedQuantity(1);
                             setSelectedSize(variant.sizes.length === 1 ? variant.sizes[0] : '');
                           }}
                           className={`rounded-full border px-3.5 py-2 ${
@@ -1308,7 +1366,10 @@ export default function CreatenewBilling({ onNavigate }) {
                           accessibilityRole="button"
                           accessibilityState={{ selected }}
                           key={String(size)}
-                          onPress={() => setSelectedSize(String(size))}
+                          onPress={() => {
+                            setSelectedSize(String(size));
+                            setSelectedQuantity(1);
+                          }}
                           className={`min-w-11 items-center rounded-lg border px-3.5 py-2.5 ${
                             selected ? 'border-primary bg-primary' : 'border-border bg-background'
                           }`}
@@ -1323,24 +1384,55 @@ export default function CreatenewBilling({ onNavigate }) {
                 </View>
               ) : null}
 
-              {selectedStock != null ? (
+              {remainingStock != null ? (
                 <Text className="mb-3 text-xs font-semibold text-muted">
-                  {selectedStock} available in this variant
+                  {remainingStock} available in this variant
                 </Text>
               ) : null}
+
+              <View className="mb-3 flex-row items-center justify-between rounded-xl bg-background px-3 py-2.5">
+                <View>
+                  <Text className="text-xs font-bold text-text">Quantity</Text>
+                  <Text className="mt-0.5 text-[10px] text-muted">Choose how many to add</Text>
+                </View>
+                <View className="flex-row items-center gap-3">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Decrease quantity"
+                    disabled={selectedQuantity <= 1}
+                    onPress={() => setSelectedQuantity((quantity) => Math.max(1, quantity - 1))}
+                    className="h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-40"
+                  >
+                    <MinusIcon color={colors.primary} size={16} />
+                  </Pressable>
+                  <Text accessibilityLabel={`Selected quantity ${selectedQuantity}`} className="min-w-5 text-center text-sm font-bold text-text">
+                    {selectedQuantity}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Increase quantity"
+                    disabled={remainingStock != null && selectedCartQuantity + selectedQuantity >= selectedStock}
+                    onPress={() => setSelectedQuantity((quantity) => quantity + 1)}
+                    className="h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-40"
+                  >
+                    <PlusIcon color={colors.primary} size={16} />
+                  </Pressable>
+                </View>
+              </View>
             </ScrollView>
 
             <Pressable
               accessibilityRole="button"
               disabled={!canAddProduct}
+              accessibilityLabel={`Add ${selectedQuantity} ${selectedQuantity === 1 ? 'item' : 'items'} to bill`}
               onPress={addProduct}
               className="mt-2 h-12 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
             >
               <PlusIcon color={colors.surface} size={18} />
               <Text className="text-sm font-extrabold text-surface">
-                {selectedStock != null && selectedCartQuantity >= selectedStock
+                {remainingStock === 0
                   ? 'Stock limit reached'
-                  : 'Add to bill'}
+                  : `Add ${selectedQuantity} ${selectedQuantity === 1 ? 'item' : 'items'} to bill`}
               </Text>
             </Pressable>
           </View>
@@ -1389,6 +1481,7 @@ export default function CreatenewBilling({ onNavigate }) {
           {currentStep === 1 ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Continue to preview"
               disabled={cart.length === 0}
               onPress={continueToPreview}
               className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
@@ -1399,6 +1492,7 @@ export default function CreatenewBilling({ onNavigate }) {
           {currentStep === 2 ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Continue to customer"
               onPress={continueToCustomer}
               className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
             >
@@ -1410,6 +1504,7 @@ export default function CreatenewBilling({ onNavigate }) {
           {currentStep === 3 ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Continue to summary"
               onPress={continueToSummary}
               className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
             >
