@@ -18,6 +18,7 @@ import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
 import ProductCard from '../Components/ProductCard';
+import { showToast } from '../Components/Toast';
 import { ProductGridSkeleton } from '../Components/Skeleton';
 import ShopFilterDrawer from './ShopFilterDrawer';
 import useProducts from '../hooks/useProducts';
@@ -228,6 +229,11 @@ export default function Shop({
     setRating(0);
     setOffersOnly(false);
     setSortBy('featured');
+    showToast({
+      type: 'info',
+      title: 'Filters cleared',
+      message: 'Showing all available styles.',
+    });
   };
 
   const refreshProducts = async () => {

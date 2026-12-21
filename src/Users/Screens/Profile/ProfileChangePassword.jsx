@@ -11,6 +11,7 @@ import EyeIcon from 'lucide-react-native/icons/eye';
 import EyeOffIcon from 'lucide-react-native/icons/eye-off';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
+import { showToast } from '../../Components/Toast';
 
 const PASSWORD_FIELDS = [
   ['current', 'Current password', 'current-password'],
@@ -30,18 +31,21 @@ export default function ProfileChangePassword() {
 
   const updatePassword = async () => {
     if (!passwords.current) {
-      setFeedback({ type: 'error', text: 'Enter your current password.' });
+      const text = 'Enter your current password.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check password', message: text });
       return;
     }
     if (passwords.next.length < 8) {
-      setFeedback({
-        type: 'error',
-        text: 'Your new password must be at least 8 characters.',
-      });
+      const text = 'Your new password must be at least 8 characters.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check password', message: text });
       return;
     }
     if (passwords.next !== passwords.confirm) {
-      setFeedback({ type: 'error', text: 'The new passwords do not match.' });
+      const text = 'The new passwords do not match.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check password', message: text });
       return;
     }
 
@@ -54,12 +58,13 @@ export default function ProfileChangePassword() {
       });
       setPasswords({ current: '', next: '', confirm: '' });
       setVisibleFields({});
-      setFeedback({ type: 'success', text: 'Password updated successfully.' });
+      const text = 'Password updated successfully.';
+      setFeedback({ type: 'success', text });
+      showToast({ type: 'success', title: 'Password changed', message: text });
     } catch (error) {
-      setFeedback({
-        type: 'error',
-        text: error?.message || 'Unable to update your password.',
-      });
+      const text = error?.message || 'Unable to update your password.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Password update failed', message: text });
     } finally {
       setSaving(false);
     }

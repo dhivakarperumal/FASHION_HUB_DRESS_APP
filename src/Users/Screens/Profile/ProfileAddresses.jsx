@@ -16,6 +16,7 @@ import XIcon from 'lucide-react-native/icons/x';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
 import { SkeletonBlock } from '../../Components/Skeleton';
+import { showToast } from '../../Components/Toast';
 import {
   addressesCacheKey,
   getCachedData,
@@ -149,12 +150,14 @@ export default function ProfileAddresses({
     const validationError = validateAddress();
     if (validationError) {
       setFormError(validationError);
+      showToast({ type: 'error', title: 'Check address', message: validationError });
       return;
     }
+    const isEditing = Boolean(editingId);
     setSaving(true);
     setFormError('');
     try {
-      const { data } = editingId
+      const { data } = isEditing
         ? await api.put(
             `/auth/me/addresses/${encodeURIComponent(editingId)}`,
             draft,
@@ -167,8 +170,17 @@ export default function ProfileAddresses({
       setAddresses(data.addresses);
       setEditorVisible(false);
       setEditingId(null);
+      showToast({
+        type: 'success',
+        title: isEditing ? 'Address updated' : 'Address added',
+        message: isEditing
+          ? 'Your delivery address has been updated.'
+          : 'New delivery address saved to your account.',
+      });
     } catch (error) {
-      setFormError(error?.message || 'Could not save this address.');
+      const message = error?.message || 'Could not save this address.';
+      setFormError(message);
+      showToast({ type: 'error', title: 'Save failed', message });
     } finally {
       setSaving(false);
     }
@@ -188,9 +200,16 @@ export default function ProfileAddresses({
       setCachedData(cacheKey, data.addresses);
       setAddresses(data.addresses);
       setAddressToDelete(null);
+      showToast({
+        type: 'info',
+        title: 'Address deleted',
+        message: 'Saved delivery address removed.',
+      });
     } catch (error) {
-      setLoadError(error?.message || 'Could not delete this address.');
+      const message = error?.message || 'Could not delete this address.';
+      setLoadError(message);
       setAddressToDelete(null);
+      showToast({ type: 'error', title: 'Delete failed', message });
     } finally {
       setDeleting(false);
     }

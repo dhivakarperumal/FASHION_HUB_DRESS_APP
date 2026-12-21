@@ -18,6 +18,7 @@ import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { setTokenCache } from '../api';
 import { colors } from '../theme/colors';
+import { showToast } from '../Users/Components/Toast';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
@@ -67,8 +68,11 @@ export default function Login({
   }, [initialIdentifier]);
 
   const handleForgotPassword = () => {
-    setFeedback('Contact Fashion Hub studio support or your administrator to reset your password.');
+    const message =
+      'Contact Fashion Hub studio support or your administrator to reset your password.';
+    setFeedback(message);
     setFeedbackType('notice');
+    showToast({ type: 'info', title: 'Password reset', message });
   };
 
   const handleSubmit = async () => {
@@ -81,14 +85,18 @@ export default function Login({
     };
 
     if (!submittedForm.identifier || !submittedForm.password) {
-      setFeedback('Enter your email or mobile number and password to continue.');
+      const message = 'Enter your email or mobile number and password to continue.';
+      setFeedback(message);
       setFeedbackType('error');
+      showToast({ type: 'error', title: 'Sign in required', message });
       return;
     }
 
     if (!onLogin) {
-      setFeedback('Sign-in is not connected to the app session.');
+      const message = 'Sign-in is not connected to the app session.';
+      setFeedback(message);
       setFeedbackType('error');
+      showToast({ type: 'error', title: 'Sign in failed', message });
       return;
     }
 
@@ -116,8 +124,10 @@ export default function Login({
       setTokenCache(data.token);
       await onLogin(data.user, data.token);
     } catch (error) {
-      setFeedback(error?.message || 'Unable to sign in. Please try again.');
+      const message = error?.message || 'Unable to sign in. Please try again.';
+      setFeedback(message);
       setFeedbackType('error');
+      showToast({ type: 'error', title: 'Login failed', message });
     } finally {
       loginRequestInFlight.current = false;
       setIsSubmitting(false);

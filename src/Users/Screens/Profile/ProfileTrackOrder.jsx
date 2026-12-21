@@ -8,6 +8,7 @@ import {
 import SearchIcon from 'lucide-react-native/icons/search';
 import { colors } from '../../../theme/colors';
 import { SkeletonBlock } from '../../Components/Skeleton';
+import { showToast } from '../../Components/Toast';
 
 export default function ProfileTrackOrder({
   orders,
@@ -22,12 +23,16 @@ export default function ProfileTrackOrder({
   const searchOrder = () => {
     if (loading) return;
     if (ordersError) {
-      setError('Load your orders before tracking one.');
+      const message = 'Load your orders before tracking one.';
+      setError(message);
+      showToast({ type: 'error', title: 'Orders unavailable', message });
       return;
     }
     const value = reference.trim();
     if (!value) {
-      setError('Enter your order ID or order number.');
+      const message = 'Enter your order ID or order number.';
+      setError(message);
+      showToast({ type: 'warning', title: 'Enter order ID', message });
       return;
     }
 
@@ -38,11 +43,18 @@ export default function ProfileTrackOrder({
         String(candidate.order_no || '').trim().toLowerCase() === normalized,
     );
     if (!order) {
-      setError('We could not find that order. Check the ID or order number.');
+      const message = 'We could not find that order. Check the ID or order number.';
+      setError(message);
+      showToast({ type: 'error', title: 'Order not found', message });
       return;
     }
 
     setError('');
+    showToast({
+      type: 'success',
+      title: 'Order found',
+      message: order.order_no ? `Showing details for ${order.order_no}.` : 'Showing your order details.',
+    });
     onOrderFound(order);
   };
 

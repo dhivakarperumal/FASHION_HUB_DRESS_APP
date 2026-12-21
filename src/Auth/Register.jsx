@@ -20,6 +20,7 @@ import PhoneIcon from 'lucide-react-native/icons/phone';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import api from '../api';
 import { colors } from '../theme/colors';
+import { showToast } from '../Users/Components/Toast';
 
 const INPUT_CLASS = 'ml-3 h-full min-w-0 flex-1 text-sm font-medium text-text';
 
@@ -70,6 +71,7 @@ export default function Register({ onBackToLogin, onRegistered }) {
     const validationError = validateForm();
     if (validationError) {
       setFeedback(validationError);
+      showToast({ type: 'error', title: 'Check details', message: validationError });
       return;
     }
 
@@ -90,7 +92,9 @@ export default function Register({ onBackToLogin, onRegistered }) {
       }
       onRegistered?.(identifier);
     } catch (error) {
-      setFeedback(error?.message || 'Registration failed. Please try again.');
+      const message = error?.message || 'Registration failed. Please try again.';
+      setFeedback(message);
+      showToast({ type: 'error', title: 'Registration failed', message });
     } finally {
       requestInFlight.current = false;
       setIsSubmitting(false);

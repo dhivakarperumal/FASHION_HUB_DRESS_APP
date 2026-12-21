@@ -37,6 +37,7 @@ import {
 } from '../utils/catalog';
 import PageContainer from '../Components/PageContainer';
 import PageHeader from '../Components/PageHeader';
+import { showToast } from '../Components/Toast';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 import {
   CACHE_KEYS,
@@ -494,18 +495,28 @@ export default function Checkout({
           pinCode: reverseAddress.pinCode || current.pinCode,
         }));
         if (!reverseAddress.street) {
-          setLocationError(
-            'Location found, but its street address was unavailable. Enter the address manually; distance still uses your current location.',
-          );
+          const message =
+            'Location found, but its street address was unavailable. Enter the address manually; distance still uses your current location.';
+          setLocationError(message);
+          showToast({ type: 'warning', title: 'Location found', message });
+        } else {
+          showToast({
+            type: 'success',
+            title: 'Location updated',
+            message: 'Delivery address updated from your current location.',
+          });
         }
       } catch (error) {
         console.error('[Checkout] Could not resolve the current address:', error);
-        setLocationError(
-          'Location found, but address lookup failed. Enter the address manually; distance still uses your current location.',
-        );
+        const message =
+          'Location found, but address lookup failed. Enter the address manually; distance still uses your current location.';
+        setLocationError(message);
+        showToast({ type: 'warning', title: 'Address lookup failed', message });
       }
     } catch (error) {
-      setLocationError(error?.message || 'Could not get your current location.');
+      const message = error?.message || 'Could not get your current location.';
+      setLocationError(message);
+      showToast({ type: 'error', title: 'Location failed', message });
     } finally {
       setLocationBusy(false);
     }
@@ -526,11 +537,15 @@ export default function Checkout({
       .filter(([field]) => !String(address[field] || '').trim())
       .map(([, label]) => label);
     if (missing.length) {
-      setAddressError(`Enter your ${missing.join(', ')} before calculating delivery.`);
+      const message = `Enter your ${missing.join(', ')} before calculating delivery.`;
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Incomplete address', message });
       return;
     }
     if (!/^\d{6}$/.test(String(address.pinCode).trim())) {
-      setAddressError('Enter a valid 6-digit PIN code.');
+      const message = 'Enter a valid 6-digit PIN code.';
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Invalid PIN code', message });
       return;
     }
 
@@ -538,9 +553,16 @@ export default function Checkout({
     try {
       const location = await geocodeAddress(address);
       setCustomerLocation(location);
+      showToast({
+        type: 'success',
+        title: 'Delivery calculated',
+        message: 'Delivery charges updated for this address.',
+      });
     } catch (error) {
       console.error('[Checkout] Could not locate the delivery address:', error);
-      setAddressError(error?.message || 'Could not find this address.');
+      const message = error?.message || 'Could not find this address.';
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Address lookup failed', message });
     } finally {
       setAddressBusy(false);
     }
@@ -579,11 +601,18 @@ export default function Checkout({
         discountAmount: discount,
         cartSignature,
       });
-      setCouponCode(String(data.coupon.code).toUpperCase());
+      const code = String(data.coupon.code).toUpperCase();
+      setCouponCode(code);
+      showToast({
+        type: 'success',
+        title: 'Coupon applied',
+        message: `${code} applied — you saved ${formatCheckoutCurrency(discount)}.`,
+      });
     } catch (error) {
-      setCouponError(
-        error?.message || 'Could not apply this coupon. Please try again.',
-      );
+      const message =
+        error?.message || 'Could not apply this coupon. Please try again.';
+      setCouponError(message);
+      showToast({ type: 'error', title: 'Coupon failed', message });
     } finally {
       setCouponBusy(false);
     }
@@ -601,6 +630,13 @@ export default function Checkout({
         throw new Error('Payment was verified, but the order details are missing.');
       }
       setPendingPayment(null);
+      showToast({
+        type: 'success',
+        title: 'Order placed!',
+        message: data.order.order_no
+          ? `Order ${data.order.order_no} confirmed.`
+          : 'Your payment was verified and order is placed.',
+      });
       await onOrderComplete(data.order);
     } catch (error) {
       const errorData = error?.data;
@@ -610,15 +646,16 @@ export default function Checkout({
       } else {
         setPendingPayment(paymentDetails);
       }
-      setCheckoutError(
+      const message =
         [
           errorData?.message || error?.message,
           errorData?.paymentId ? `Payment ID: ${errorData.paymentId}` : '',
         ]
           .filter(Boolean)
           .join(' ') ||
-          'Payment confirmation failed. Retry confirmation before paying again.',
-      );
+        'Payment confirmation failed. Retry confirmation before paying again.';
+      setCheckoutError(message);
+      showToast({ type: 'error', title: 'Order failed', message });
     } finally {
       setCheckoutBusy(false);
     }
@@ -666,6 +703,13 @@ export default function Checkout({
     if (!order?.id && !order?.order_no) {
       throw new Error('The order was placed, but its details could not be loaded.');
     }
+    showToast({
+      type: 'success',
+      title: 'Order placed!',
+      message: order.order_no
+        ? `Order ${order.order_no} has been placed successfully.`
+        : 'Your order has been placed successfully.',
+    });
     await onOrderComplete(order);
   };
 
@@ -681,6 +725,7 @@ export default function Checkout({
     const validationError = validateCheckout();
     if (validationError) {
       setCheckoutError(validationError);
+      showToast({ type: 'error', title: 'Cannot place order', message: validationError });
       return;
     }
 
@@ -746,15 +791,17 @@ export default function Checkout({
       await verifyPayment(paymentDetails);
     } catch (error) {
       if (error?.code === 0 || error?.code === '0') {
-        setCheckoutError(
-          'Payment was cancelled. No payment was captured; you can try again.',
-        );
+        const message =
+          'Payment was cancelled. No payment was captured; you can try again.';
+        setCheckoutError(message);
+        showToast({ type: 'warning', title: 'Payment cancelled', message });
       } else {
-        setCheckoutError(
+        const message =
           error?.data?.message ||
-            error?.message ||
-            'Could not place your order. Please try again.',
-        );
+          error?.message ||
+          'Could not place your order. Please try again.';
+        setCheckoutError(message);
+        showToast({ type: 'error', title: 'Order failed', message });
       }
     } finally {
       setCheckoutBusy(false);
@@ -1244,9 +1291,15 @@ export default function Checkout({
               {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
               <Text
                 onPress={() => {
+                  const removedCode = activeCoupon.code;
                   setAppliedCoupon(null);
                   setCouponCode('');
                   setCouponError('');
+                  showToast({
+                    type: 'info',
+                    title: 'Coupon removed',
+                    message: `${removedCode} removed from this order.`,
+                  });
                 }}
                 className="font-bold text-primary"
               >

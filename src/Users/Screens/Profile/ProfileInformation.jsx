@@ -9,6 +9,7 @@ import {
 import CheckIcon from 'lucide-react-native/icons/check';
 import { colors } from '../../../theme/colors';
 import api from '../../../api';
+import { showToast } from '../../Components/Toast';
 
 const FIELD_CLASS =
   'mt-1 min-h-11 rounded-xl border border-secondary bg-[#FFF9F0] px-3 text-sm text-text';
@@ -37,18 +38,24 @@ export default function ProfileInformation({ profile, onProfileChange }) {
 
   const saveProfile = async () => {
     if (form.name.trim().length < 2) {
-      setFeedback({ type: 'error', text: 'Enter your full name.' });
+      const text = 'Enter your full name.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check profile', message: text });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setFeedback({ type: 'error', text: 'Enter a valid email address.' });
+      const text = 'Enter a valid email address.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check profile', message: text });
       return;
     }
     if (
       form.phone.trim() &&
       (form.phone.trim().length < 6 || form.phone.trim().length > 32)
     ) {
-      setFeedback({ type: 'error', text: 'Enter a valid phone number.' });
+      const text = 'Enter a valid phone number.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Check profile', message: text });
       return;
     }
 
@@ -70,14 +77,15 @@ export default function ProfileInformation({ profile, onProfileChange }) {
         phone: data.user.phone || '',
       });
       await onProfileChange?.(data.user);
-      setFeedback({ type: 'success', text: 'Profile information saved.' });
+      const text = 'Profile information saved.';
+      setFeedback({ type: 'success', text });
+      showToast({ type: 'success', title: 'Profile updated', message: text });
     } catch (error) {
-      setFeedback({
-        type: 'error',
-        text:
-          error?.message ||
-          'Profile was updated, but this device could not save the latest account details.',
-      });
+      const text =
+        error?.message ||
+        'Profile was updated, but this device could not save the latest account details.';
+      setFeedback({ type: 'error', text });
+      showToast({ type: 'error', title: 'Profile update failed', message: text });
     } finally {
       setSaving(false);
     }

@@ -27,6 +27,7 @@ import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
 import { clearScreenCache } from './src/Users/utils/screenCache';
 import { SkeletonBlock } from './src/Users/Components/Skeleton';
+import { ToastProvider, showToast } from './src/Users/Components/Toast';
 import { clearTokenCache, setTokenCache } from './src/api';
 
 const COLORS = {
@@ -130,8 +131,10 @@ function isRoute(destination: string): destination is Route {
 function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <AdminApp />
+      <ToastProvider>
+        <StatusBar barStyle="dark-content" />
+        <AdminApp />
+      </ToastProvider>
     </SafeAreaProvider>
   );
 }
@@ -235,12 +238,27 @@ function AdminApp() {
     setSessionError('');
     setAuthNotice('');
     setAuthIdentifier('');
+    const displayName = String(
+      authenticatedUser?.name || authenticatedUser?.username || '',
+    ).trim();
+    showToast({
+      type: 'success',
+      title: 'Signed in',
+      message: displayName
+        ? `Welcome back, ${displayName}!`
+        : 'Welcome back to Fashion Hub!',
+    });
     navigate('Dashboard');
   };
 
   const handleRegistrationComplete = (identifier: string) => {
     setAuthIdentifier(identifier);
     setAuthNotice('Registration successful. Please sign in.');
+    showToast({
+      type: 'success',
+      title: 'Account created',
+      message: 'Registration successful. Please sign in.',
+    });
     setAuthScreen('login');
   };
 
@@ -248,6 +266,7 @@ function AdminApp() {
     clearScreenCache();
     clearTokenCache();
     setUser(null);
+    let logoutError = '';
     try {
       await Promise.all([
         AsyncStorage.removeItem('userToken'),
@@ -255,9 +274,22 @@ function AdminApp() {
       ]);
       setSessionError('');
     } catch (error) {
-      setSessionError(
-        error instanceof Error ? error.message : 'Unable to clear the saved sign-in session.',
-      );
+      logoutError =
+        error instanceof Error ? error.message : 'Unable to clear the saved sign-in session.';
+      setSessionError(logoutError);
+    }
+    if (logoutError) {
+      showToast({
+        type: 'warning',
+        title: 'Signed out',
+        message: 'Signed out, but could not clear saved device session.',
+      });
+    } else {
+      showToast({
+        type: 'info',
+        title: 'Signed out',
+        message: 'You have been logged out successfully.',
+      });
     }
     navigate('Login');
   };
