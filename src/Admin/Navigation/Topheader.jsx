@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  ImageBackground,
   Modal,
   Pressable,
   ScrollView,
@@ -165,87 +166,95 @@ export default function Topheader({
   return (
     <>
       <View
-        className="z-20 border-b border-border bg-surface shadow-sm"
-        style={{ paddingTop: insets.top }}
+        className="z-20 overflow-hidden border-b border-[#C9A45C]/70 bg-primary shadow-sm"
       >
-        <View className="min-h-16 flex-row items-center px-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            accessibilityState={{ expanded: Boolean(sidebarOpen) }}
-            onPress={onToggleSidebar}
-            className="h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
-          >
-            <HeaderIcon name="menu" color={COLORS.primary} size={22} />
-          </Pressable>
+        <ImageBackground
+          source={require('../../Images/header.png')}
+          resizeMode="cover"
+          className="w-full"
+          style={{ height: insets.top + 64 }}
+        >
+          <View className="absolute inset-0 bg-[#2A0B1B]/45" />
+          <View className="relative" style={{ paddingTop: insets.top }}>
+            <View className="min-h-16 flex-row items-center px-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                accessibilityState={{ expanded: Boolean(sidebarOpen) }}
+                onPress={onToggleSidebar}
+                className="h-10 w-10 items-center justify-center rounded-xl bg-black/10 active:opacity-70"
+              >
+                <HeaderIcon name="menu" color="#FFFFFF" size={22} />
+              </Pressable>
 
-          <View className="ml-[7px] h-9 w-9 overflow-hidden rounded-xl bg-primary">
-            <Image
-              source={require('../../Images/logo.jpeg')}
-              className="h-full w-full"
-              resizeMode="cover"
-              accessible={false}
-            />
-          </View>
-          <View className="ml-2 min-w-0 flex-1">
-            <Text
-              numberOfLines={1}
-              className="text-[14px] font-extrabold tracking-[0.1px] text-primary"
-            >
-              FASHION HUB &amp; DRESS STUDIO
-            </Text>
-
-            <Text className="text-[12px] font-medium text-gray-500">
-              Hi, Welcome {displayName || 'User'} 👋
-            </Text>
-          </View>
-
-          <View className="ml-1.5 shrink-0 flex-row items-center">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show low stock products"
-              onPress={showLowStockPopup}
-              className="h-10 flex-row items-center justify-center rounded-xl px-1.5 active:opacity-70"
-            >
-              <TrendingDownIcon color={COLORS.secondary} size={20} />
-              {!compact ? (
-                <Text className="ml-1 text-[11px] font-bold text-secondary">
-                  Low Stock
+              <View className="ml-[7px] h-9 w-9 overflow-hidden rounded-xl border border-white/60 bg-primary">
+                <Image
+                  source={require('../../Images/logo.jpeg')}
+                  className="h-full w-full"
+                  resizeMode="cover"
+                  accessible={false}
+                />
+              </View>
+              <View className="ml-2 min-w-0 flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-[14px] font-extrabold tracking-[0.1px] text-white"
+                >
+                  FASHION HUB &amp; DRESS STUDIO
                 </Text>
-              ) : null}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
-              accessibilityState={{ expanded: openMenu === 'notifications' }}
-              onPress={() => setOpenMenu(openMenu === 'notifications' ? null : 'notifications')}
-              className="relative h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
-            >
-              <HeaderIcon name="bell" color={COLORS.primary} size={21} />
-              {count > 0 ? (
-                <View className="absolute right-0.5 top-0 min-h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-surface bg-accent px-[3px]">
-                  <Text className="text-[8px] font-extrabold leading-[10px] text-primary">
-                    {badgeLabel}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
 
+                <Text className="text-[12px] font-medium text-[#F4DDA7]">
+                  Hi, Welcome {displayName || 'User'} 👋
+                </Text>
+              </View>
 
+              <View className="ml-1.5 shrink-0 flex-row items-center">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show low stock products"
+                  onPress={showLowStockPopup}
+                  className="h-10 flex-row items-center justify-center rounded-xl px-1.5 active:opacity-70"
+                >
+                  <TrendingDownIcon color="#F4DDA7" size={20} />
+                  {!compact ? (
+                    <Text className="ml-1 text-[11px] font-bold text-[#F4DDA7]">
+                      Low Stock
+                    </Text>
+                  ) : null}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
+                  accessibilityState={{ expanded: openMenu === 'notifications' }}
+                  onPress={() => setOpenMenu(openMenu === 'notifications' ? null : 'notifications')}
+                  className="relative h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
+                >
+                  <HeaderIcon name="bell" color="#FFFFFF" size={21} />
+                  {count > 0 ? (
+                    <View className="absolute right-0.5 top-0 min-h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-accent px-[3px]">
+                      <Text className="text-[8px] font-extrabold leading-[10px] text-primary">
+                        {badgeLabel}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={displayName ? `Profile menu for ${displayName}` : 'Profile menu'}
-              accessibilityState={{ expanded: openMenu === 'profile' }}
-              onPress={() => setOpenMenu('profile')}
-              className="ml-[9px] h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary shadow-md active:scale-95"
-            >
-              <Text className="text-[15px] font-bold text-surface">{initial}</Text>
-            </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={displayName ? `Profile menu for ${displayName}` : 'Profile menu'}
+                  accessibilityState={{ expanded: openMenu === 'profile' }}
+                  onPress={() => setOpenMenu('profile')}
+                  className="ml-[9px] h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-primary shadow-md active:scale-95"
+                >
+                  <Text className="text-[15px] font-bold text-white">{initial}</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
-        </View>
+        </ImageBackground>
       </View>
 
+      {/* Header menus */}
       <Modal
         visible={Boolean(openMenu)}
         transparent
