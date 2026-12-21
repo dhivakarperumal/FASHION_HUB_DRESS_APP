@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ImageBackground,
   Modal,
   Pressable,
   Text,
@@ -148,52 +149,59 @@ export default function Bottombar({
         pointerEvents="box-none"
         className="absolute bottom-0 left-0 right-0 z-10 items-center"
       >
-        <View
-          className="min-h-[76px] max-w-[760px] flex-row items-center justify-between rounded-t-[22px] border-t border-border bg-surface px-[7px] pt-2.5 shadow-lg"
+        <ImageBackground
+          source={require('../../Images/header.png')}
+          resizeMode="cover"
+          className="max-w-[760px] overflow-hidden rounded-t-[22px] border-t border-[#C9A45C]/70"
           style={{
             width: barWidth,
-            paddingBottom: Math.max(insets.bottom, 8),
           }}
         >
-          {TABS.slice(0, 2).map((tab) => (
-            <NavigationItem
-              key={tab.id}
-              tab={tab}
-              active={currentTab === tab.id}
-              onPress={() => navigate(tab.destination, tab.id)}
-            />
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open quick actions"
-            accessibilityHint="Add a product, create a bill, add an order, or add a customer"
-            onPress={() => setOpenMenu('quick')}
-            className="h-[76px] min-w-0 flex-1 -mt-[25px] items-center justify-start active:opacity-80 active:scale-95"
+          <View className="absolute inset-0 bg-[#2A0B1B]/55" />
+          <View
+            className="relative min-h-[76px] flex-row items-center justify-between px-[7px] pt-2.5"
+            style={{ paddingBottom: Math.max(insets.bottom, 8) }}
           >
-            <View className="h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-surface bg-primary shadow-lg">
-              <Text className="mt-[-2px] text-[34px] font-light leading-[38px] text-surface">
-                +
+            {TABS.slice(0, 2).map((tab) => (
+              <NavigationItem
+                key={tab.id}
+                tab={tab}
+                active={currentTab === tab.id}
+                onPress={() => navigate(tab.destination, tab.id)}
+              />
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open quick actions"
+              accessibilityHint="Add a product, create a bill, add an order, or add a customer"
+              onPress={() => setOpenMenu('quick')}
+              className="h-[76px] min-w-0 flex-1 -mt-[25px] items-center justify-start active:opacity-80 active:scale-95"
+            >
+              <View className="h-[58px] w-[58px] items-center justify-center rounded-full border-4 border-white/90 bg-primary shadow-lg">
+                <Text className="mt-[-2px] text-[34px] font-light leading-[38px] text-white">
+                  +
+                </Text>
+              </View>
+              <Text className="mt-px text-center text-[9px] font-bold text-[#F4DDA7]">
+                Quick Add
               </Text>
-            </View>
-            <Text className="mt-px text-center text-[9px] font-bold text-primary">
-              Quick Add
-            </Text>
-          </Pressable>
-          {TABS.slice(2).map((tab) => (
-            <NavigationItem
-              key={tab.id}
-              tab={tab}
-              active={currentTab === tab.id}
-              onPress={() => {
-                if (tab.id === 'More') {
-                    navigate(tab.destination, tab.id);
-                    return;
-                }
-                navigate(tab.destination, tab.id);
-              }}
-            />
-          ))}
-        </View>
+            </Pressable>
+            {TABS.slice(2).map((tab) => (
+              <NavigationItem
+                key={tab.id}
+                tab={tab}
+                active={currentTab === tab.id}
+                onPress={() => {
+                  if (tab.id === 'More') {
+                      navigate(tab.destination, tab.id);
+                      return;
+                  }
+                  navigate(tab.destination, tab.id);
+                }}
+              />
+            ))}
+          </View>
+        </ImageBackground>
       </View>
       <MenuSheet
         visible={openMenu === 'quick'}
@@ -209,7 +217,7 @@ export default function Bottombar({
 }
 
 function NavigationItem({ tab, active, onPress }) {
-  const iconColor = active ? colors.primary : colors.muted;
+  const iconColor = active ? '#F4DDA7' : '#FFFFFF';
 
   return (
     <Pressable
@@ -220,18 +228,18 @@ function NavigationItem({ tab, active, onPress }) {
       className="relative h-[58px] min-w-0 flex-1 items-center justify-center px-px active:opacity-70"
     >
       {active ? (
-        <View className="absolute -top-2.5 h-[3px] w-[18px] rounded-full bg-accent" />
+        <View className="absolute -top-2.5 h-[3px] w-[18px] rounded-full bg-[#F4DDA7]" />
       ) : null}
       <View
         className={`mb-0.5 h-[30px] w-[34px] items-center justify-center rounded-xl ${
-          active ? 'bg-background' : ''
+          active ? 'bg-black/20' : ''
         }`}
       >
         <NavigationIcon name={tab.icon} color={iconColor} />
       </View>
       <Text
         className={`text-center text-[10px] tracking-[0.1px] ${
-          active ? 'font-bold text-primary' : 'font-medium text-muted'
+          active ? 'font-bold text-[#F4DDA7]' : 'font-medium text-white'
         }`}
       >
         {tab.label}
