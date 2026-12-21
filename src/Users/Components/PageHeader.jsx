@@ -52,7 +52,7 @@ export default function PageHeader({ title, className = '' }) {
 
         <View style={{ width: headerWidth, height: imageHeight }}>
           <PageContainer className="flex-1 justify-center py-2">
-            <View className="w-[50%] max-w-[360px]">
+            <View className="ml-8 w-[46%] max-w-[340px]">
               <Text
                 numberOfLines={2}
                 adjustsFontSizeToFit
