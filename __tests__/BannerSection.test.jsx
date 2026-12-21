@@ -60,7 +60,9 @@ test('uses each active banner mobile image for the hero slides', async () => {
 
   expect(
     screen.root.findAll(
-      node => node.props.style?.width === 360 && node.props.style?.height === 210,
+      node => node.props.className?.includes('overflow-hidden') &&
+        node.props.style?.width === 360 &&
+        node.props.style?.height === 210,
     ),
   ).toHaveLength(3);
 
