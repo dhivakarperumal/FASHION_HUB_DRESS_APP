@@ -23,8 +23,8 @@ test('renders light-themed heading only with compact full-width explicit dimensi
   });
 
   const phoneImage = screen.root.findAllByType(Image)[0];
-  // Compact 0.30 ratio at 360px => 360 x 108 (shorter than 135px and hero 210px)
-  expect(phoneImage.props.style[1]).toEqual({ width: 360, height: 108 });
+  // 0.335 ratio at 360px => 360 x 121 (between 108px and 135px, shorter than hero 210px)
+  expect(phoneImage.props.style[1]).toEqual({ width: 360, height: 121 });
   expect(phoneImage.props.style[1].height).toBeLessThan(210);
 
   act(() => {
@@ -32,8 +32,8 @@ test('renders light-themed heading only with compact full-width explicit dimensi
   });
 
   const tabletImage = screen.root.findAllByType(Image)[0];
-  // Capped at 160px on tablets
-  expect(tabletImage.props.style[1]).toEqual({ width: 800, height: 160 });
+  // Capped at 170px on tablets
+  expect(tabletImage.props.style[1]).toEqual({ width: 800, height: 170 });
   expect(tabletImage.props.style[1].height).toBeLessThan(430);
 
   act(() => {

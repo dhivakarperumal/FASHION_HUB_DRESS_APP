@@ -18,7 +18,7 @@ export default function PageHeader({ title, className = '' }) {
     containerWidth > 0 ? containerWidth : Math.max(screenWidth, 300),
   );
   // Compact full-width banner height (significantly shorter than the 0.58 hero banner)
-  const imageHeight = Math.min(160, Math.max(104, Math.round(headerWidth * 0.3)));
+  const imageHeight = Math.min(170, Math.max(116, Math.round(headerWidth * 0.335)));
   const totalHeight = imageHeight + BORDER_HEIGHT;
 
   const handleLayout = event => {
