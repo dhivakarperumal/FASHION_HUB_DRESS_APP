@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   AppState,
   Image,
   Pressable,
@@ -25,6 +24,7 @@ import TagsIcon from 'lucide-react-native/icons/tags';
 import TriangleAlertIcon from 'lucide-react-native/icons/triangle-alert';
 import UsersIcon from 'lucide-react-native/icons/users';
 import api, { API_BASE_URL } from '../../api';
+import { SkeletonText } from '../../Components/Skeleton';
 import { colors } from '../../theme/colors';
 
 const STATUS_ITEMS = [
@@ -556,16 +556,20 @@ export default function Home({ onNavigate, refreshRequest = 0, onRefreshComplete
                   >
                     {liveStat?.label || card.label}
                   </Text>
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
-                    className={`mt-1 text-[24px] font-black tracking-tight ${
-                      isLowStockAlert ? 'text-danger' : 'text-primary-dark'
-                    }`}
-                  >
-                    {displayValue}
-                  </Text>
+                  {!hasValue && isLoading ? (
+                    <SkeletonText className="mt-2 h-7 w-16" />
+                  ) : (
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                      className={`mt-1 text-[24px] font-black tracking-tight ${
+                        isLowStockAlert ? 'text-danger' : 'text-primary-dark'
+                      }`}
+                    >
+                      {displayValue}
+                    </Text>
+                  )}
                 </View>
 
                 <View
@@ -711,9 +715,13 @@ export default function Home({ onNavigate, refreshRequest = 0, onRefreshComplete
           </View>
 
           {isLoading && !dashboardData ? (
-            <View className="min-h-[175px] items-center justify-center gap-2.5">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="text-xs font-medium text-muted">Loading sales trends…</Text>
+            <View className="relative mt-4 h-[175px] flex-row items-end justify-around rounded-2xl border border-border/60 bg-background/60 px-4 pb-5 pt-4">
+              {[36, 58, 44, 75, 52, 66, 40, 82].map((height, index) => (
+                <View key={index} className="h-full flex-1 items-center justify-end">
+                  <SkeletonText className="w-5 rounded-t-lg" style={{ height }} />
+                  <SkeletonText className="mt-2 h-2 w-7" />
+                </View>
+              ))}
             </View>
           ) : revenueTrends.length ? (
             <View className="relative mt-4 rounded-2xl border border-border/60 bg-background/60 px-2.5 pb-2.5 pt-4">

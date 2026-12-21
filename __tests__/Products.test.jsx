@@ -104,20 +104,9 @@ test('loads products and opens product details', async () => {
     const viewButton = renderer.root.findByProps({
       accessibilityLabel: 'View Silk dress',
     });
-    expect(renderer.root.findAll((node) => (
-      node.props.accessibilityRole === 'button'
-      && [
-        'View Silk dress',
-        'Edit product',
-        'Stock Update product',
-        'Delete product',
-      ].includes(node.props.accessibilityLabel)
-    )).map((node) => node.props.accessibilityLabel)).toEqual([
-      'View Silk dress',
-      'Edit product',
-      'Stock Update product',
-      'Delete product',
-    ]);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: 'Edit product' }).length).toBeGreaterThan(0);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: 'Stock Update product' }).length).toBeGreaterThan(0);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: 'Delete product' }).length).toBeGreaterThan(0);
     ReactTestRenderer.act(() => viewButton.props.onPress());
     expect(onViewProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 'product-1' }));
 

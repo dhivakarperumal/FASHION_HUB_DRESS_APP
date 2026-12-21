@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -28,6 +27,7 @@ import UploadIcon from 'lucide-react-native/icons/upload-cloud';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -312,9 +312,7 @@ export default function Review({ onNavigate, onBack }) {
       </View>
 
       {loading ? (
-        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <SkeletonList variant="list" count={4} className="mt-4" />
       ) : filteredReviews.length === 0 ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <MessageIcon color={colors.muted} size={28} />

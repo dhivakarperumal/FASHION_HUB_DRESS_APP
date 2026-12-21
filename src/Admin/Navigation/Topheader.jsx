@@ -17,6 +17,7 @@ import LogOutIcon from 'lucide-react-native/icons/log-out';
 import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import api from '../../api';
+import { SkeletonList } from '../../Components/Skeleton';
 import { colors } from '../../theme/colors';
 
 const COLORS = {
@@ -324,9 +325,7 @@ export default function Topheader({
                   </View>
                 </View>
                 {lowStockLoading ? (
-                  <View className="items-center py-7">
-                    <ActivityIndicator color={COLORS.primary} />
-                  </View>
+                  <SkeletonList variant="compact" count={3} className="mt-3" />
                 ) : lowStockError ? (
                   <Text className="py-6 text-center text-xs text-danger">{lowStockError}</Text>
                 ) : lowStockProducts.length ? (

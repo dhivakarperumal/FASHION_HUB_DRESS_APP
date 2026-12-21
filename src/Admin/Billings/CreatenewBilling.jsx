@@ -24,6 +24,7 @@ import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -973,10 +974,7 @@ export default function CreatenewBilling({ onNavigate }) {
       {currentStep === 1 ? (
       <View className="mb-4 gap-4">
         {catalogLoading ? (
-          <View className="flex-row items-center gap-2">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="text-xs text-muted">Loading catalog products…</Text>
-          </View>
+          <SkeletonList variant="product" count={4} />
         ) : catalogError ? (
           <View>
             <Text className="text-xs text-danger">{catalogError}</Text>

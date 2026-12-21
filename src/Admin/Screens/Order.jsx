@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -22,6 +21,7 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -397,9 +397,7 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
       </View>
 
       {loading ? (
-        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <SkeletonList variant="list" count={4} className="mt-4" />
       ) : loadError ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <Text className="text-center text-sm font-bold text-danger">{loadError}</Text>

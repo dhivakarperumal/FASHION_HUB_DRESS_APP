@@ -21,6 +21,7 @@ import TruckIcon from 'lucide-react-native/icons/truck';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -235,12 +236,7 @@ export default function Orderdetails({ order, onNavigate }) {
       >
         <View className="w-full max-w-[1080px] gap-4 self-center px-4">
           {loading ? (
-            <View className="min-h-64 items-center justify-center rounded-2xl border border-border bg-surface p-8">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-muted">
-                Loading order details...
-              </Text>
-            </View>
+            <SkeletonList variant="compact" count={4} />
           ) : loadError || !details ? (
             <View className="min-h-64 items-center justify-center rounded-2xl border border-danger/20 bg-danger/5 px-6 py-8">
               <CircleAlertIcon color={colors.danger} size={28} />

@@ -20,6 +20,7 @@ import ListIcon from 'lucide-react-native/icons/list';
 import PackageIcon from 'lucide-react-native/icons/package';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -527,10 +528,11 @@ export default function Products({
       </View>
 
       {isLoading ? (
-        <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs font-semibold text-muted">Loading products…</Text>
-        </View>
+        <SkeletonList
+          variant="adminProduct"
+          layout={viewMode === 'grid' ? 'grid' : 'list'}
+          count={4}
+        />
       ) : products.length ? (
         <>
           <View className={viewMode === 'grid' ? 'flex-row flex-wrap justify-between gap-2.5' : 'gap-2'}>

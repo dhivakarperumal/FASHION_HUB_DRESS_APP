@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   Image,
+  ImageBackground,
   Modal,
   Pressable,
   RefreshControl,
@@ -66,6 +67,7 @@ import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import XIcon from 'lucide-react-native/icons/x';
 import { colors } from './src/theme/colors';
+import { SkeletonProvider } from './src/Components/Skeleton';
 
 const COLORS = {
   primary: colors.primary,
@@ -189,23 +191,67 @@ type ProductRecord = {
   [key: string]: unknown;
 };
 
-const SIDEBAR_LINKS = [
-  { label: 'Dashboard', route: 'Dashboard', icon: HouseIcon },
-  { label: 'Products', route: 'Products', icon: PackageIcon },
-  { label: 'Billing', route: 'Billing', icon: ReceiptTextIcon },
-  { label: 'Orders', route: 'Orders', icon: ShoppingBagIcon },
-  { label: 'Customers', route: 'Customers', icon: UsersIcon },
-  { label: 'Categories', route: 'Categories', icon: TagsIcon },
-  { label: 'Stock', route: 'Stock', icon: PackageIcon },
-  { label: 'Top Tag Offers', route: 'TopTagOffers', icon: TagIcon },
-  { label: 'Banner Management', route: 'BannerManagement', icon: ImageIcon },
-  { label: 'Coupons', route: 'Coupons', icon: TicketIcon },
-  { label: 'Video Management', route: 'VideoManagement', icon: VideoIcon },
-  { label: 'Reports', route: 'Reports', icon: ChartNoAxesColumnIcon },
-  { label: 'Reviews', route: 'Reviews', icon: MessageSquareIcon },
-  { label: 'Settings', route: 'Settings', icon: SettingsIcon },
-  { label: 'More', route: 'More', icon: EllipsisIcon },
+type SidebarLinkItem = {
+  label: string;
+  route: Route;
+  icon: typeof HouseIcon;
+};
+
+type SidebarSection = {
+  title: string;
+  barColor: string;
+  titleColor: string;
+  items: SidebarLinkItem[];
+};
+
+const SIDEBAR_SECTIONS: SidebarSection[] = [
+  {
+    title: 'MAIN',
+    barColor: COLORS.primary,
+    titleColor: COLORS.primary,
+    items: [
+      { label: 'Dashboard', route: 'Dashboard', icon: HouseIcon },
+      { label: 'Products', route: 'Products', icon: PackageIcon },
+      { label: 'Billing', route: 'Billing', icon: ReceiptTextIcon },
+      { label: 'Orders', route: 'Orders', icon: ShoppingBagIcon },
+    ],
+  },
+  {
+    title: 'STORE & CATALOG',
+    barColor: COLORS.primary,
+    titleColor: COLORS.primary,
+    items: [
+      { label: 'Customers', route: 'Customers', icon: UsersIcon },
+      { label: 'Categories', route: 'Categories', icon: TagsIcon },
+      { label: 'Stock', route: 'Stock', icon: PackageIcon },
+    ],
+  },
+  {
+    title: 'MARKETING & OFFERS',
+    barColor: COLORS.secondary,
+    titleColor: COLORS.secondaryDark,
+    items: [
+      { label: 'Top Tag Offers', route: 'TopTagOffers', icon: TagIcon },
+      { label: 'Banner Management', route: 'BannerManagement', icon: ImageIcon },
+      { label: 'Coupons', route: 'Coupons', icon: TicketIcon },
+      { label: 'Video Management', route: 'VideoManagement', icon: VideoIcon },
+    ],
+  },
+  {
+    title: 'INSIGHTS & SYSTEM',
+    barColor: COLORS.primaryDark,
+    titleColor: COLORS.primaryDark,
+    items: [
+      { label: 'Reports', route: 'Reports', icon: ChartNoAxesColumnIcon },
+      { label: 'Reviews', route: 'Reviews', icon: MessageSquareIcon },
+      { label: 'Settings', route: 'Settings', icon: SettingsIcon },
+      { label: 'More', route: 'More', icon: EllipsisIcon },
+    ],
+  },
 ];
+
+const SIDEBAR_RIPPLE = { color: 'rgba(122, 40, 78, 0.08)' };
+const DRAWER_CLOSE_RIPPLE = { color: 'rgba(255, 255, 255, 0.2)' };
 
 const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   Dashboard: 'Home',
@@ -227,8 +273,10 @@ function isRoute(destination: string): destination is Route {
 function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
-      <AdminApp />
+      <SkeletonProvider>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
+        <AdminApp />
+      </SkeletonProvider>
     </SafeAreaProvider>
   );
 }
@@ -256,6 +304,7 @@ function AdminApp() {
   const hasImageHeader =
     route === 'CreateBill'
     || route === 'AddProduct'
+    || route === 'ProductDetails'
     || route === 'OrderDetails'
     || route === 'Customers'
     || route === 'Categories'
@@ -917,6 +966,77 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
+function DrawerLinkRow({
+  link,
+  active,
+  onPress,
+}: {
+  link: SidebarLinkItem;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const [pressed, setPressed] = useState(false);
+  const Icon = link.icon;
+
+  return (
+    <View style={styles.drawerLinkOuter}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+        onPress={onPress}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        android_ripple={SIDEBAR_RIPPLE}
+        style={[
+          styles.drawerLink,
+          active && styles.drawerLinkActive,
+          pressed && !active && styles.drawerLinkPressed,
+        ]}
+      >
+        {active ? (
+          <View pointerEvents="none" style={styles.drawerActiveRail} />
+        ) : null}
+        <View style={styles.drawerLinkMain}>
+          <View
+            style={[
+              styles.drawerIconBox,
+              active && styles.drawerIconBoxActive,
+            ]}
+          >
+            <Icon
+              color={active ? COLORS.surface : '#6F5A63'}
+              size={17}
+              strokeWidth={active ? 2.15 : 1.85}
+            />
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.drawerLinkText,
+              active && styles.drawerLinkTextActive,
+            ]}
+          >
+            {link.label}
+          </Text>
+        </View>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.drawerChevronWrap,
+            active && styles.drawerChevronWrapActive,
+          ]}
+        >
+          <ChevronRightIcon
+            color={active ? COLORS.primary : '#C5B4BC'}
+            size={14}
+            strokeWidth={active ? 2.4 : 2}
+          />
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
 function SidebarDrawer({
   visible,
   width,
@@ -932,6 +1052,12 @@ function SidebarDrawer({
   onClose: () => void;
   onNavigate: (destination: string) => void;
 }) {
+  const [closePressed, setClosePressed] = useState(false);
+  const totalPages = SIDEBAR_SECTIONS.reduce(
+    (count, section) => count + section.items.length,
+    0,
+  );
+
   return (
     <Modal
       visible={visible}
@@ -950,98 +1076,118 @@ function SidebarDrawer({
         <View
           style={[
             styles.drawer,
-            {
-              width: Math.min(width * 0.82, 300),
-              paddingTop: insets.top + 16,
-              paddingBottom: Math.max(insets.bottom, 16),
-            },
+            { width },
           ]}
         >
-          <View style={styles.drawerBrand}>
-            <View style={styles.drawerLogo}>
-              <Image
-                source={require('./src/Images/logo.jpeg')}
-                style={styles.drawerLogoImage}
-                resizeMode="cover"
-                accessible={false}
-              />
+          <ImageBackground
+            source={require('./src/Images/mobilebg.png')}
+            resizeMode="cover"
+            style={[
+              styles.drawerHeader,
+              { paddingTop: insets.top + 16 },
+            ]}
+          >
+            <View pointerEvents="none" style={styles.drawerHeaderOverlay} />
+            <View style={styles.drawerBrand}>
+              <View style={styles.drawerLogo}>
+                <Image
+                  source={require('./src/Images/logo.jpeg')}
+                  style={styles.drawerLogoImage}
+                  resizeMode="cover"
+                  accessible={false}
+                />
+              </View>
+              <View style={styles.drawerBrandCopy}>
+                <Text numberOfLines={1} style={styles.drawerBrandEyebrow}>
+                  ADMIN STUDIO
+                </Text>
+                <Text numberOfLines={1} style={styles.drawerBrandName}>
+                  Fashion Hub
+                </Text>
+                <Text numberOfLines={1} style={styles.drawerBrandSubtitle}>
+                  Dress Studio Workspace
+                </Text>
+              </View>
+              <View style={styles.drawerCloseOuter}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close navigation menu"
+                  onPress={onClose}
+                  onPressIn={() => setClosePressed(true)}
+                  onPressOut={() => setClosePressed(false)}
+                  android_ripple={DRAWER_CLOSE_RIPPLE}
+                  hitSlop={8}
+                  style={
+                    closePressed
+                      ? [styles.drawerClose, styles.drawerClosePressed]
+                      : styles.drawerClose
+                  }
+                >
+                  <XIcon color="#FFFFFF" size={17} strokeWidth={2.2} />
+                </Pressable>
+              </View>
             </View>
-            <View style={styles.drawerBrandCopy}>
-              <Text numberOfLines={1} style={styles.drawerBrandName}>
-                FASHION HUB &amp; DRESS STUDIO
-              </Text>
-              <Text style={styles.drawerBrandSubtitle}>Administration</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close navigation menu"
-              onPress={onClose}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.drawerClose,
-                pressed && styles.pressed,
-              ]}
-            >
-              <XIcon color={COLORS.muted} size={17} strokeWidth={2.1} />
-            </Pressable>
-          </View>
-          <Text style={styles.drawerSection}>ADMINISTRATION</Text>
+          </ImageBackground>
+
           <ScrollView
             style={styles.drawerScroll}
             contentContainerStyle={styles.drawerScrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {SIDEBAR_LINKS.map((link) => {
-              const active = activeRoute === link.route;
-              const Icon = link.icon;
-
-              return (
-                <Pressable
-                  key={link.route}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => onNavigate(link.route)}
-                  style={({ pressed }) => [
-                    styles.drawerLink,
-                    active && styles.drawerLinkActive,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  {active ? (
-                    <View pointerEvents="none" style={styles.drawerActiveRail} />
-                  ) : null}
-                  <View style={styles.drawerLinkMain}>
-                    <View style={styles.drawerIconBox}>
-                      <Icon
-                        color={active ? COLORS.primary : COLORS.muted}
-                        size={19}
-                        strokeWidth={active ? 2.25 : 1.85}
-                      />
-                    </View>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.drawerLinkText,
-                        active && styles.drawerLinkTextActive,
-                      ]}
-                    >
-                      {link.label}
-                    </Text>
-                  </View>
-                  <View pointerEvents="none" style={styles.drawerChevronWrap}>
-                    <ChevronRightIcon
-                      color={active ? COLORS.primary : '#C7B6BD'}
-                      size={16}
-                      strokeWidth={active ? 2.3 : 1.9}
+            {SIDEBAR_SECTIONS.map((section, sectionIndex) => (
+              <View
+                key={section.title}
+                style={
+                  sectionIndex > 0
+                    ? styles.drawerSectionBlockSpaced
+                    : styles.drawerSectionBlock
+                }
+              >
+                <View style={styles.drawerSectionHeader}>
+                  <View
+                    style={[
+                      styles.drawerSectionBar,
+                      { backgroundColor: section.barColor },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.drawerSection,
+                      { color: section.titleColor },
+                    ]}
+                  >
+                    {section.title}
+                  </Text>
+                </View>
+                <View style={styles.drawerGroupCard}>
+                  {section.items.map((link) => (
+                    <DrawerLinkRow
+                      key={link.route}
+                      link={link}
+                      active={activeRoute === link.route}
+                      onPress={() => onNavigate(link.route)}
                     />
-                  </View>
-                </Pressable>
-              );
-            })}
+                  ))}
+                </View>
+              </View>
+            ))}
           </ScrollView>
-          <View style={styles.drawerFooter}>
-            <View style={styles.drawerFooterDot} />
-            <Text style={styles.drawerFooterText}>Admin workspace</Text>
+
+          <View
+            style={[
+              styles.drawerFooter,
+              { paddingBottom: Math.max(insets.bottom, 14) },
+            ]}
+          >
+            <View style={styles.drawerFooterLeft}>
+              <View style={styles.drawerFooterDot} />
+              <Text style={styles.drawerFooterText}>Admin Workspace</Text>
+            </View>
+            <View style={styles.drawerFooterBadge}>
+              <Text style={styles.drawerFooterBadgeText}>
+                {totalPages} pages
+              </Text>
+            </View>
           </View>
         </View>
       </View>
@@ -1178,32 +1324,39 @@ const styles = StyleSheet.create({
   },
   drawerOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(42, 11, 27, 0.44)',
+    backgroundColor: 'rgba(34, 8, 22, 0.5)',
   },
   drawer: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
+    backgroundColor: '#FFF9F5',
     shadowColor: '#2A0B1B',
-    shadowOffset: { width: 5, height: 0 },
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    elevation: 18,
+    shadowOffset: { width: 6, height: 0 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+  drawerHeader: {
+    overflow: 'hidden',
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'rgba(201, 164, 92, 0.62)',
+    backgroundColor: COLORS.primaryDark,
+    paddingHorizontal: 16,
+    paddingBottom: 18,
+  },
+  drawerHeaderOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(34, 8, 22, 0.48)',
   },
   drawerBrand: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 18,
-    paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   drawerLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(201, 164, 92, 0.5)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(244, 221, 167, 0.68)',
     backgroundColor: COLORS.primary,
   },
   drawerLogoImage: {
@@ -1212,107 +1365,186 @@ const styles = StyleSheet.create({
   },
   drawerBrandCopy: {
     flex: 1,
-    marginLeft: 10,
+    minWidth: 0,
+    marginLeft: 12,
     marginRight: 8,
   },
-  drawerBrandName: {
-    color: COLORS.primary,
-    fontSize: 11.5,
+  drawerBrandEyebrow: {
+    color: '#F4DDA7',
+    fontSize: 9,
     fontWeight: '800',
-    lineHeight: 15,
+    letterSpacing: 1.3,
+  },
+  drawerBrandName: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+    lineHeight: 20,
+    letterSpacing: -0.2,
+    marginTop: 2,
   },
   drawerBrandSubtitle: {
-    color: COLORS.secondaryDark,
-    fontSize: 10.5,
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontSize: 11,
     fontWeight: '500',
-    marginTop: 3,
+    marginTop: 1,
+  },
+  drawerCloseOuter: {
+    width: 38,
+    height: 38,
+    flexShrink: 0,
+    borderRadius: 999,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: '#F4DDA7',
+    backgroundColor: 'rgba(42, 11, 27, 0.4)',
   },
   drawerClose: {
-    width: 34,
-    height: 34,
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 17,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: 999,
   },
-  drawerSection: {
-    color: COLORS.muted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    marginBottom: 14,
-    marginLeft: 10,
+  drawerClosePressed: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
   drawerScroll: {
     flex: 1,
   },
   drawerScrollContent: {
-    paddingTop: 2,
+    paddingHorizontal: 14,
+    paddingTop: 16,
     paddingBottom: 18,
+  },
+  drawerSectionBlock: {
+    marginTop: 0,
+  },
+  drawerSectionBlockSpaced: {
+    marginTop: 16,
+  },
+  drawerSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    marginBottom: 8,
+  },
+  drawerSectionBar: {
+    width: 3,
+    height: 11,
+    borderRadius: 2,
+    marginRight: 7,
+  },
+  drawerSection: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.15,
+  },
+  drawerGroupCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EADCD5',
+    backgroundColor: COLORS.surface,
+    padding: 5,
+    shadowColor: '#4A1730',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  drawerLinkOuter: {
+    borderRadius: 12,
+    overflow: 'hidden',
   },
   drawerLink: {
     width: '100%',
-    minHeight: 48,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 4,
-    paddingLeft: 10,
-    paddingRight: 28,
+    paddingLeft: 8,
+    paddingRight: 9,
+    paddingVertical: 6,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
     position: 'relative',
   },
   drawerLinkActive: {
-    backgroundColor: '#F6EBF0',
+    backgroundColor: '#F8EDF2',
+    borderColor: '#EAD2DC',
+  },
+  drawerLinkPressed: {
+    backgroundColor: '#FBF4F0',
   },
   drawerActiveRail: {
     position: 'absolute',
     left: 0,
-    top: 11,
-    bottom: 11,
-    width: 3,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
+    top: 10,
+    bottom: 10,
+    width: 3.5,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
     backgroundColor: COLORS.secondary,
   },
   drawerLinkMain: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
   },
   drawerChevronWrap: {
-    position: 'absolute',
-    right: 2,
-    top: 0,
-    bottom: 0,
-    width: 20,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginLeft: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  drawerChevronWrapActive: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: '#EBD6DF',
+  },
   drawerIconBox: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F7F0EC',
+    borderWidth: 1,
+    borderColor: '#ECE0D9',
+  },
+  drawerIconBoxActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   drawerLinkText: {
     flex: 1,
+    minWidth: 0,
     color: COLORS.text,
     fontSize: 13.5,
-    fontWeight: '500',
-    marginLeft: 14,
+    fontWeight: '600',
+    marginLeft: 11,
   },
   drawerLinkTextActive: {
-    color: COLORS.primary,
-    fontWeight: '700',
+    color: COLORS.primaryDark,
+    fontWeight: '800',
   },
   drawerFooter: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 14,
+    borderTopColor: '#EADCD5',
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  drawerFooterLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   drawerFooterDot: {
     width: 7,
@@ -1322,9 +1554,22 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   drawerFooterText: {
+    color: COLORS.primaryDark,
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  drawerFooterBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#EADCD5',
+    backgroundColor: '#FFF9F5',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  drawerFooterBadgeText: {
     color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
   },
 });
 

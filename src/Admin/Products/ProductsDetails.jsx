@@ -12,7 +12,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import ActivityIcon from 'lucide-react-native/icons/activity';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import BookmarkIcon from 'lucide-react-native/icons/bookmark';
 import ChevronLeftIcon from 'lucide-react-native/icons/chevron-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
@@ -27,7 +26,9 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import ShareIcon from 'lucide-react-native/icons/share-2';
 import StarIcon from 'lucide-react-native/icons/star';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -214,7 +215,8 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
   const requestId = useRef(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [activeImage, setActiveImage] = useState(0);
-  const [activeVariantIndex, setActiveVariantIndex] = useState(-1);
+  const [activeVariantIndex, setActiveVariantIndex] = useState(0);
+  const [activeSize, setActiveSize] = useState('');
   const [activeTab, setActiveTab] = useState('information');
   const [deleting, setDeleting] = useState(false);
   const [mainImageFailed, setMainImageFailed] = useState(false);
@@ -235,9 +237,15 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
         throw new Error('The server returned invalid product details.');
       }
       if (currentRequestId !== requestId.current) return;
+      const availableVariants = parseArray(details.variants);
+      const firstVariant = availableVariants[0];
+      const firstSize = firstVariant?.sizesStock && typeof firstVariant.sizesStock === 'object'
+        ? Object.keys(firstVariant.sizesStock)[0] || ''
+        : '';
       setProduct(details);
       setActiveImage(0);
-      setActiveVariantIndex(-1);
+      setActiveVariantIndex(availableVariants.length ? 0 : -1);
+      setActiveSize(firstSize);
       setActiveTab('information');
       setMainImageFailed(false);
     } catch (error) {
@@ -423,56 +431,32 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Back to products"
-              accessibilityRole="button"
-              onPress={() => onNavigate?.('Products')}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text
-                numberOfLines={1}
-                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
-              >
-                {product?.name || 'Product Details'}
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                View product information and stock.
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityLabel="Refresh product details"
-            accessibilityRole="button"
-            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-            disabled={loading}
-            onPress={refreshProduct}
-          >
-            <RefreshIcon color={colors.primary} size={18} />
-          </Pressable>
-        </View>
-      </View>
+      <ImagePageHeader
+        title={product?.name || 'Product Details'}
+        subtitle="View product information and stock."
+        backLabel="Back to products"
+        onBack={() => onNavigate?.('Products')}
+      >
+        <Pressable
+          accessibilityLabel="Refresh product details"
+          accessibilityRole="button"
+          className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+          disabled={loading}
+          onPress={refreshProduct}
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] gap-4 self-center px-4">
       {loading && !product ? (
-        <View className="min-h-56 items-center justify-center rounded-2xl border border-border bg-surface p-8">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-muted">
-            Loading product details…
-          </Text>
-        </View>
+        <SkeletonList variant="compact" count={4} />
       ) : !product ? (
         <View className="items-center rounded-2xl border border-border bg-surface px-6 py-10">
           <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
@@ -668,6 +652,7 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
                           accessibilityRole="button"
                           onPress={() => {
                             setActiveVariantIndex(-1);
+                            setActiveSize('');
                             setActiveImage(0);
                             setMainImageFailed(false);
                           }}
@@ -691,6 +676,11 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
                             key={`${colorName}-${index}`}
                             onPress={() => {
                               setActiveVariantIndex(index);
+                              setActiveSize(
+                                variant.sizesStock && typeof variant.sizesStock === 'object'
+                                  ? Object.keys(variant.sizesStock)[0] || ''
+                                  : '',
+                              );
                               setActiveImage(0);
                               setMainImageFailed(false);
                             }}
@@ -716,18 +706,32 @@ export default function ProductsDetails({ product: initialProduct, onNavigate, o
                       <View className="mt-3 flex-row flex-wrap gap-1.5">
                         {activeVariantSizes.map(([size, quantity]) => {
                           const count = Number(quantity) || 0;
-                          const className = count <= 0
-                            ? 'border-danger/30 bg-danger/10 text-danger'
+                          const stockClass = count <= 0
+                            ? 'border-danger/30 bg-danger/10'
                             : count < 5
-                              ? 'border-warning/30 bg-warning/10 text-warning'
-                              : 'border-success/30 bg-success/10 text-success';
+                              ? 'border-warning/30 bg-warning/10'
+                              : 'border-success/30 bg-success/10';
+                          const stockTextClass = count <= 0
+                            ? 'text-danger'
+                            : count < 5
+                              ? 'text-warning'
+                              : 'text-success';
+                          const selected = String(size) === activeSize;
                           return (
-                            <Text
-                              className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold ${className}`}
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${size} size, ${count} in stock`}
+                              accessibilityState={{ selected }}
+                              className={`rounded-lg border px-2.5 py-1 ${
+                                selected ? 'border-primary bg-primary' : stockClass
+                              }`}
                               key={size}
+                              onPress={() => setActiveSize(String(size))}
                             >
-                              {size}: {count}
-                            </Text>
+                              <Text className={`text-[10px] font-bold ${selected ? 'text-surface' : stockTextClass}`}>
+                                {size}: {count}
+                              </Text>
+                            </Pressable>
                           );
                         })}
                       </View>

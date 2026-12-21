@@ -25,6 +25,7 @@ import TrashIcon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList, SkeletonText } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -252,10 +253,7 @@ export default function Coupen({ onNavigate, onBack }) {
       >
         <View className="w-full max-w-[1080px] self-center px-4">
           {loading ? (
-            <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="mt-3 text-xs font-bold text-muted">Loading coupons...</Text>
-            </View>
+            <SkeletonList variant="compact" count={4} />
           ) : (
             <>
               <View className="flex-row flex-wrap justify-between gap-y-3">
@@ -411,7 +409,11 @@ export default function Coupen({ onNavigate, onBack }) {
               {form.coupon_scope === 'specific_products' ? (
                 <View className="mt-4 rounded-xl border border-border p-3">
                   <Text className="mb-2 text-xs font-bold text-text">Select products</Text>
-                  {optionsLoading ? <ActivityIndicator color={colors.primary} /> : products.map((product) => (
+                  {optionsLoading ? (
+                    <View className="gap-2">
+                      {[0, 1, 2, 3].map((index) => <SkeletonText key={index} className="h-10 rounded-lg" />)}
+                    </View>
+                  ) : products.map((product) => (
                     <Pressable key={product.value} onPress={() => toggleSelection('applicable_product_ids', product.value)} className="mb-2 h-10 justify-center rounded-lg bg-background px-3">
                       <Text className={`text-xs ${form.applicable_product_ids.includes(product.value) ? 'font-bold text-primary' : 'text-muted'}`}>{form.applicable_product_ids.includes(product.value) ? '✓ ' : ''}{product.label}</Text>
                     </Pressable>
@@ -422,7 +424,11 @@ export default function Coupen({ onNavigate, onBack }) {
               {form.coupon_scope === 'specific_categories' ? (
                 <View className="mt-4 rounded-xl border border-border p-3">
                   <Text className="mb-2 text-xs font-bold text-text">Select categories</Text>
-                  {optionsLoading ? <ActivityIndicator color={colors.primary} /> : categories.map((category) => (
+                  {optionsLoading ? (
+                    <View className="gap-2">
+                      {[0, 1, 2, 3].map((index) => <SkeletonText key={index} className="h-10 rounded-lg" />)}
+                    </View>
+                  ) : categories.map((category) => (
                     <Pressable key={category.value} onPress={() => toggleSelection('applicable_category_ids', category.value)} className="mb-2 h-10 justify-center rounded-lg bg-background px-3">
                       <Text className={`text-xs ${form.applicable_category_ids.includes(category.value) ? 'font-bold text-primary' : 'text-muted'}`}>{form.applicable_category_ids.includes(category.value) ? '✓ ' : ''}{category.label}</Text>
                     </Pressable>

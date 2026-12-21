@@ -19,6 +19,7 @@ import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonText } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -233,9 +234,9 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
         </View>
 
         {loading ? (
-          <View className="mb-4 flex-row items-center rounded-xl border border-border bg-surface p-3">
-            <ActivityIndicator color={colors.primary} size="small" />
-            <Text className="ml-2 text-xs font-medium text-muted">Refreshing profile…</Text>
+          <View className="mb-4 gap-3 rounded-xl border border-border bg-surface p-4">
+            <SkeletonText className="h-4 w-2/5" />
+            <SkeletonText className="h-3 w-4/5" />
           </View>
         ) : null}
         {error ? (

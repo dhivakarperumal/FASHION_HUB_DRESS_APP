@@ -275,7 +275,7 @@ export default function ProfileOrders({
 
   if (loading) {
     return (
-      <ItemListSkeleton count={2} className="mt-4" />
+      <ItemListSkeleton count={4} className="mt-4" />
     );
   }
 

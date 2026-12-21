@@ -736,7 +736,7 @@ export default function Checkout({
       >
         <SkeletonBlock className="h-7 w-40" />
         <SkeletonBlock className="mt-2 h-4 w-56" />
-        <ItemListSkeleton count={2} className="mt-5" />
+        <ItemListSkeleton count={4} className="mt-5" />
         <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
           <SkeletonBlock className="h-4 w-32" />
           <SkeletonBlock className="mt-4 h-3 w-full" />

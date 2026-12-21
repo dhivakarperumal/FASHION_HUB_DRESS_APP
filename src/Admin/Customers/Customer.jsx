@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -29,6 +28,7 @@ import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -509,9 +509,12 @@ export default function Customer({ onNavigate, onBack }) {
       </View>
 
       {loading ? (
-        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <SkeletonList
+          variant="compact"
+          count={4}
+          layout={viewMode === 'cards' && width >= 700 ? 'grid' : 'list'}
+          className="mt-4"
+        />
       ) : filteredCustomers.length === 0 ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <UsersIcon color={colors.muted} size={28} />

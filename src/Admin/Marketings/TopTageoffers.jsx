@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -36,6 +35,7 @@ import XIcon from 'lucide-react-native/icons/x';
 import ZapIcon from 'lucide-react-native/icons/zap';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -249,10 +249,7 @@ export default function TopTageoffers({ onNavigate, onBack }) {
       >
         <View className="w-full max-w-[1080px] self-center px-4">
           {loading && offers === null ? (
-            <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="mt-3 text-xs font-bold text-muted">Loading offers...</Text>
-            </View>
+            <SkeletonList variant="compact" count={4} />
           ) : (
             <>
       <View className="flex-row flex-wrap justify-between gap-y-3">

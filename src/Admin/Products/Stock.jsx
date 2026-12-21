@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -26,6 +25,7 @@ import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -436,10 +436,12 @@ export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
       </View>
 
       {loading ? (
-        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs font-bold text-muted">Loading stock details...</Text>
-        </View>
+        <SkeletonList
+          variant="compact"
+          count={4}
+          layout={viewMode === 'card' && width >= 700 ? 'grid' : 'list'}
+          className="mt-4"
+        />
       ) : loadError ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <Text className="text-center text-sm font-bold text-danger">{loadError}</Text>
@@ -538,9 +540,8 @@ export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
                 </Pressable>
               </View>
               {fetchingDetail ? (
-                <View className="min-h-52 items-center justify-center">
-                  <ActivityIndicator color={colors.primary} />
-                  <Text className="mt-3 text-xs font-bold text-muted">Loading variants...</Text>
+                <View className="px-5 pb-5">
+                  <SkeletonList variant="compact" count={4} />
                 </View>
               ) : (
                 <ScrollView className="px-5" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>

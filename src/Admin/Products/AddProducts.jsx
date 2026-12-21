@@ -20,6 +20,7 @@ import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -843,12 +844,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
       >
         <View className="w-full max-w-[1080px] self-center px-4">
       {loadingOptions || loadingProduct ? (
-        <View className="items-center rounded-2xl border border-border bg-surface p-8">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-sm text-muted">
-            {loadingProduct ? 'Loading product details…' : 'Loading product options…'}
-          </Text>
-        </View>
+        <SkeletonList variant="compact" count={5} />
       ) : (
         <>
           <Section title="Product information" subtitle="Add the details customers will see first.">

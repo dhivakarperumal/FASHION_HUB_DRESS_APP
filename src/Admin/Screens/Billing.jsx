@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   Text,
   View,
@@ -13,6 +12,7 @@ import EyeIcon from 'lucide-react-native/icons/eye';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -278,10 +278,7 @@ export default function Billing({
       </View>
 
       {loading ? (
-        <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-xs font-semibold text-muted">Loading shop orders…</Text>
-        </View>
+        <SkeletonList variant="compact" count={4} />
       ) : loadError ? (
         <View className="min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <Text className="text-center text-sm font-bold text-danger">{loadError}</Text>

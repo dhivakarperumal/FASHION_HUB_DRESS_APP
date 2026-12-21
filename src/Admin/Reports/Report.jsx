@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -18,6 +17,7 @@ import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
 import UsersIcon from 'lucide-react-native/icons/users-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -361,9 +361,7 @@ export default function Report({ onNavigate, onBack }) {
         </View>
 
         {loading ? (
-          <View className="min-h-52 items-center justify-center">
-            <ActivityIndicator color={colors.primary} />
-          </View>
+          <SkeletonList variant="compact" count={5} />
         ) : error ? (
           <View className="min-h-52 items-center justify-center px-6">
             <AlertCircleIcon color={colors.danger} size={28} />

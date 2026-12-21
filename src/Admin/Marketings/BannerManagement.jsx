@@ -31,6 +31,7 @@ import UploadIcon from 'lucide-react-native/icons/upload-cloud';
 import XIcon from 'lucide-react-native/icons/x';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import useAdminRefresh from '../hooks/useAdminRefresh';
+import { SkeletonList } from '../../Components/Skeleton';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -324,9 +325,7 @@ export default function BannerManagement({ onNavigate, onBack }) {
       </View>
 
       {loading ? (
-        <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <SkeletonList variant="compact" count={4} className="mt-4" />
       ) : loadError ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface px-6">
           <Text className="text-center text-sm font-bold text-danger">{loadError}</Text>
