@@ -92,6 +92,30 @@ test('settings hub opens each requested separate settings page', () => {
   }
 });
 
+test('all five settings pages show a form skeleton while loading', () => {
+  api.get.mockImplementation(() => new Promise(() => {}));
+  const settingsPages = [
+    <HomeSectionSettings onBack={jest.fn()} />,
+    <TaxSettings onBack={jest.fn()} />,
+    <ReceiptSettings onBack={jest.fn()} />,
+    <DeliverySettings onBack={jest.fn()} />,
+    <CodeSettings onBack={jest.fn()} />,
+  ];
+
+  settingsPages.forEach(page => {
+    let screen;
+    act(() => {
+      screen = renderScreen(page);
+    });
+    expect(
+      screen.root.findAll(node => node.props.accessibilityLabel === 'Loading settings form').length,
+    ).toBeGreaterThan(0);
+    act(() => {
+      screen.unmount();
+    });
+  });
+});
+
 test('code settings preview and save reflect the configured code format', async () => {
   const initialSettings = {
     shopPrefix: 'FH',

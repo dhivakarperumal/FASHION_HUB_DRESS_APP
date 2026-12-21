@@ -23,6 +23,7 @@ import {
   getReceiptSettings,
   saveReceiptSettings,
 } from './receiptSettingsApi';
+import SettingsFormSkeleton from './SettingsFormSkeleton';
 
 const RECEIPT_FIELDS = [
   { key: 'shopName', label: 'Studio Name', placeholder: 'Fashion Hub & Dress Studio', required: true },
@@ -196,10 +197,7 @@ export default function ReceiptSettings({ onBack }) {
         showsVerticalScrollIndicator={false}
       >
         {loading ? (
-          <View className="min-h-48 items-center justify-center rounded-2xl border border-border bg-surface">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="mt-3 text-xs text-muted">Loading receipt settings…</Text>
-          </View>
+          <SettingsFormSkeleton variant="receipt" />
         ) : error ? (
           <View className="rounded-2xl border border-danger/20 bg-surface p-4">
             <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>

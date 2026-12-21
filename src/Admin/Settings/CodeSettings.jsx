@@ -13,6 +13,7 @@ import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
+import SettingsFormSkeleton from './SettingsFormSkeleton';
 
 const CODE_TYPES = [
   { key: 'product', label: 'Dress / Product', defaultPrefix: 'DR', defaultDigits: 3 },
@@ -196,10 +197,7 @@ export default function CodeSettings({ onBack }) {
         showsVerticalScrollIndicator={false}
       >
         {loading ? (
-          <View className="min-h-48 items-center justify-center rounded-2xl border border-border bg-surface">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="mt-3 text-xs text-muted">Loading code settings…</Text>
-          </View>
+          <SettingsFormSkeleton variant="codes" />
         ) : error ? (
           <View className="rounded-2xl border border-danger/20 bg-surface p-4">
             <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>

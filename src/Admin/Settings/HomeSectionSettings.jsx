@@ -5,6 +5,7 @@ import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
+import SettingsFormSkeleton from './SettingsFormSkeleton';
 
 function normalizeSections(sections) {
   if (!Array.isArray(sections)) {
@@ -139,10 +140,7 @@ export default function HomeSectionSettings({ onBack }) {
             Change each section’s numeric order and choose whether it appears on the homepage.
           </Text>
           {loading ? (
-            <View className="min-h-36 items-center justify-center">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="mt-3 text-xs text-muted">Loading home page sections…</Text>
-            </View>
+            <SettingsFormSkeleton variant="home" />
           ) : error ? (
             <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-4">
               <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>

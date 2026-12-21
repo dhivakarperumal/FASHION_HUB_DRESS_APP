@@ -5,6 +5,7 @@ import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
+import SettingsFormSkeleton from './SettingsFormSkeleton';
 
 function normalizeSettings(data) {
   const rate = Number(data?.rate);
@@ -115,10 +116,7 @@ export default function TaxSettings({ onBack }) {
             Choose whether GST is applied and how it is shown in checkout totals.
           </Text>
           {loading ? (
-            <View className="min-h-40 items-center justify-center">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="mt-3 text-xs text-muted">Loading tax settings…</Text>
-            </View>
+            <SettingsFormSkeleton variant="tax" />
           ) : error ? (
             <View className="rounded-xl border border-danger/20 bg-danger/5 p-4">
               <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
