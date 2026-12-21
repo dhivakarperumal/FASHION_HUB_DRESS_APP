@@ -18,15 +18,21 @@ import Svg, {
   LinearGradient,
   Path,
   RadialGradient,
+  Rect,
   Stop,
 } from 'react-native-svg';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
+import LogOutIcon from 'lucide-react-native/icons/log-out';
+import MailIcon from 'lucide-react-native/icons/mail';
+import PackageSearchIcon from 'lucide-react-native/icons/package-search';
 import SearchIcon from 'lucide-react-native/icons/search';
+import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import XIcon from 'lucide-react-native/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
+import { isAdminRole } from '../../Auth/authRoles';
 import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
 import { SkeletonBlock } from '../Components/Skeleton';
@@ -159,10 +165,14 @@ export default function UserHeader({
   user,
   onNavigate,
   onOpenProduct,
+  onLogout,
+  onOpenAdmin,
 }) {
   const insets = useSafeAreaInsets();
   const searchInputRef = useRef(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchProducts, setSearchProducts] = useState([]);
   const [searchProductsLoaded, setSearchProductsLoaded] = useState(false);
@@ -170,10 +180,29 @@ export default function UserHeader({
   const [searchProductsError, setSearchProductsError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
 
+  const userRole = String(user?.role || '').trim().toLowerCase();
+  const showAdminLink = isAdminRole(userRole);
+  const adminLabel =
+    userRole === 'superadmin' ? 'Super Admin Panel' : 'Admin Panel';
+  const accountDisplayName = String(
+    user?.name || user?.username || 'My Account',
+  ).trim();
+  const accountEmail = String(user?.email || '').trim();
+  const accountInitial = (accountDisplayName.charAt(0) || 'U').toUpperCase();
+
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setSearchQuery('');
   }, []);
+
+  const closeAccount = useCallback(() => {
+    setAccountOpen(false);
+  }, []);
+
+  const closeAllMenus = useCallback(() => {
+    closeSearch();
+    setAccountOpen(false);
+  }, [closeSearch]);
 
   useEffect(() => {
     if (!searchOpen || (searchProductsLoaded && !searchProductsError)) {
@@ -241,11 +270,32 @@ export default function UserHeader({
   }, [searchProducts, trimmedQuery]);
 
   const handleToggleSearch = () => {
+    setAccountOpen(false);
     if (searchOpen) {
       closeSearch();
     } else {
       setSearchOpen(true);
     }
+  };
+
+  const handleToggleAccount = () => {
+    if (!user) {
+      closeAllMenus();
+      if (onLogout) {
+        onLogout();
+      } else {
+        onNavigate('Account');
+      }
+      return;
+    }
+    closeSearch();
+    setAccountOpen(current => !current);
+  };
+
+  const handleConfirmLogout = () => {
+    setLogoutConfirmOpen(false);
+    closeAllMenus();
+    onLogout?.();
   };
 
   const handleSearchSubmit = () => {
@@ -322,7 +372,7 @@ export default function UserHeader({
               label="My orders"
               idPrefix="hdr_orders"
               onPress={() => {
-                closeSearch();
+                closeAllMenus();
                 onNavigate('Account', { section: 'orders' });
               }}
             >
@@ -331,10 +381,7 @@ export default function UserHeader({
             <HeaderAction
               label={user?.name || user?.username ? `My account, ${user.name || user.username}` : 'My account'}
               idPrefix="hdr_account"
-              onPress={() => {
-                closeSearch();
-                onNavigate('Account');
-              }}
+              onPress={handleToggleAccount}
             >
               {user?.name || user?.username ? (
                 <Text style={styles.initialText}>
@@ -505,6 +552,198 @@ export default function UserHeader({
                 )}
               </View>
             ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={accountOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeAccount}
+      >
+        <View style={styles.searchOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close account menu"
+            onPress={closeAccount}
+            style={styles.searchBackdrop}
+          />
+          <View
+            style={[
+              styles.accountDropdownWrap,
+              { paddingTop: insets.top + 68 },
+            ]}
+            pointerEvents="box-none"
+          >
+            <View
+              accessibilityLabel="Account menu"
+              style={styles.accountCard}
+            >
+              <View style={styles.accountProfileBanner}>
+                <Svg
+                  width="100%"
+                  height="100%"
+                  style={styles.accountBannerBg}
+                  pointerEvents="none"
+                >
+                  <Defs>
+                    <LinearGradient
+                      id="accountBannerGrad"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <Stop offset="0%" stopColor="#7A284E" stopOpacity="0.11" />
+                      <Stop offset="100%" stopColor="#C9A45C" stopOpacity="0.18" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect
+                    x="0"
+                    y="0"
+                    width="100%"
+                    height="100%"
+                    fill="url(#accountBannerGrad)"
+                  />
+                </Svg>
+                <View style={styles.accountAvatar}>
+                  <Text style={styles.accountAvatarText}>{accountInitial}</Text>
+                </View>
+                <View style={styles.accountIdentity}>
+                  <Text numberOfLines={1} style={styles.accountName}>
+                    {accountDisplayName}
+                  </Text>
+                  <View style={styles.accountEmailRow}>
+                    <MailIcon color={colors.muted} size={13} />
+                    <Text numberOfLines={1} style={styles.accountEmail}>
+                      {accountEmail || 'Email not provided'}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.accountDivider} />
+
+              <View style={styles.accountMenuList}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="My Profile"
+                  onPress={() => {
+                    closeAccount();
+                    onNavigate('Account', { section: 'profile' });
+                  }}
+                  style={styles.accountMenuItem}
+                  className="active:bg-[#F7EEF2]"
+                >
+                  <UserRoundIcon color={colors.primary} size={18} strokeWidth={2} />
+                  <Text style={styles.accountMenuText}>My Profile</Text>
+                  <ChevronRightIcon color={colors.muted} size={16} />
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Track Order"
+                  onPress={() => {
+                    closeAccount();
+                    onNavigate('Account', { section: 'track' });
+                  }}
+                  style={styles.accountMenuItem}
+                  className="active:bg-[#F7EEF2]"
+                >
+                  <PackageSearchIcon color={colors.primary} size={18} strokeWidth={2} />
+                  <Text style={styles.accountMenuText}>Track Order</Text>
+                  <ChevronRightIcon color={colors.muted} size={16} />
+                </Pressable>
+
+                {showAdminLink ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={adminLabel}
+                    onPress={() => {
+                      closeAccount();
+                      if (onOpenAdmin) {
+                        onOpenAdmin();
+                      } else {
+                        onNavigate('Admin');
+                      }
+                    }}
+                    style={styles.accountMenuItem}
+                    className="active:bg-[#F7EEF2]"
+                  >
+                    <ShieldCheckIcon color={colors.primary} size={18} strokeWidth={2} />
+                    <Text style={styles.accountMenuText}>{adminLabel}</Text>
+                    <ChevronRightIcon color={colors.muted} size={16} />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              <View style={styles.accountDivider} />
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Logout"
+                onPress={() => {
+                  closeAccount();
+                  setLogoutConfirmOpen(true);
+                }}
+                style={styles.accountLogoutItem}
+                className="active:bg-[#FDF0F0]"
+              >
+                <LogOutIcon color={colors.danger} size={18} strokeWidth={2} />
+                <Text style={styles.accountLogoutText}>Logout</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={logoutConfirmOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setLogoutConfirmOpen(false)}
+      >
+        <View style={styles.logoutOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel logout"
+            onPress={() => setLogoutConfirmOpen(false)}
+            style={styles.logoutBackdrop}
+          />
+          <View style={styles.logoutDialog}>
+            <View style={styles.logoutBody}>
+              <View style={styles.logoutIconBox}>
+                <LogOutIcon color={colors.primary} size={22} strokeWidth={2} />
+              </View>
+              <Text style={styles.logoutTitle}>Log out of your account?</Text>
+              <Text style={styles.logoutDescription}>
+                You’ll be signed out of Fashion Hub on this device.
+              </Text>
+            </View>
+            <View style={styles.logoutActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Stay Signed In"
+                onPress={() => setLogoutConfirmOpen(false)}
+                style={styles.logoutCancelBtn}
+                className="active:bg-[#F7EEF2]"
+              >
+                <Text style={styles.logoutCancelText}>Stay Signed In</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Log Out"
+                onPress={handleConfirmLogout}
+                style={styles.logoutConfirmBtn}
+                className="active:opacity-85"
+              >
+                <LogOutIcon color={HEADER_WHITE} size={16} strokeWidth={2} />
+                <Text style={styles.logoutConfirmText}>Log Out</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -720,5 +959,227 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 13,
     color: colors.muted,
+  },
+  accountDropdownWrap: {
+    paddingHorizontal: 12,
+    width: '100%',
+    alignItems: 'flex-end',
+  },
+  accountCard: {
+    width: 264,
+    maxWidth: '100%',
+    overflow: 'hidden',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E3CB93',
+    backgroundColor: '#FFFFFF',
+    padding: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#351027',
+        shadowOffset: { width: 0, height: 14 },
+        shadowOpacity: 0.22,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 12,
+      },
+    }),
+  },
+  accountProfileBanner: {
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    overflow: 'hidden',
+    borderRadius: 12,
+    padding: 12,
+  },
+  accountBannerBg: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  accountAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 164, 92, 0.7)',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#351027',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  accountAvatarText: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.primary,
+    includeFontPadding: false,
+  },
+  accountIdentity: {
+    flex: 1,
+    minWidth: 0,
+  },
+  accountName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#4A1730',
+  },
+  accountEmailRow: {
+    marginTop: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  accountEmail: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  accountDivider: {
+    height: 1,
+    backgroundColor: '#E8DAD4',
+    marginVertical: 8,
+    marginHorizontal: 2,
+  },
+  accountMenuList: {
+    gap: 2,
+  },
+  accountMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  accountMenuText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4A1730',
+  },
+  accountLogoutItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  accountLogoutText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.danger,
+  },
+  logoutOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  logoutBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(44, 15, 32, 0.55)',
+  },
+  logoutDialog: {
+    width: '100%',
+    maxWidth: 360,
+    overflow: 'hidden',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.15)',
+    backgroundColor: '#FFFFFF',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C0F20',
+        shadowOffset: { width: 0, height: 18 },
+        shadowOpacity: 0.25,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 16,
+      },
+    }),
+  },
+  logoutBody: {
+    paddingHorizontal: 22,
+    paddingVertical: 22,
+    backgroundColor: '#FCF8FA',
+  },
+  logoutIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(122, 40, 78, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  logoutTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#4A1730',
+  },
+  logoutDescription: {
+    marginTop: 6,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: colors.muted,
+  },
+  logoutActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(122, 40, 78, 0.1)',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  logoutCancelBtn: {
+    minHeight: 42,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.25)',
+    paddingHorizontal: 16,
+  },
+  logoutCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#4A1730',
+  },
+  logoutConfirmBtn: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 18,
+  },
+  logoutConfirmText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: HEADER_WHITE,
   },
 });
