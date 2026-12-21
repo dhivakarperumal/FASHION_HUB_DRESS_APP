@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   Modal,
   Pressable,
   Text,
@@ -45,9 +45,9 @@ const ICONS = {
   more: EllipsisIcon,
 };
 
-function NavigationIcon({ name, color, size = 22 }) {
+function NavigationIcon({ name, color, size = 22, strokeWidth = 2 }) {
   const Icon = ICONS[name] || EllipsisIcon;
-  return <Icon color={color} size={size} strokeWidth={2} />;
+  return <Icon color={color} size={size} strokeWidth={strokeWidth} />;
 }
 
 function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets }) {
@@ -149,15 +149,22 @@ export default function Bottombar({
         pointerEvents="box-none"
         className="absolute bottom-0 left-0 right-0 z-10 items-center"
       >
-        <ImageBackground
-          source={require('../../Images/header.png')}
-          resizeMode="cover"
-          className="max-w-[760px] overflow-hidden rounded-t-[22px] border-t border-[#C9A45C]/70"
-          style={{
-            width: barWidth,
-          }}
+        <View
+          className="relative max-w-[760px]"
+          style={{ width: barWidth }}
         >
-          <View className="absolute inset-0 bg-[#2A0B1B]/55" />
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 overflow-hidden border-t border-[#C9A45C]/70"
+          >
+            <Image
+              source={require('../../Images/header.png')}
+              resizeMode="cover"
+              className="h-full w-full"
+              accessible={false}
+            />
+            <View className="absolute inset-0 bg-[#2A0B1B]/55" />
+          </View>
           <View
             className="relative min-h-[76px] flex-row items-center justify-between px-[7px] pt-2.5"
             style={{ paddingBottom: Math.max(insets.bottom, 8) }}
@@ -201,7 +208,7 @@ export default function Bottombar({
               />
             ))}
           </View>
-        </ImageBackground>
+        </View>
       </View>
       <MenuSheet
         visible={openMenu === 'quick'}
@@ -216,8 +223,16 @@ export default function Bottombar({
   );
 }
 
+const ACTIVE_BADGE_SHADOW = {
+  shadowColor: '#2A0B1B',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.35,
+  shadowRadius: 6,
+  elevation: 6,
+};
+
 function NavigationItem({ tab, active, onPress }) {
-  const iconColor = active ? '#F4DDA7' : '#FFFFFF';
+  const iconColor = active ? '#F4DDA7' : 'rgba(255, 255, 255, 0.78)';
 
   return (
     <Pressable
@@ -225,21 +240,29 @@ function NavigationItem({ tab, active, onPress }) {
       accessibilityLabel={tab.label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      className="relative h-[58px] min-w-0 flex-1 items-center justify-center px-px active:opacity-70"
+      className={`h-[58px] min-w-0 flex-1 items-center justify-end px-px pb-[10px] active:opacity-75 ${
+        active ? 'z-10' : ''
+      }`}
     >
-      {active ? (
-        <View className="absolute -top-2.5 h-[3px] w-[18px] rounded-full bg-[#F4DDA7]" />
-      ) : null}
       <View
-        className={`mb-0.5 h-[30px] w-[34px] items-center justify-center rounded-xl ${
-          active ? 'bg-black/20' : ''
+        className={`items-center justify-center rounded-full ${
+          active
+            ? 'mb-[5px] h-[48px] w-[48px] border-[2.5px] border-[#F4DDA7] bg-primary'
+            : 'mb-[4px] h-[30px] w-[30px] bg-transparent'
         }`}
+        style={active ? ACTIVE_BADGE_SHADOW : undefined}
       >
-        <NavigationIcon name={tab.icon} color={iconColor} />
+        <NavigationIcon
+          name={tab.icon}
+          color={iconColor}
+          size={21}
+          strokeWidth={active ? 2.3 : 1.85}
+        />
       </View>
       <Text
-        className={`text-center text-[10px] tracking-[0.1px] ${
-          active ? 'font-bold text-[#F4DDA7]' : 'font-medium text-white'
+        numberOfLines={1}
+        className={`text-center text-[10px] leading-[13px] tracking-[0.2px] ${
+          active ? 'font-extrabold text-[#F4DDA7]' : 'font-medium text-white/75'
         }`}
       >
         {tab.label}
