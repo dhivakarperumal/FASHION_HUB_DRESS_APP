@@ -96,24 +96,24 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
             title="About Us"
             description="Learn about our story, values, and team."
             Icon={InfoIcon}
-            iconColor="#92743B"
-            iconBackground="bg-secondary/15"
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('About')}
           />
           <MoreLink
             title="Contact Us"
             description="Get in touch with Fashion Hub & Dress Studio."
             Icon={MailIcon}
-            iconColor="#3975A8"
-            iconBackground="bg-info/10"
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('Contact')}
           />
           <MoreLink
             title="Privacy Policy"
             description="Read how we handle your information."
             Icon={ShieldCheckIcon}
-            iconColor="#367A57"
-            iconBackground="bg-success/10"
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('Privacy')}
           />
         </View>
@@ -121,10 +121,10 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => setConfirmLogout(true)}
-          className="mt-6 min-h-12 flex-row items-center justify-center rounded-2xl border border-danger/20 bg-danger/5"
+          className="mt-6 min-h-12 flex-row items-center justify-center rounded-2xl border border-primary/20 bg-primary/5"
         >
-          <LogOutIcon color="#B83232" size={17} strokeWidth={2} />
-          <Text className="ml-2 text-sm font-bold text-danger">Sign out</Text>
+          <LogOutIcon color="#7A284E" size={17} strokeWidth={2} />
+          <Text className="ml-2 text-sm font-bold text-primary">Sign out</Text>
         </Pressable>
       </ScrollView>
 
