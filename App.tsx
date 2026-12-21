@@ -581,6 +581,9 @@ function AdminApp() {
           cachedRoute === 'AddProduct' && {
             paddingBottom: insets.bottom + 24,
           },
+          cachedRoute === 'More' && {
+            paddingBottom: Math.max(insets.bottom + 96, 112),
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
