@@ -221,7 +221,7 @@ function isRoute(destination: string): destination is Route {
 function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <AdminApp />
     </SafeAreaProvider>
   );
@@ -267,7 +267,7 @@ function AdminApp() {
     || isVideoManagementRoute
     || isReportsRoute
     || isReviewsRoute;
-  const hideTopHeader = hidePageHeading || route === 'Profile';
+  const hideTopHeader = hidePageHeading || route === 'Profile' || route === 'CreateBill';
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -573,6 +573,13 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'CreateBill') {
+      return (
+        <View style={styles.content}>
+          <CreatenewBilling onNavigate={navigate} />
+        </View>
+      );
+    }
 
     return (
       <ScrollView
@@ -606,8 +613,6 @@ function AdminApp() {
             />
           ) : cachedRoute === 'Billing' ? (
             <Billing onNavigate={navigate} onViewOrder={showOrderDetails} />
-          ) : cachedRoute === 'CreateBill' ? (
-            <CreatenewBilling onNavigate={navigate} />
           ) : cachedRoute === 'AddProduct' ? (
             <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
           ) : cachedRoute === 'More' ? (
@@ -646,6 +651,11 @@ function AdminApp() {
 
   return (
     <View style={styles.app}>
+      <StatusBar
+        barStyle={route === 'CreateBill' ? 'light-content' : 'dark-content'}
+        backgroundColor={route === 'CreateBill' ? 'transparent' : COLORS.surface}
+        translucent={route === 'CreateBill'}
+      />
       {!hideTopHeader ? (
         <Topheader
           user={user}
@@ -660,6 +670,8 @@ function AdminApp() {
           onNotificationPress={undefined}
           sidebarOpen={sidebarOpen}
         />
+      ) : route === 'CreateBill' ? (
+        null
       ) : (
         <View style={{ height: insets.top, backgroundColor: COLORS.surface }} />
       )}
