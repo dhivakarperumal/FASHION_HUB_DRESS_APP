@@ -333,10 +333,10 @@ export default function UserBottomBar({
     const wingTop = compact ? 18 : 20;
     const barH = compact ? 58 : 62;
     const wingBottom = wingTop + barH;
-    const svgH = wingBottom + 8;
+    const svgH = wingBottom + 5;
     const leftX = padX;
     const rightX = barWidth - padX;
-    const r = barH / 2;
+    const r = compact ? 18 : 20;
     const cx = barWidth / 2;
 
     const cartOuterR = compact ? 33 : 35.5;
@@ -357,8 +357,12 @@ export default function UserBottomBar({
       `Q ${cx} ${wingTop + barH * 0.78} ${rxEnd} ${shoulderEndY}`,
       `C ${rxEnd + shoulderSpan * 0.25} ${wingTop + 8} ${rxStart - shoulderSpan * 0.62} ${wingTop} ${rxStart} ${wingTop}`,
       `L ${rightX - r} ${wingTop}`,
+      `A ${r} ${r} 0 0 1 ${rightX} ${wingTop + r}`,
+      `L ${rightX} ${wingBottom - r}`,
       `A ${r} ${r} 0 0 1 ${rightX - r} ${wingBottom}`,
       `L ${leftX + r} ${wingBottom}`,
+      `A ${r} ${r} 0 0 1 ${leftX} ${wingBottom - r}`,
+      `L ${leftX} ${wingTop + r}`,
       `A ${r} ${r} 0 0 1 ${leftX + r} ${wingTop}`,
       'Z',
     ].join(' ');
@@ -415,12 +419,14 @@ export default function UserBottomBar({
 
   const cartLabelColor = cartSelected ? GOLD_ACTIVE_LIGHT : ICON_INACTIVE;
 
+  const bottomOffset = Math.max(insets.bottom - 14, 2);
+
   return (
     <View
       pointerEvents="box-none"
       style={[
         styles.outerContainer,
-        { paddingBottom: Math.max(insets.bottom, 6) },
+        { paddingBottom: bottomOffset },
       ]}
     >
       <View
