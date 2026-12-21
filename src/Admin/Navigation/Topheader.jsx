@@ -8,7 +8,6 @@ import {
   ScrollView,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
@@ -91,7 +90,6 @@ export default function Topheader({
   onNotificationPress,
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [openMenu, setOpenMenu] = useState(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -105,7 +103,6 @@ export default function Topheader({
   const count = Number.isFinite(notificationCount)
     ? Math.max(0, notificationCount)
     : notificationList.length;
-  const compact = width < 380;
   const badgeLabel = count > 99 ? '99+' : String(count);
 
   const closeMenu = () => setOpenMenu(null);
@@ -224,26 +221,21 @@ export default function Topheader({
                 </Text>
               </View>
 
-              <View className="ml-1.5 shrink-0 flex-row items-center">
+              <View className="ml-1.5 shrink-0 flex-row items-center gap-2">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Show low stock products"
                   onPress={showLowStockPopup}
-                  className="h-10 flex-row items-center justify-center rounded-xl px-1.5 active:opacity-70"
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#F4DDA7]/70 bg-[#2A0B1B]/35 active:opacity-70"
                 >
                   <TrendingDownIcon color="#F4DDA7" size={20} />
-                  {!compact ? (
-                    <Text className="ml-1 text-[11px] font-bold text-[#F4DDA7]">
-                      Low Stock
-                    </Text>
-                  ) : null}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
                   accessibilityState={{ expanded: openMenu === 'notifications' }}
                   onPress={() => setOpenMenu(openMenu === 'notifications' ? null : 'notifications')}
-                  className="relative h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
+                  className="relative h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-primary-dark/30 active:opacity-70"
                 >
                   <HeaderIcon name="bell" color="#FFFFFF" size={21} />
                   {count > 0 ? (
@@ -260,7 +252,7 @@ export default function Topheader({
                   accessibilityLabel={displayName ? `Profile menu for ${displayName}` : 'Profile menu'}
                   accessibilityState={{ expanded: openMenu === 'profile' }}
                   onPress={() => setOpenMenu('profile')}
-                  className="ml-[9px] h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-primary shadow-md active:scale-95"
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#F4DDA7]/70 bg-primary shadow-md active:scale-95"
                 >
                   <Text className="text-[15px] font-bold text-white">{initial}</Text>
                 </Pressable>
