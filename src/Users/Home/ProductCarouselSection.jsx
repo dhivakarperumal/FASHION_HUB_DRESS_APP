@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import ProductCard from '../Components/ProductCard';
 import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
 import ShowcaseHeading from './ShowcaseHeading';
@@ -19,10 +19,13 @@ export default function ProductCarouselSection({
   onToggleWishlist,
   wishlistIds,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
   const [carouselWidth, setCarouselWidth] = useState(0);
+  const effectiveWidth =
+    carouselWidth > 0 ? carouselWidth : Math.max(screenWidth * 0.92, 280);
   const cardWidth = Math.max(
     0,
-    (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
+    (effectiveWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
   );
   const carouselProducts =
     products.length > CARDS_PER_VIEW ? [...products, ...products] : products;
@@ -47,7 +50,12 @@ export default function ProductCarouselSection({
         onAction={() => onNavigate('Shop')}
       />
       <View
-        onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
+        onLayout={event => {
+          const nextWidth = Math.round(event.nativeEvent.layout.width);
+          if (nextWidth > 0 && Math.abs(nextWidth - carouselWidth) > 1) {
+            setCarouselWidth(nextWidth);
+          }
+        }}
         className="w-full"
       >
         <ScrollView

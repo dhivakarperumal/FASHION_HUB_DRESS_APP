@@ -5,6 +5,7 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import api from '../../api';
 import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
@@ -16,14 +17,17 @@ const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
 const AUTO_SCROLL_INTERVAL = 2500;
 export default function CategorySection({ onNavigate, refreshKey }) {
+  const { width: screenWidth } = useWindowDimensions();
   const [categories, setCategories] = useState([]);
   const [carouselWidth, setCarouselWidth] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const effectiveWidth =
+    carouselWidth > 0 ? carouselWidth : Math.max(screenWidth * 0.92, 280);
   const cardWidth = Math.max(
     0,
-    (carouselWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
+    (effectiveWidth - CARD_GAP * (CARDS_PER_VIEW - 1)) / CARDS_PER_VIEW,
   );
   const carouselCategories =
     categories.length > CARDS_PER_VIEW
@@ -119,7 +123,12 @@ export default function CategorySection({ onNavigate, refreshKey }) {
         </View>
       ) : categories.length ? (
         <View
-          onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
+          onLayout={event => {
+            const nextWidth = Math.round(event.nativeEvent.layout.width);
+            if (nextWidth > 0 && Math.abs(nextWidth - carouselWidth) > 1) {
+              setCarouselWidth(nextWidth);
+            }
+          }}
           className="w-full"
         >
           <ScrollView
