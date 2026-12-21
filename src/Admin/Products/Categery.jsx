@@ -256,9 +256,48 @@ export default function Categery({ onNavigate, onBack }) {
   };
 
   const stats = [
-    { label: 'Total Categories', value: categories.length, sub: 'All category collections', status: 'All', icon: BoxIcon, color: '#7A1F5C' },
-    { label: 'Active', value: activeCount, sub: 'Currently available', status: 'Active', icon: CheckCircle2Icon, color: '#047857' },
-    { label: 'Inactive', value: inactiveCount, sub: 'Unavailable categories', status: 'Inactive', icon: AlertCircleIcon, color: '#B45309' },
+    {
+      label: 'Total Categories',
+      value: categories.length,
+      sub: 'All category collections',
+      status: 'All',
+      icon: BoxIcon,
+      iconBgClass: 'bg-primary',
+      glowClass: 'bg-primary/10',
+      borderClass: 'border-primary/20',
+      activeBorderClass: 'border-2 border-primary',
+      pillBgClass: 'bg-primary/10',
+      pillTextClass: 'text-primary',
+      dotClass: 'bg-primary',
+    },
+    {
+      label: 'Active',
+      value: activeCount,
+      sub: 'Currently available',
+      status: 'Active',
+      icon: CheckCircle2Icon,
+      iconBgClass: 'bg-success',
+      glowClass: 'bg-success/10',
+      borderClass: 'border-success/20',
+      activeBorderClass: 'border-2 border-success',
+      pillBgClass: 'bg-success/10',
+      pillTextClass: 'text-success',
+      dotClass: 'bg-success',
+    },
+    {
+      label: 'Inactive',
+      value: inactiveCount,
+      sub: 'Unavailable categories',
+      status: 'Inactive',
+      icon: AlertCircleIcon,
+      iconBgClass: 'bg-warning',
+      glowClass: 'bg-warning/10',
+      borderClass: 'border-warning/20',
+      activeBorderClass: 'border-2 border-warning',
+      pillBgClass: 'bg-warning/10',
+      pillTextClass: 'text-warning',
+      dotClass: 'bg-warning',
+    },
   ];
 
   return (
@@ -309,25 +348,81 @@ export default function Categery({ onNavigate, onBack }) {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">
-          <View className={width >= 700 ? 'mb-4 flex-row gap-3' : 'mb-4 gap-3'}>
+          <View className={width >= 700 ? 'mb-4 flex-row gap-3' : 'mb-4 flex-row flex-wrap justify-between gap-y-3'}>
         {stats.map((stat) => {
           const Icon = stat.icon;
           const selected = stat.status !== 'All' && statusFilter === stat.status;
+          const isAllWideOnMobile = width < 700 && stat.status === 'All';
           return (
             <Pressable
               key={stat.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
               onPress={() => setStatusFilter((current) => stat.status === 'All'
                 ? 'All'
                 : current === stat.status ? 'All' : stat.status)}
-              className={`${width >= 700 ? 'flex-1' : ''} rounded-2xl p-4 ${selected ? 'border-2 border-[#F5C45E]' : 'border-0'}`}
-              style={{ backgroundColor: stat.color }}
+              className={`relative justify-between overflow-hidden rounded-[22px] bg-surface p-3.5 shadow-sm active:scale-[0.98] active:opacity-85 ${
+                width >= 700
+                  ? 'min-h-[144px] flex-1'
+                  : isAllWideOnMobile
+                    ? 'min-h-[132px] w-full'
+                    : 'min-h-[144px] w-[48.5%]'
+              } ${
+                selected ? stat.activeBorderClass : `border ${stat.borderClass}`
+              }`}
             >
-              <View className="flex-row items-center justify-between">
-                <Icon color={colors.surface} size={22} />
-                <Text className="text-3xl font-black text-surface">{stat.value}</Text>
+              <View
+                pointerEvents="none"
+                className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${stat.glowClass}`}
+              />
+              <View
+                pointerEvents="none"
+                className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${stat.glowClass}`}
+              />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View
+                  className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${stat.iconBgClass}`}
+                >
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                </View>
+                {selected ? (
+                  <View className={`rounded-full px-2 py-0.5 ${stat.pillBgClass}`}>
+                    <Text className={`text-[9px] font-extrabold uppercase tracking-[0.4px] ${stat.pillTextClass}`}>
+                      Active
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-              <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{stat.label}</Text>
-              <Text className="mt-1 text-[11px] text-surface/80">{stat.sub}</Text>
+
+              <View className="z-10 mt-3.5">
+                <Text
+                  numberOfLines={1}
+                  className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
+                >
+                  {stat.label}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                  className="mt-1 text-[24px] font-black tracking-tight text-primary-dark"
+                >
+                  {stat.value}
+                </Text>
+              </View>
+
+              <View
+                className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${stat.pillBgClass}`}
+              >
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${stat.dotClass}`} />
+                <Text
+                  numberOfLines={1}
+                  className={`shrink text-[10px] font-bold ${stat.pillTextClass}`}
+                >
+                  {stat.sub}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
