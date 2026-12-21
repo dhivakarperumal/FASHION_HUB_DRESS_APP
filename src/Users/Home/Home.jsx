@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import api from '../../api';
 import useProducts from '../hooks/useProducts';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 import { ProductGridSkeleton } from '../Components/Skeleton';
 import BannerSection from './BannerSection';
 import CategorySection from './CategorySection';
@@ -50,11 +56,17 @@ export default function Home({
   wishlistIds,
 }) {
   const { products, isLoading, error, retry } = useProducts();
-  const [homeSections, setHomeSections] = useState(DEFAULT_HOME_SECTIONS);
+  const [homeSections, setHomeSections] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_SECTIONS) || DEFAULT_HOME_SECTIONS,
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    if (hasCachedData(CACHE_KEYS.HOME_SECTIONS)) {
+      return undefined;
+    }
+
     let active = true;
 
     api.get('/home-section-settings')
@@ -62,6 +74,7 @@ export default function Home({
         if (!Array.isArray(data)) {
           throw new TypeError('The homepage sections response must be an array.');
         }
+        setCachedData(CACHE_KEYS.HOME_SECTIONS, data);
         if (active) setHomeSections(data);
       })
       .catch((requestError) => {
@@ -86,6 +99,7 @@ export default function Home({
       if (!Array.isArray(data)) {
         throw new TypeError('The homepage sections response must be an array.');
       }
+      setCachedData(CACHE_KEYS.HOME_SECTIONS, data);
       setHomeSections(data);
     } catch (requestError) {
       if (__DEV__) {

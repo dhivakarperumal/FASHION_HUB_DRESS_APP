@@ -36,6 +36,11 @@ import {
   getProductPrice,
   getVariantAvailableStock,
 } from './utils/catalog';
+import {
+  deleteCachedData,
+  ordersMyCacheKey,
+  wishlistCacheKey,
+} from './utils/screenCache';
 
 function parseList(value) {
   if (Array.isArray(value)) return value;
@@ -496,6 +501,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         });
         setWishlistIds(current => new Set(current).add(String(productId)));
       }
+      deleteCachedData(wishlistCacheKey(userId));
       setWishlistRefreshKey(current => current + 1);
     } catch (error) {
       setWishlistActionError(
@@ -608,6 +614,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
             user={user}
             onNavigationLockChange={setCheckoutNavigationLocked}
             onOrderComplete={() => {
+              deleteCachedData(ordersMyCacheKey(userId));
               setCheckoutNavigationLocked(false);
               setAccountInitialSection('orders');
               setRouteHistory(['Home']);

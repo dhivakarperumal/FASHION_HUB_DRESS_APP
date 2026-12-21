@@ -16,6 +16,12 @@ import XIcon from 'lucide-react-native/icons/x';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
 import { SkeletonBlock } from '../../Components/Skeleton';
+import {
+  addressesCacheKey,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../../utils/screenCache';
 
 const EMPTY_ADDRESS = {
   name: '',
@@ -44,8 +50,9 @@ export default function ProfileAddresses({
   refreshToken = 0,
   onRefreshComplete,
 }) {
-  const [addresses, setAddresses] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = addressesCacheKey(profile?.user_id ?? profile?.id);
+  const [addresses, setAddresses] = useState(() => getCachedData(cacheKey) || []);
+  const [loading, setLoading] = useState(() => !hasCachedData(cacheKey));
   const [loadError, setLoadError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [editorVisible, setEditorVisible] = useState(false);
@@ -57,6 +64,13 @@ export default function ProfileAddresses({
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    const isInitialLoad = !refreshToken && !retryKey;
+    if (isInitialLoad && hasCachedData(cacheKey)) {
+      setAddresses(getCachedData(cacheKey));
+      setLoading(false);
+      return undefined;
+    }
+
     let active = true;
     setLoading(true);
     setLoadError('');
@@ -66,6 +80,7 @@ export default function ProfileAddresses({
         if (!Array.isArray(data?.addresses)) {
           throw new TypeError('The saved addresses response was invalid.');
         }
+        setCachedData(cacheKey, data.addresses);
         if (active) setAddresses(data.addresses);
       })
       .catch(error => {
@@ -83,7 +98,7 @@ export default function ProfileAddresses({
     return () => {
       active = false;
     };
-  }, [onRefreshComplete, refreshToken, retryKey]);
+  }, [cacheKey, onRefreshComplete, refreshToken, retryKey]);
 
   const startAdd = () => {
     setEditingId(null);
@@ -148,6 +163,7 @@ export default function ProfileAddresses({
       if (!Array.isArray(data?.addresses)) {
         throw new TypeError('The saved addresses response was invalid.');
       }
+      setCachedData(cacheKey, data.addresses);
       setAddresses(data.addresses);
       setEditorVisible(false);
       setEditingId(null);
@@ -169,6 +185,7 @@ export default function ProfileAddresses({
       if (!Array.isArray(data?.addresses)) {
         throw new TypeError('The saved addresses response was invalid.');
       }
+      setCachedData(cacheKey, data.addresses);
       setAddresses(data.addresses);
       setAddressToDelete(null);
     } catch (error) {

@@ -25,6 +25,7 @@ import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
 import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
+import { clearScreenCache } from './src/Users/utils/screenCache';
 import { SkeletonBlock } from './src/Users/Components/Skeleton';
 import { clearTokenCache, setTokenCache } from './src/api';
 
@@ -228,6 +229,7 @@ function AdminApp() {
   };
 
   const handleLogin = (authenticatedUser: AuthUser, token: string) => {
+    clearScreenCache();
     setTokenCache(token);
     setUser(authenticatedUser);
     setSessionError('');
@@ -243,6 +245,7 @@ function AdminApp() {
   };
 
   const handleLogout = async () => {
+    clearScreenCache();
     clearTokenCache();
     setUser(null);
     try {

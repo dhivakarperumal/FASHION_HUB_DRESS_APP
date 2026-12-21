@@ -7,6 +7,7 @@ import useProducts from '../src/Users/hooks/useProducts';
 import Home from '../src/Users/Home/Home';
 import Cart from '../src/Users/Screens/Cart';
 import Wishlist from '../src/Users/Screens/Wishlist';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -18,6 +19,7 @@ jest.mock('../src/Users/hooks/useProducts', () => jest.fn());
 jest.mock('../src/Users/Components/ProductCard', () => () => null);
 
 beforeEach(() => {
+  clearScreenCache();
   api.get.mockReset();
   useProducts.mockReset();
 });

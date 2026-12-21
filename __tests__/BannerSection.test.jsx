@@ -1,9 +1,14 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, jest, test } from '@jest/globals';
 import { ImageBackground } from 'react-native';
 import api from '../src/api';
 import BannerSection from '../src/Users/Home/BannerSection';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
+
+beforeEach(() => {
+  clearScreenCache();
+});
 
 jest.mock('../src/api', () => ({
   __esModule: true,

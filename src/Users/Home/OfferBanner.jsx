@@ -9,14 +9,29 @@ import {
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 export default function OfferBanner({ onNavigate, refreshKey }) {
-  const [banner, setBanner] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_BANNERS_OFFER) ?? null,
+  );
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_BANNERS_OFFER),
+  );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_BANNERS_OFFER)) {
+      return undefined;
+    }
+
     let active = true;
     setError('');
 
@@ -28,7 +43,9 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
         const activeBanner = data.find(
           (item) => item?.active && item?.type === 'offer' && item?.image,
         );
-        if (active) setBanner(activeBanner || null);
+        const resolved = activeBanner || null;
+        setCachedData(CACHE_KEYS.HOME_BANNERS_OFFER, resolved);
+        if (active) setBanner(resolved);
       })
       .catch((requestError) => {
         if (active) setError(requestError?.message || 'Could not load the special offer.');

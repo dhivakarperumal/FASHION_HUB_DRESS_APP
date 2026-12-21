@@ -13,6 +13,12 @@ import ShirtIcon from 'lucide-react-native/icons/shirt';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const AUTO_SWIPE_INTERVAL_MS = 12000;
 const CLONE_SNAP_DELAY_MS = 550;
@@ -27,8 +33,12 @@ export default function BannerSection({ onNavigate, refreshKey }) {
   const isInteractingRef = useRef(false);
   const autoTimerRef = useRef(null);
   const snapTimerRef = useRef(null);
-  const [banners, setBanners] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [banners, setBanners] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_BANNERS_HERO) || [],
+  );
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_BANNERS_HERO),
+  );
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState({});
   const [retryKey, setRetryKey] = useState(0);
@@ -47,6 +57,11 @@ export default function BannerSection({ onNavigate, refreshKey }) {
   };
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_BANNERS_HERO)) {
+      return undefined;
+    }
+
     let active = true;
 
     const loadBanners = async () => {
@@ -60,6 +75,7 @@ export default function BannerSection({ onNavigate, refreshKey }) {
         const availableBanners = data.filter(
           banner => banner?.active && banner?.type === 'hero',
         );
+        setCachedData(CACHE_KEYS.HOME_BANNERS_HERO, availableBanners);
         if (active) {
           setBanners(availableBanners);
           setFailedImages({});

@@ -10,6 +10,12 @@ import {
 import api from '../../api';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
+import {
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+  wishlistCacheKey,
+} from '../utils/screenCache';
 
 export default function Wishlist({
   userId,
@@ -21,13 +27,21 @@ export default function Wishlist({
   onRefreshIndicators,
   refreshKey,
 }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = wishlistCacheKey(userId);
+  const [items, setItems] = useState(() => getCachedData(cacheKey) || []);
+  const [loading, setLoading] = useState(() => !hasCachedData(cacheKey));
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(cacheKey)) {
+      setItems(getCachedData(cacheKey));
+      setLoading(false);
+      return undefined;
+    }
+
     let active = true;
     setLoading(true);
     setError('');
@@ -38,6 +52,7 @@ export default function Wishlist({
         if (!Array.isArray(data)) {
           throw new TypeError('The wishlist response must be a list.');
         }
+        setCachedData(cacheKey, data);
         if (active) setItems(data);
       })
       .catch(requestError => {
@@ -54,7 +69,7 @@ export default function Wishlist({
     return () => {
       active = false;
     };
-  }, [refreshKey, retryKey, userId]);
+  }, [cacheKey, refreshKey, retryKey, userId]);
 
   const refreshWishlist = () => {
     setRefreshing(true);

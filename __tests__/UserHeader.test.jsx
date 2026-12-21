@@ -4,6 +4,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import api from '../src/api';
 import UserHeader from '../src/Users/Navigation/UserHeader';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -70,6 +71,7 @@ function renderHeader(props) {
 }
 
 beforeEach(() => {
+  clearScreenCache();
   api.get.mockResolvedValue({ data: { products: sampleProducts } });
 });
 

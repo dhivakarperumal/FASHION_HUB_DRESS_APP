@@ -10,14 +10,29 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 import ShowcaseHeading from './ShowcaseHeading';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 export default function HomeReviews({ refreshKey }) {
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [reviews, setReviews] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_REVIEWS) || [],
+  );
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_REVIEWS),
+  );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_REVIEWS)) {
+      return undefined;
+    }
+
     let active = true;
     setError('');
 
@@ -26,8 +41,12 @@ export default function HomeReviews({ refreshKey }) {
         if (!Array.isArray(data)) {
           throw new TypeError('The customer reviews response must be an array.');
         }
+        const published = data
+          .filter((review) => review.status === 'Published')
+          .slice(0, 9);
+        setCachedData(CACHE_KEYS.HOME_REVIEWS, published);
         if (active) {
-          setReviews(data.filter((review) => review.status === 'Published').slice(0, 9));
+          setReviews(published);
         }
       })
       .catch((requestError) => {

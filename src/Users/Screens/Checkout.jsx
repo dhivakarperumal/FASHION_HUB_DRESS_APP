@@ -36,6 +36,13 @@ import {
   getProductPrice,
 } from '../utils/catalog';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  addressesCacheKey,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const INITIAL_PRICING = {
   tax: null,
@@ -191,12 +198,22 @@ export default function Checkout({
   onNavigationLockChange,
   onOrderComplete,
 }) {
-  const [pricing, setPricing] = useState(INITIAL_PRICING);
-  const [pricingLoading, setPricingLoading] = useState(true);
+  const userId = user?.user_id ?? user?.id;
+  const addressesKey = addressesCacheKey(userId);
+  const [pricing, setPricing] = useState(
+    () => getCachedData(CACHE_KEYS.CHECKOUT_PRICING) || INITIAL_PRICING,
+  );
+  const [pricingLoading, setPricingLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.CHECKOUT_PRICING),
+  );
   const [pricingError, setPricingError] = useState('');
   const [pricingRetryKey, setPricingRetryKey] = useState(0);
-  const [savedAddresses, setSavedAddresses] = useState([]);
-  const [addressesLoading, setAddressesLoading] = useState(true);
+  const [savedAddresses, setSavedAddresses] = useState(
+    () => getCachedData(addressesKey) || [],
+  );
+  const [addressesLoading, setAddressesLoading] = useState(
+    () => Boolean(userId) && !hasCachedData(addressesKey),
+  );
   const [addressesError, setAddressesError] = useState('');
   const [addressesRetryKey, setAddressesRetryKey] = useState(0);
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -263,8 +280,15 @@ export default function Checkout({
   );
 
   useEffect(() => {
-    let active = true;
     const refreshToken = refreshRequests.current.token;
+    if (!pricingRetryKey && hasCachedData(CACHE_KEYS.CHECKOUT_PRICING)) {
+      setPricing(getCachedData(CACHE_KEYS.CHECKOUT_PRICING));
+      setPricingLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'pricing');
+      return undefined;
+    }
+
+    let active = true;
     setPricingLoading(true);
     setPricingError('');
     Promise.all([
@@ -276,6 +300,7 @@ export default function Checkout({
           taxResponse.data,
           deliveryResponse.data,
         );
+        setCachedData(CACHE_KEYS.CHECKOUT_PRICING, settings);
         if (active) setPricing(settings);
       })
       .catch(error => {
@@ -299,18 +324,31 @@ export default function Checkout({
   }, [finishRefresh, pricingRetryKey]);
 
   useEffect(() => {
-    let active = true;
     const refreshToken = refreshRequests.current.token;
+    if (!userId) {
+      setSavedAddresses([]);
+      setAddressesLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'addresses');
+      return undefined;
+    }
+
+    if (!addressesRetryKey && hasCachedData(addressesKey)) {
+      setSavedAddresses(getCachedData(addressesKey));
+      setAddressesLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'addresses');
+      return undefined;
+    }
+
+    let active = true;
     setAddressesLoading(true);
     setAddressesError('');
-    const request = user?.user_id ?? user?.id
-      ? api.get('/auth/me/addresses')
-      : Promise.resolve({ data: { addresses: [] } });
-    request
+    api
+      .get('/auth/me/addresses')
       .then(({ data }) => {
         if (!Array.isArray(data?.addresses)) {
           throw new TypeError('The saved addresses response was invalid.');
         }
+        setCachedData(addressesKey, data.addresses);
         if (active) setSavedAddresses(data.addresses);
       })
       .catch(error => {
@@ -330,7 +368,7 @@ export default function Checkout({
     return () => {
       active = false;
     };
-  }, [addressesRetryKey, finishRefresh, user?.user_id, user?.id]);
+  }, [addressesKey, addressesRetryKey, finishRefresh, userId]);
 
   const subtotal = useMemo(
     () =>

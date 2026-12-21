@@ -14,6 +14,13 @@ import api from '../../api';
 import ProductOptionsSelector from '../Components/ProductOptionsSelector';
 import { SkeletonBlock } from '../Components/Skeleton';
 import {
+  getCachedData,
+  hasCachedData,
+  productDetailCacheKey,
+  productReviewsCacheKey,
+  setCachedData,
+} from '../utils/screenCache';
+import {
   formatPrice,
   getProductDescription,
   getProductId,
@@ -70,12 +77,20 @@ export default function ProductDetails({
   isWishlisted = false,
 }) {
   const productId = getProductId(initialProduct);
-  const [product, setProduct] = useState(initialProduct);
-  const [loading, setLoading] = useState(true);
+  const detailKey = productDetailCacheKey(productId);
+  const reviewsKey = productReviewsCacheKey(productId);
+  const [product, setProduct] = useState(
+    () => getCachedData(detailKey) || initialProduct,
+  );
+  const [loading, setLoading] = useState(
+    () => productId !== null && productId !== undefined && !hasCachedData(detailKey),
+  );
   const [productError, setProductError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviews, setReviews] = useState(() => getCachedData(reviewsKey) || []);
+  const [reviewsLoading, setReviewsLoading] = useState(
+    () => productId !== null && productId !== undefined && !hasCachedData(reviewsKey),
+  );
   const [reviewsError, setReviewsError] = useState('');
   const [reviewsRetryKey, setReviewsRetryKey] = useState(0);
   const [variantIndex, setVariantIndex] = useState(0);
@@ -108,11 +123,10 @@ export default function ProductDetails({
   useEffect(() => {
     let active = true;
     const refreshToken = refreshRequests.current.token;
-    setProduct(initialProduct);
     setProductError('');
-    setLoading(true);
 
     if (productId === null || productId === undefined) {
+      setProduct(initialProduct);
       setLoading(false);
       if (refreshToken) finishRefresh(refreshToken, 'product');
       return () => {
@@ -120,12 +134,25 @@ export default function ProductDetails({
       };
     }
 
+    if (!retryKey && hasCachedData(detailKey)) {
+      setProduct(getCachedData(detailKey));
+      setLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'product');
+      return () => {
+        active = false;
+      };
+    }
+
+    setProduct(initialProduct);
+    setLoading(true);
+
     api
       .get(`/products/public/${encodeURIComponent(productId)}`)
       .then(({ data }) => {
         if (!data || typeof data !== 'object' || Array.isArray(data)) {
           throw new TypeError('Product details response is invalid.');
         }
+        setCachedData(detailKey, data);
         if (active) setProduct(data);
       })
       .catch(error => {
@@ -145,16 +172,15 @@ export default function ProductDetails({
     return () => {
       active = false;
     };
-  }, [finishRefresh, initialProduct, productId, retryKey]);
+  }, [detailKey, finishRefresh, initialProduct, productId, retryKey]);
 
   useEffect(() => {
     let active = true;
     const refreshToken = refreshRequests.current.token;
-    setReviews([]);
     setReviewsError('');
-    setReviewsLoading(true);
 
     if (productId === null || productId === undefined) {
+      setReviews([]);
       setReviewsLoading(false);
       if (refreshToken) finishRefresh(refreshToken, 'reviews');
       return () => {
@@ -162,14 +188,28 @@ export default function ProductDetails({
       };
     }
 
+    if (!reviewsRetryKey && hasCachedData(reviewsKey)) {
+      setReviews(getCachedData(reviewsKey));
+      setReviewsLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'reviews');
+      return () => {
+        active = false;
+      };
+    }
+
+    setReviews([]);
+    setReviewsLoading(true);
+
     api
       .get('/reviews', { params: { product_id: productId } })
       .then(({ data }) => {
         if (!Array.isArray(data)) {
           throw new TypeError('Product reviews response must be a list.');
         }
+        const published = data.filter(review => review.status === 'Published');
+        setCachedData(reviewsKey, published);
         if (active) {
-          setReviews(data.filter(review => review.status === 'Published'));
+          setReviews(published);
         }
       })
       .catch(error => {
@@ -189,7 +229,7 @@ export default function ProductDetails({
     return () => {
       active = false;
     };
-  }, [finishRefresh, productId, reviewsRetryKey]);
+  }, [finishRefresh, productId, reviewsKey, reviewsRetryKey]);
 
   const variants = useMemo(() => getProductVariants(product), [product]);
   const variant = variants[variantIndex] || variants[0];

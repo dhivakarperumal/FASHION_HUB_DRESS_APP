@@ -37,6 +37,12 @@ import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductId, getProductImageUri } from '../utils/catalog';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const HEADER_WHITE = '#FFFFFF';
 const ORB_SIZE = 38;
@@ -205,7 +211,18 @@ export default function UserHeader({
   }, [closeSearch]);
 
   useEffect(() => {
-    if (!searchOpen || (searchProductsLoaded && !searchProductsError)) {
+    if (!searchOpen) {
+      return undefined;
+    }
+
+    if (!retryKey && hasCachedData(CACHE_KEYS.PRODUCTS)) {
+      setSearchProducts(getCachedData(CACHE_KEYS.PRODUCTS));
+      setSearchProductsLoaded(true);
+      setSearchProductsError('');
+      return undefined;
+    }
+
+    if (searchProductsLoaded && !searchProductsError && !retryKey) {
       return undefined;
     }
 
@@ -218,6 +235,7 @@ export default function UserHeader({
         if (!Array.isArray(data?.products)) {
           throw new TypeError('The products response must contain a products array.');
         }
+        setCachedData(CACHE_KEYS.PRODUCTS, data.products);
         if (active) {
           setSearchProducts(data.products);
           setSearchProductsLoaded(true);

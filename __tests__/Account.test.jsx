@@ -5,6 +5,7 @@ import { RefreshControl } from 'react-native';
 import api from '../src/api';
 import Account from '../src/Users/Screens/Account';
 import ProfileOrders from '../src/Users/Screens/Profile/ProfileOrders';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -62,6 +63,7 @@ jest.mock('lucide-react-native/icons/phone', () => ({
 }));
 
 beforeEach(() => {
+  clearScreenCache();
   api.get.mockImplementation(path =>
     Promise.resolve(
       path === '/auth/me'
