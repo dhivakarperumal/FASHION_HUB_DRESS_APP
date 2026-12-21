@@ -412,7 +412,7 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
             onPress={() => onNavigate?.('AddProduct')}
             className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-surface px-4 active:opacity-70"
           >
-            <PlusIcon color={colors.primary} size={18} />
+            <PlusIcon color={colors['primary-dark']} size={18} />
             <Text className="text-xs font-extrabold text-primary-dark">Add Product</Text>
           </Pressable>
         </View>

@@ -54,6 +54,7 @@ import TicketIcon from 'lucide-react-native/icons/ticket';
 import VideoIcon from 'lucide-react-native/icons/video';
 import MessageSquareIcon from 'lucide-react-native/icons/message-square';
 import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
+import { colors } from './src/theme/colors';
 
 const COLORS = {
   primary: '#004D40',
@@ -863,7 +864,7 @@ const styles = StyleSheet.create({
     borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     shadowColor: '#10251F',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.28,
