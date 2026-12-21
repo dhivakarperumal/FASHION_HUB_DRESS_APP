@@ -340,7 +340,7 @@ export default function UserBottomBar({
     const cx = barWidth / 2;
 
     const cartOuterR = compact ? 33 : 35.5;
-    const cartInnerR = cartOuterR - (compact ? 4.4 : 4.8);
+    const cartInnerR = cartOuterR - (compact ? 2.8 : 3.0);
     const cartCy = wingTop + (compact ? 19 : 20);
     const shoulderSpan = compact ? 18 : 22;
 
@@ -712,14 +712,14 @@ export default function UserBottomBar({
           <Circle
             cx={geo.cx}
             cy={geo.cartCy}
-            r={geo.cartOuterR + 0.7}
+            r={geo.cartOuterR + 0.4}
             fill="none"
             stroke={cartSelected ? '#FFF4B8' : '#FFE7A0'}
             strokeOpacity={cartSelected ? 0.95 : 0.72}
-            strokeWidth={1.1}
+            strokeWidth={0.8}
           />
 
-          {/* Bevelled thick metallic gold bezel */}
+          {/* Bevelled metallic gold bezel */}
           <Circle
             cx={geo.cx}
             cy={geo.cartCy}
@@ -729,10 +729,10 @@ export default function UserBottomBar({
           <Circle
             cx={geo.cx}
             cy={geo.cartCy}
-            r={geo.cartInnerR + 1.2}
+            r={geo.cartInnerR + 0.8}
             fill="none"
             stroke="url(#goldRingInner)"
-            strokeWidth={1.15}
+            strokeWidth={0.85}
           />
 
           {/* Inner glossy royal plum Cart disc */}
