@@ -141,7 +141,7 @@ export default function Login({
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-grow px-5 py-6"
+          contentContainerClassName="px-5 py-6"
           contentContainerStyle={{ paddingBottom: keyboardBottomPadding }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

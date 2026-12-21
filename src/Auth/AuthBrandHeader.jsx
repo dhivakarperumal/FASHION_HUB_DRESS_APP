@@ -1,9 +1,12 @@
 import React from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 export default function AuthBrandHeader() {
   return (
-    <View className="mb-5 flex-row items-center rounded-[22px] border border-secondary-light/60 bg-primary-dark px-4 py-4 shadow-sm">
+    <View
+      style={styles.header}
+      className="mb-5 flex-row items-center rounded-[22px] border border-secondary-light/60 bg-primary-dark px-4 py-4 shadow-sm"
+    >
       <View className="h-[64px] w-[64px] overflow-hidden rounded-[20px] border border-secondary-light/60 bg-surface">
         <Image
           source={require('../Images/logo.jpeg')}
@@ -24,3 +27,10 @@ export default function AuthBrandHeader() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    height: 112,
+    flexShrink: 0,
+  },
+});
