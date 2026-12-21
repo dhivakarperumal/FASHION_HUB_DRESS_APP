@@ -38,6 +38,7 @@ import Coupen from './src/Admin/Marketings/Coupen';
 import VideoMnagement from './src/Admin/Marketings/VideoMnagement';
 import Report from './src/Admin/Reports/Report';
 import Review from './src/Admin/Review/Review';
+import Profile from './src/Admin/Profiles/Profile';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 import HouseIcon from 'lucide-react-native/icons/house';
@@ -259,6 +260,7 @@ function AdminApp() {
     || isVideoManagementRoute
     || isReportsRoute
     || isReviewsRoute;
+  const hideTopHeader = hidePageHeading || route === 'Profile';
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -551,6 +553,19 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'Profile') {
+      return (
+        <View style={styles.content}>
+          <Profile
+            user={user}
+            onNavigate={navigate}
+            onBack={() => navigate(previousRoute === 'Profile' ? 'Dashboard' : previousRoute)}
+            onLogout={handleLogout}
+            onUserUpdate={setUser}
+          />
+        </View>
+      );
+    }
 
     return (
       <ScrollView
@@ -619,7 +634,7 @@ function AdminApp() {
 
   return (
     <View style={styles.app}>
-      {!hidePageHeading ? (
+      {!hideTopHeader ? (
         <Topheader
           user={user}
           username={undefined}
