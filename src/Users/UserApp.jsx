@@ -336,7 +336,14 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     setRoute('ProductDetails');
   };
 
-  const addToCart = async (product, variant, size, requestedQuantity = 1) => {
+  const addToCart = async (
+    product,
+    variant,
+    size,
+    requestedQuantity = 1,
+    options = {},
+  ) => {
+    const { silent = false } = options;
     const productId = Number(getProductId(product));
     const quantity = Math.max(1, Math.floor(Number(requestedQuantity) || 1));
     const selectedSize = String(size || '').trim();
@@ -344,13 +351,17 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     if (!Number.isSafeInteger(productId) || productId < 1 || !variant || !color || !selectedSize) {
       const message = 'Choose a valid product color and size before adding it.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cannot add to cart', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cannot add to cart', message });
+      }
       return false;
     }
     if (quantity > 999) {
       const message = 'The selected quantity exceeds the maximum allowed.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cannot add to cart', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cannot add to cart', message });
+      }
       return false;
     }
 
@@ -366,7 +377,9 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
           ? 'This selected color and size is out of stock.'
           : `Only ${stock} item${stock === 1 ? '' : 's'} available in this option.`;
       setCartActionError(message);
-      showToast({ type: 'warning', title: 'Stock limit', message });
+      if (!silent) {
+        showToast({ type: 'warning', title: 'Stock limit', message });
+      }
       return false;
     }
 
@@ -408,7 +421,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         await api.post('/cart', body);
       }
       const updated = Boolean(await fetchCart());
-      if (updated) {
+      if (updated && !silent) {
         showToast({
           type: 'success',
           title: 'Added to cart',
@@ -422,7 +435,9 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       const message =
         error?.message || 'Could not add this item to your cart. Please retry.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cart update failed', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cart update failed', message });
+      }
       return false;
     }
   };

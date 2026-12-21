@@ -13,6 +13,7 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import ConfirmDialog from '../Components/ConfirmDialog';
 import PageContainer from '../Components/PageContainer';
 import { ItemListSkeleton } from '../Components/Skeleton';
 
@@ -27,6 +28,7 @@ export default function Cart({
   onRetry,
 }) {
   const [refreshing, setRefreshing] = useState(false);
+  const [itemToRemove, setItemToRemove] = useState(null);
   const total = items.reduce(
     (sum, item) => sum + getProductPrice(item.product) * item.quantity,
     0,
@@ -41,8 +43,20 @@ export default function Cart({
     }
   };
 
+  const handleConfirmRemove = () => {
+    const target = itemToRemove;
+    setItemToRemove(null);
+    if (target) {
+      onRemoveItem(target);
+    }
+  };
+
+  const removeItemName =
+    String(itemToRemove?.product?.name || '').trim() || 'this item';
+
   return (
-    <ScrollView
+    <>
+      <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28"
       showsVerticalScrollIndicator={false}
@@ -131,7 +145,7 @@ export default function Cart({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${product.name} from cart`}
-                      onPress={() => onRemoveItem(cartItem)}
+                      onPress={() => setItemToRemove(cartItem)}
                       className="mt-2 self-start py-1"
                     >
                       <Text className="text-xs font-semibold text-danger">
@@ -176,5 +190,15 @@ export default function Cart({
       )}
       </PageContainer>
     </ScrollView>
+      <ConfirmDialog
+        visible={Boolean(itemToRemove)}
+        title="Remove from bag?"
+        description={`Remove "${removeItemName}" from your bag?`}
+        cancelLabel="Keep item"
+        confirmLabel="Remove"
+        onCancel={() => setItemToRemove(null)}
+        onConfirm={handleConfirmRemove}
+      />
+    </>
   );
 }
