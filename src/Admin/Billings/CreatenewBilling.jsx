@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  ImageBackground,
   Modal,
   Pressable,
   ScrollView,
@@ -24,6 +23,7 @@ import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -176,59 +176,201 @@ function getProductImage(product) {
   return normalize(source);
 }
 
+function formatCardPrice(value) {
+  const amount = Number(value);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const hasDecimals = Math.abs(safe - Math.round(safe)) > 0.004;
+  return `₹${safe.toLocaleString('en-IN', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  })}`;
+}
+
+function isHexColor(value) {
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value || '').trim());
+}
+
 function ProductCard({ product, addedQuantity, onAdd }) {
   const [imageFailed, setImageFailed] = useState(false);
   const imageUri = getProductImage(product);
+  const price = getProductPrice(product);
+  const mrp = Number(product?.mrp);
+  const hasDiscount = Number.isFinite(mrp) && mrp > price && price > 0;
+  const discountPercent = hasDiscount ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  const variants = getProductVariants(product);
+  const hexSwatches = variants
+    .map((variant) => String(variant.color || '').trim())
+    .filter(isHexColor);
+  const hasStock = product?.total_stock != null
+    && product.total_stock !== ''
+    && Number.isFinite(Number(product.total_stock));
+  const totalStock = hasStock ? Math.max(0, Number(product.total_stock)) : 0;
+  const isOutOfStock = hasStock && totalStock <= 0;
+  const isLowStock = hasStock && totalStock > 0 && totalStock < 10;
+  const metaParts = [];
+  if (hexSwatches.length === 0 && variants.length > 0) {
+    metaParts.push(`${variants.length} ${variants.length === 1 ? 'color' : 'colors'}`);
+  }
+  if (hasStock && totalStock > 0) {
+    metaParts.push(`${totalStock} in stock`);
+  } else if (!hasStock && metaParts.length === 0 && product?.product_code) {
+    metaParts.push(String(product.product_code));
+  }
+  const metaText = metaParts.join(' · ');
+  const isAdded = addedQuantity > 0;
 
   return (
-    <View
-      className={`w-[48.5%] overflow-hidden rounded-2xl border bg-surface shadow-sm ${
-        addedQuantity > 0 ? 'border-primary' : 'border-border'
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Add ${product.name || 'product'}`}
+      accessibilityState={{ selected: isAdded }}
+      onPress={onAdd}
+      className={`w-[48.5%] overflow-hidden rounded-[20px] border bg-surface shadow-sm active:opacity-90 active:scale-[0.98] ${
+        isAdded ? 'border-primary/70' : 'border-border'
       }`}
     >
-      <View className="relative h-36 w-full items-center justify-center bg-background">
-        {imageUri && !imageFailed ? (
-          <Image
-            accessibilityLabel={product.name || 'Product image'}
-            className="h-full w-full"
-            onError={() => setImageFailed(true)}
-            resizeMode="cover"
-            source={{ uri: imageUri }}
-          />
-        ) : (
-          <PackageIcon color={colors.secondary} size={30} />
-        )}
-        {addedQuantity > 0 ? (
-          <View className="absolute right-2 top-2 rounded-full bg-primary px-2.5 py-1">
-            <Text className="text-[10px] font-bold text-surface">Added {addedQuantity}</Text>
-          </View>
-        ) : null}
+      <View className="p-1.5 pb-0">
+        <View className="relative h-[156px] w-full items-center justify-center overflow-hidden rounded-[15px] bg-[#FAF3EE]">
+          {imageUri && !imageFailed ? (
+            <Image
+              accessibilityLabel={product.name || 'Product image'}
+              className="h-full w-full"
+              onError={() => setImageFailed(true)}
+              resizeMode="cover"
+              source={{ uri: imageUri }}
+            />
+          ) : imageUri && imageFailed ? (
+            <Image
+              accessibilityLabel="Fashion Hub product image placeholder"
+              className="h-full w-full"
+              resizeMode="cover"
+              source={require('../../Images/logo.jpeg')}
+            />
+          ) : (
+            <View className="h-12 w-12 items-center justify-center rounded-2xl border border-secondary/25 bg-surface/80">
+              <PackageIcon color={colors.secondary} size={24} strokeWidth={1.8} />
+            </View>
+          )}
+
+          {discountPercent >= 1 ? (
+            <View className="absolute left-2 top-2 rounded-full border border-[#FFE8AD]/55 bg-primary-dark/90 px-2 py-0.5">
+              <Text className="text-[9px] font-extrabold tracking-[0.4px] text-[#FFE8AD]">
+                {discountPercent}% OFF
+              </Text>
+            </View>
+          ) : null}
+
+          {isAdded ? (
+            <View className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full border border-[#FFE8AD]/80 bg-primary px-2 py-0.5 shadow-sm">
+              <CheckIcon color="#FFE8AD" size={10} strokeWidth={3} />
+              <Text className="text-[10px] font-extrabold text-surface">
+                {addedQuantity}
+              </Text>
+            </View>
+          ) : null}
+
+          {isOutOfStock || isLowStock ? (
+            <View
+              className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 ${
+                isOutOfStock
+                  ? 'bg-danger/90'
+                  : 'border border-warning/35 bg-surface/95'
+              }`}
+            >
+              <Text
+                className={`text-[9px] font-extrabold ${
+                  isOutOfStock ? 'text-surface' : 'text-warning'
+                }`}
+              >
+                {isOutOfStock ? 'Out of stock' : `Only ${totalStock} left`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
-      <View className="min-h-[90px] justify-between p-3">
+
+      <View className="flex-1 justify-between px-3 pb-3 pt-2.5">
         <View>
-          <Text numberOfLines={2} className="text-xs font-extrabold leading-4 text-text">
-            {product.name || 'Product'}
-          </Text>
-          <Text numberOfLines={1} className="mt-1 text-[10px] text-muted">
+          <Text
+            numberOfLines={1}
+            className="text-[9.5px] font-bold uppercase tracking-[0.8px] text-secondary-dark"
+          >
             {product.category || 'Uncategorized'}
           </Text>
-        </View>
-        <View className="mt-3 flex-row items-center justify-between gap-1">
-          <Text numberOfLines={1} className="min-w-0 flex-1 text-xs font-black text-primary">
-            {formatCurrency(getProductPrice(product))}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name || 'product'}`}
-            onPress={onAdd}
-            className="h-8 flex-row items-center justify-center gap-1 rounded-lg bg-primary px-2.5 active:opacity-80"
+          <Text
+            numberOfLines={2}
+            className="mt-0.5 min-h-[34px] text-[12.5px] font-extrabold leading-[17px] text-text"
           >
-            <PlusIcon color={colors.surface} size={14} />
-            <Text className="text-[10px] font-bold text-surface">Add</Text>
-          </Pressable>
+            {product.name || 'Product'}
+          </Text>
+          {hexSwatches.length > 0 || metaText ? (
+            <View className="mt-1.5 min-h-[14px] flex-row items-center gap-1.5">
+              {hexSwatches.length > 0 ? (
+                <View className="flex-row items-center gap-1">
+                  {hexSwatches.slice(0, 3).map((hex, index) => (
+                    <View
+                      key={`${hex}-${index}`}
+                      className="h-2.5 w-2.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                  {hexSwatches.length > 3 ? (
+                    <Text className="text-[9.5px] font-semibold text-muted">
+                      +{hexSwatches.length - 3}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+              {metaText ? (
+                <Text numberOfLines={1} className="min-w-0 flex-1 text-[10px] font-medium text-muted">
+                  {metaText}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        <View className="mt-2.5">
+          <View className="flex-row flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <Text
+              numberOfLines={1}
+              className="text-[15px] font-black leading-[19px] text-primary-dark"
+            >
+              {formatCardPrice(price)}
+            </Text>
+            {hasDiscount ? (
+              <Text
+                numberOfLines={1}
+                className="text-[10.5px] font-medium text-muted line-through"
+              >
+                {formatCardPrice(mrp)}
+              </Text>
+            ) : null}
+          </View>
+
+          <View
+            className={`mt-2 h-9 w-full flex-row items-center justify-center gap-1.5 rounded-xl ${
+              isAdded
+                ? 'border border-primary/30 bg-[#F6EBF0]'
+                : 'bg-primary'
+            }`}
+          >
+            <PlusIcon
+              color={isAdded ? colors.primary : colors.surface}
+              size={13}
+              strokeWidth={2.5}
+            />
+            <Text
+              className={`text-[11px] font-bold tracking-[0.2px] ${
+                isAdded ? 'text-primary' : 'text-surface'
+              }`}
+            >
+              {isAdded ? 'Add more' : 'Add to bill'}
+            </Text>
+          </View>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -752,38 +894,18 @@ export default function CreatenewBilling({ onNavigate }) {
         paddingBottom: Math.max(insets.bottom + 104, 120),
       }}
       keyboardShouldPersistTaps="handled"
+      stickyHeaderIndices={[0]}
       showsVerticalScrollIndicator={false}
     >
-      <View className="w-full pb-8">
-      <ImageBackground
-        source={require('../../Images/header.png')}
-        resizeMode="cover"
-        className="mb-4 w-full overflow-hidden border-b-[3px] border-secondary"
-      >
-        <View className="absolute inset-0 bg-primary-dark/60" />
-        <View
-          className="min-h-[68px] flex-row items-center gap-3 px-4 pb-2.5"
-          style={{ paddingTop: insets.top + 10 }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to billing"
-            onPress={() => {
-              resetForm();
-              onNavigate?.('Billing');
-            }}
-            className="h-10 w-10 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40"
-          >
-            <ArrowLeftIcon color={colors['secondary-light']} size={19} />
-          </Pressable>
-          <View className="min-w-0 flex-1">
-            <Text className="font-serif text-lg font-bold text-surface">Create New Bill</Text>
-            <Text numberOfLines={1} className="mt-0.5 text-[11px] font-medium text-surface/80">
-              Products, customer details & payment
-            </Text>
-          </View>
-        </View>
-      </ImageBackground>
+      <ImagePageHeader
+        title="Create New Bill"
+        subtitle="Products, customer details & payment"
+        backLabel="Back to billing"
+        onBack={() => {
+          resetForm();
+          onNavigate?.('Billing');
+        }}
+      />
 
       <View className="w-full max-w-[1080px] self-center px-4">
       <View className="mb-4 flex-row gap-2">
@@ -887,7 +1009,7 @@ export default function CreatenewBilling({ onNavigate }) {
               filteredCount={filteredProducts.length}
             />
             {filteredProducts.length > 0 ? (
-              <View className="flex-row flex-wrap justify-between gap-y-3">
+              <View className="flex-row flex-wrap justify-between gap-y-3.5">
                 {filteredProducts.map((product) => {
                   const addedQuantity = cart.reduce((quantity, item) => (
                     String(item.product_id) === String(product.id) ? quantity + item.quantity : quantity
@@ -1157,7 +1279,6 @@ export default function CreatenewBilling({ onNavigate }) {
             <Text className="text-sm font-extrabold text-surface">{saving ? 'Saving bill…' : 'Save bill'}</Text>
           </Pressable>
         ) : null}
-      </View>
       </View>
 
       <Modal

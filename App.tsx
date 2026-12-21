@@ -242,6 +242,8 @@ function AdminApp() {
   const productFabPulse = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const hasImageHeader =
+    route === 'CreateBill' || route === 'AddProduct' || route === 'Customers';
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
   const isOrderDetailsRoute = route === 'OrderDetails';
@@ -580,6 +582,13 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'AddProduct') {
+      return (
+        <View style={styles.content}>
+          <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
+        </View>
+      );
+    }
 
     return (
       <ScrollView
@@ -588,9 +597,6 @@ function AdminApp() {
           styles.contentContainer,
           cachedRoute === 'Dashboard' && styles.dashboardContentContainer,
           hideRouteHeading && styles.productFormContentContainer,
-          cachedRoute === 'AddProduct' && {
-            paddingBottom: insets.bottom + 24,
-          },
           cachedRoute === 'More' && {
             paddingBottom: Math.max(insets.bottom + 96, 112),
           },
@@ -613,8 +619,6 @@ function AdminApp() {
             />
           ) : cachedRoute === 'Billing' ? (
             <Billing onNavigate={navigate} onViewOrder={showOrderDetails} />
-          ) : cachedRoute === 'AddProduct' ? (
-            <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
           ) : cachedRoute === 'More' ? (
             <More onNavigate={navigate} />
           ) : cachedRoute === 'Reports' ? (
@@ -652,9 +656,9 @@ function AdminApp() {
   return (
     <View style={styles.app}>
       <StatusBar
-        barStyle={route === 'CreateBill' ? 'light-content' : 'dark-content'}
-        backgroundColor={route === 'CreateBill' ? 'transparent' : COLORS.surface}
-        translucent={route === 'CreateBill'}
+        barStyle={hasImageHeader ? 'light-content' : 'dark-content'}
+        backgroundColor={hasImageHeader ? 'transparent' : COLORS.surface}
+        translucent={hasImageHeader}
       />
       {!hideTopHeader ? (
         <Topheader
@@ -670,7 +674,7 @@ function AdminApp() {
           onNotificationPress={undefined}
           sidebarOpen={sidebarOpen}
         />
-      ) : route === 'CreateBill' ? (
+      ) : hasImageHeader ? (
         null
       ) : (
         <View style={{ height: insets.top, backgroundColor: COLORS.surface }} />
