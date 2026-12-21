@@ -6,8 +6,10 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
 import {
   formatPrice,
@@ -31,6 +33,10 @@ export default function Cart({
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [itemToRemove, setItemToRemove] = useState(null);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const bottomBarHeight =
+    (width < 350 ? 76 : 82) + Math.min(Math.max(insets.bottom, 0), 34);
   const total = items.reduce(
     (sum, item) => sum + getProductPrice(item.product) * item.quantity,
     0,
@@ -58,7 +64,7 @@ export default function Cart({
 
   return (
     <>
-      <View className="flex-1">
+      <View className="flex-1" style={{ paddingBottom: bottomBarHeight }}>
         <ScrollView
           className="flex-1"
           contentContainerClassName="pb-4"
