@@ -438,15 +438,19 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
         </View>
       ) : null}
 
-      <View className="flex-row flex-wrap justify-between gap-2.5">
+      <View className="flex-row flex-wrap justify-between gap-y-3">
         <StatCard
           className={statsWidthClass}
           Icon={PackageIcon}
           label="Total Products"
           value={stats.total ?? pagination.total}
           detail="Catalog products"
-          iconClass="bg-primary/10"
-          iconColor={colors.primary}
+          iconBgClass="bg-primary"
+          glowClass="bg-primary/10"
+          borderClass="border-primary/20"
+          pillBgClass="bg-primary/10"
+          pillTextClass="text-primary"
+          dotClass="bg-primary"
         />
         <StatCard
           className={statsWidthClass}
@@ -454,8 +458,12 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
           label="Active Products"
           value={stats.active ?? 0}
           detail="Currently active"
-          iconClass="bg-success/10"
-          iconColor={colors.success}
+          iconBgClass="bg-success"
+          glowClass="bg-success/10"
+          borderClass="border-success/20"
+          pillBgClass="bg-success/10"
+          pillTextClass="text-success"
+          dotClass="bg-success"
         />
         <StatCard
           className={statsWidthClass}
@@ -463,8 +471,12 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
           label="Low Stock"
           value={stats.lowStock ?? 0}
           detail="Products running low"
-          iconClass="bg-warning/10"
-          iconColor={colors.warning}
+          iconBgClass="bg-warning"
+          glowClass="bg-warning/10"
+          borderClass="border-warning/20"
+          pillBgClass="bg-warning/10"
+          pillTextClass="text-warning"
+          dotClass="bg-warning"
         />
         <StatCard
           className={statsWidthClass}
@@ -472,8 +484,13 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
           label="Out of Stock"
           value={stats.outOfStock ?? 0}
           detail="Unavailable products"
-          iconClass="bg-danger/10"
-          iconColor={colors.danger}
+          iconBgClass="bg-danger"
+          glowClass="bg-danger/10"
+          borderClass="border-danger/25"
+          pillBgClass="bg-danger/10"
+          pillTextClass="text-danger"
+          dotClass="bg-danger"
+          valueColorClass={Number(stats.outOfStock ?? 0) > 0 ? 'text-danger' : 'text-primary-dark'}
         />
       </View>
 
@@ -710,19 +727,66 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
   );
 }
 
-function StatCard({ className, Icon, label, value, detail, iconClass, iconColor }) {
+function StatCard({
+  className,
+  Icon,
+  label,
+  value,
+  detail,
+  iconBgClass,
+  glowClass,
+  borderClass,
+  pillBgClass,
+  pillTextClass,
+  dotClass,
+  valueColorClass = 'text-primary-dark',
+}) {
   return (
-    <View className={`min-h-[120px] rounded-2xl border border-border bg-surface p-3.5 ${className}`}>
-      <View className="flex-row items-center justify-between">
-        <Text numberOfLines={1} className="flex-1 text-[10px] font-extrabold uppercase tracking-[0.7px] text-muted">
-          {label}
-        </Text>
-        <View className={`ml-2 h-9 w-9 items-center justify-center rounded-xl ${iconClass}`}>
-          <Icon color={iconColor} size={19} />
+    <View
+      className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm ${borderClass} ${className}`}
+    >
+      <View
+        pointerEvents="none"
+        className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${glowClass}`}
+      />
+      <View
+        pointerEvents="none"
+        className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${glowClass}`}
+      />
+
+      <View className="z-10 flex-row items-center justify-between">
+        <View
+          className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${iconBgClass}`}
+        >
+          <Icon color={colors.surface} size={20} strokeWidth={2.2} />
         </View>
       </View>
-      <Text className="mt-2 text-[25px] font-black text-text">{value}</Text>
-      <Text className="mt-0.5 text-[10px] text-muted">{detail}</Text>
+
+      <View className="z-10 mt-3.5">
+        <Text
+          numberOfLines={1}
+          className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
+        >
+          {label}
+        </Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          className={`mt-1 text-[24px] font-black tracking-tight ${valueColorClass}`}
+        >
+          {value}
+        </Text>
+      </View>
+
+      <View
+        className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${pillBgClass}`}
+      >
+        <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
+        <Text numberOfLines={1} className={`shrink text-[10px] font-bold ${pillTextClass}`}>
+          {detail}
+        </Text>
+      </View>
     </View>
   );
 }
