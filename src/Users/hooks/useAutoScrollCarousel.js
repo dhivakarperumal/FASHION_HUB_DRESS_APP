@@ -13,7 +13,7 @@ export default function useAutoScrollCarousel(
   useEffect(() => {
     if (itemCount <= itemsPerView || itemStep <= 0) return undefined;
 
-    const timer = setInterval(() => {
+    const advance = () => {
       if (isInteracting.current) return;
 
       const nextIndex =
@@ -25,9 +25,18 @@ export default function useAutoScrollCarousel(
         x: nextIndex * itemStep,
         animated: nextIndex !== 0,
       });
-    }, interval);
+    };
+    const initialDelay = interval - (Date.now() % interval);
+    let timer;
+    const initialTimer = setTimeout(() => {
+      advance();
+      timer = setInterval(advance, interval);
+    }, initialDelay);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initialTimer);
+      if (timer) clearInterval(timer);
+    };
   }, [interval, itemCount, itemsPerView, itemStep]);
 
   const onScrollBeginDrag = () => {
