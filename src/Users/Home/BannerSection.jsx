@@ -13,8 +13,6 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
-const MOBILE_HERO_IMAGE = require('../../Images/mobilewomen.png');
-
 export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
@@ -85,24 +83,17 @@ export default function BannerSection({ onNavigate }) {
           <SkeletonBlock className="mt-4 h-10 w-1/3 rounded-full bg-[#D9C6CB]" />
         </View>
       ) : error ? (
-        <View>
-          <StaticHero
-            bannerWidth={bannerWidth}
-            bannerHeight={bannerHeight}
-            onNavigate={onNavigate}
-          />
-          <View className="mt-3 rounded-xl border border-danger/20 bg-surface p-3">
-            <Text accessibilityRole="alert" className="text-sm text-danger">
-              {error}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setRetryKey(current => current + 1)}
-              className="mt-2 self-start"
-            >
-              <Text className="text-sm font-bold text-primary">Try again</Text>
-            </Pressable>
-          </View>
+        <View className="rounded-xl border border-danger/20 bg-surface p-3">
+          <Text accessibilityRole="alert" className="text-sm text-danger">
+            {error}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setRetryKey(current => current + 1)}
+            className="mt-2 self-start"
+          >
+            <Text className="text-sm font-bold text-primary">Try again</Text>
+          </Pressable>
         </View>
       ) : banners.length ? (
         <>
@@ -123,30 +114,34 @@ export default function BannerSection({ onNavigate }) {
             {banners.map((banner, index) => {
               const image = getHomeImageUri(banner.mobile_image || banner.image);
               const imageFailed = failedImages[index];
-              const useDesignedHero = !image || imageFailed;
+              const hasImage = Boolean(image && !imageFailed);
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
                   style={[styles.banner, { width: bannerWidth, height: bannerHeight }]}
                 >
-                  <ImageBackground
-                    source={useDesignedHero ? MOBILE_HERO_IMAGE : { uri: image }}
-                    resizeMode="cover"
-                    imageStyle={styles.bannerImage}
-                    style={styles.bannerContent}
-                    onError={() => {
-                      setFailedImages(current => ({ ...current, [index]: true }));
-                    }}
-                  >
-                    {!useDesignedHero ? (
+                  {hasImage ? (
+                    <ImageBackground
+                      source={{ uri: image }}
+                      resizeMode="cover"
+                      imageStyle={styles.bannerImage}
+                      style={styles.bannerContent}
+                      onError={() => {
+                        setFailedImages(current => ({ ...current, [index]: true }));
+                      }}
+                    >
                       <View
                         pointerEvents="none"
                         style={StyleSheet.absoluteFillObject}
                         className="rounded-[33px] bg-[#4A0034]/35"
                       />
-                    ) : null}
-                    <BannerCopy banner={banner} onNavigate={onNavigate} />
-                  </ImageBackground>
+                      <BannerCopy banner={banner} onNavigate={onNavigate} />
+                    </ImageBackground>
+                  ) : (
+                    <View style={styles.bannerContent}>
+                      <BannerCopy banner={banner} onNavigate={onNavigate} />
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -170,46 +165,15 @@ export default function BannerSection({ onNavigate }) {
             </View>
           ) : null}
         </>
-      ) : (
-        <StaticHero
-          bannerWidth={bannerWidth}
-          bannerHeight={bannerHeight}
-          onNavigate={onNavigate}
-        />
-      )}
+      ) : null}
     </View>
-  );
-}
-
-function StaticHero({ bannerWidth, bannerHeight, onNavigate }) {
-  return (
-    <ImageBackground
-      source={MOBILE_HERO_IMAGE}
-      resizeMode="cover"
-      imageStyle={styles.bannerImage}
-      style={[
-        styles.banner,
-        { width: bannerWidth, height: bannerHeight },
-      ]}
-    >
-      <BannerCopy
-        banner={{
-          subtitle: 'Celebrate your beautiful style',
-          title: 'Grace, Glamour & Elegance',
-          description:
-            "Explore our beautiful collection of women's fashion, featuring elegant sarees, stunning dresses and timeless ethnic wear.",
-        }}
-        onNavigate={onNavigate}
-      />
-    </ImageBackground>
   );
 }
 
 function BannerCopy({ banner, onNavigate }) {
   const { width } = useWindowDimensions();
-  const title = String(banner.mobile_title || banner.title || 'Step into your style');
+  const title = String(banner.mobile_title || banner.title || '');
   const subtitle = banner.mobile_subtitle || banner.subtitle;
-  const description = banner.mobile_description || banner.description;
   const titleParts = title.split('&');
 
   return (
@@ -219,39 +183,35 @@ function BannerCopy({ banner, onNavigate }) {
         width >= 640 ? styles.wideBannerCopy : null,
       ]}
     >
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-        className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#FFE05C]"
-      >
-        {subtitle || 'Celebrate your beautiful style'}
-      </Text>
+      {subtitle ? (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#FFE05C]"
+        >
+          {subtitle}
+        </Text>
+      ) : null}
       <View className="mt-1 flex-row items-center self-start">
         <View className="h-px w-16 bg-[#D8A940]" />
         <ShirtIcon color="#F6C744" size={15} />
         <View className="h-px w-16 bg-[#D8A940]" />
       </View>
-      <Text
-        numberOfLines={2}
-        className="mt-1 font-serif text-[26px] font-bold leading-[30px] text-[#FFF7E5] sm:text-[40px] sm:leading-[46px]"
-      >
-        {titleParts.length > 1 ? (
-          <>
-            {titleParts[0]}
-            <Text className="text-[#F6B51B]"> &amp; </Text>
-            {titleParts.slice(1).join('&')}
-          </>
-        ) : (
-          title
-        )}
-      </Text>
-      {description ? (
+      {title ? (
         <Text
-          numberOfLines={3}
-          className="mt-1 text-[10px] leading-[14px] text-[#FFF7E5] sm:text-[14px] sm:leading-5"
+          numberOfLines={2}
+          className="mt-1 font-serif text-[26px] font-bold leading-[30px] text-[#FFF7E5] sm:text-[40px] sm:leading-[46px]"
         >
-          {description}
+          {titleParts.length > 1 ? (
+            <>
+              {titleParts[0]}
+              <Text className="text-[#F6B51B]"> &amp; </Text>
+              {titleParts.slice(1).join('&')}
+            </>
+          ) : (
+            title
+          )}
         </Text>
       ) : null}
       <Pressable

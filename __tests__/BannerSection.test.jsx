@@ -71,6 +71,24 @@ test('uses each active banner mobile image for the hero slides', async () => {
   ).map(node => node.props.children);
   expect(textContent).toContain('Mobile collection');
   expect(textContent).toContain('Fresh styles');
-  expect(textContent).toContain('Discover the latest looks.');
+  expect(textContent).not.toContain('Discover the latest looks.');
   expect(textContent).not.toContain('Desktop subtitle');
+});
+
+test('does not render a static hero when the backend has no active banners', async () => {
+  api.get.mockResolvedValue({ data: [] });
+
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(<BannerSection onNavigate={jest.fn()} />);
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(screen.root.findAllByType(ImageBackground)).toHaveLength(0);
+  expect(
+    screen.root.findAll(
+      node => node.props.children === 'Grace, Glamour & Elegance',
+    ),
+  ).toHaveLength(0);
 });
