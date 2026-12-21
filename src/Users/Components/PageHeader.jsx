@@ -9,8 +9,6 @@ import {
 import PageContainer from './PageContainer';
 
 const PAGE_HEADER_IMAGE = require('../../Images/pageheadermobile.png');
-// Exact natural dimensions of src/Images/pageheadermobile.png (2048 x 768 => 8:3)
-const IMAGE_ASPECT_RATIO = 2048 / 768;
 const BORDER_HEIGHT = 3;
 
 export default function PageHeader({ title, className = '' }) {
@@ -19,9 +17,8 @@ export default function PageHeader({ title, className = '' }) {
   const headerWidth = Math.round(
     containerWidth > 0 ? containerWidth : Math.max(screenWidth, 300),
   );
-  // Exact 2048x768 aspect ratio so the entire image shows with zero cropping
-  // and stays shorter than the Home hero banner (0.58 aspect ratio).
-  const imageHeight = Math.round(headerWidth / IMAGE_ASPECT_RATIO);
+  // Compact full-width banner height (significantly shorter than the 0.58 hero banner)
+  const imageHeight = Math.min(160, Math.max(104, Math.round(headerWidth * 0.3)));
   const totalHeight = imageHeight + BORDER_HEIGHT;
 
   const handleLayout = event => {
@@ -51,18 +48,18 @@ export default function PageHeader({ title, className = '' }) {
         />
 
         <View style={{ width: headerWidth, height: imageHeight }}>
-          <PageContainer className="flex-1 justify-center py-2">
-            <View className="ml-8 w-[46%] max-w-[340px]">
+          <PageContainer className="flex-1 justify-center py-1">
+            <View style={styles.copyBox}>
               <Text
                 numberOfLines={2}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
                 style={styles.titleText}
-                className="font-serif text-[23px] font-extrabold leading-[28px] sm:text-[28px] sm:leading-[33px]"
+                className="font-serif text-[21px] font-extrabold leading-[25px] sm:text-[26px] sm:leading-[30px]"
               >
                 {title}
               </Text>
-              <View className="mt-2 flex-row items-center">
+              <View className="mt-1.5 flex-row items-center">
                 <View style={styles.linePrimary} />
                 <View style={styles.lineDiamond} />
                 <View style={styles.lineAccent} />
@@ -87,6 +84,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+  },
+  copyBox: {
+    marginLeft: '9%',
+    width: '39%',
+    maxWidth: 320,
   },
   titleText: {
     color: '#4A0034',

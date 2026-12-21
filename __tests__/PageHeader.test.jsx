@@ -4,7 +4,7 @@ import { expect, test } from '@jest/globals';
 import { Image } from 'react-native';
 import PageHeader from '../src/Users/Components/PageHeader';
 
-test('renders light-themed heading only with explicit 2048x768 full-width image dimensions', () => {
+test('renders light-themed heading only with compact full-width explicit dimensions', () => {
   let screen;
 
   act(() => {
@@ -23,7 +23,8 @@ test('renders light-themed heading only with explicit 2048x768 full-width image 
   });
 
   const phoneImage = screen.root.findAllByType(Image)[0];
-  expect(phoneImage.props.style[1]).toEqual({ width: 360, height: 135 });
+  // Compact 0.30 ratio at 360px => 360 x 108 (shorter than 135px and hero 210px)
+  expect(phoneImage.props.style[1]).toEqual({ width: 360, height: 108 });
   expect(phoneImage.props.style[1].height).toBeLessThan(210);
 
   act(() => {
@@ -31,7 +32,8 @@ test('renders light-themed heading only with explicit 2048x768 full-width image 
   });
 
   const tabletImage = screen.root.findAllByType(Image)[0];
-  expect(tabletImage.props.style[1]).toEqual({ width: 800, height: 300 });
+  // Capped at 160px on tablets
+  expect(tabletImage.props.style[1]).toEqual({ width: 800, height: 160 });
   expect(tabletImage.props.style[1].height).toBeLessThan(430);
 
   act(() => {
