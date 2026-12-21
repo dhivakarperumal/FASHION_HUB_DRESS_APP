@@ -48,6 +48,12 @@ import UsersIcon from 'lucide-react-native/icons/users';
 import TagsIcon from 'lucide-react-native/icons/tags';
 import ChartNoAxesColumnIcon from 'lucide-react-native/icons/chart-no-axes-column';
 import SettingsIcon from 'lucide-react-native/icons/settings-2';
+import TagIcon from 'lucide-react-native/icons/tag';
+import ImageIcon from 'lucide-react-native/icons/image';
+import TicketIcon from 'lucide-react-native/icons/ticket';
+import VideoIcon from 'lucide-react-native/icons/video';
+import MessageSquareIcon from 'lucide-react-native/icons/message-square';
+import EllipsisIcon from 'lucide-react-native/icons/ellipsis';
 
 const COLORS = {
   primary: '#004D40',
@@ -171,8 +177,15 @@ const SIDEBAR_LINKS = [
   { label: 'Orders', route: 'Orders', icon: ShoppingBagIcon },
   { label: 'Customers', route: 'Customers', icon: UsersIcon },
   { label: 'Categories', route: 'Categories', icon: TagsIcon },
+  { label: 'Stock', route: 'Stock', icon: PackageIcon },
+  { label: 'Top Tag Offers', route: 'TopTagOffers', icon: TagIcon },
+  { label: 'Banner Management', route: 'BannerManagement', icon: ImageIcon },
+  { label: 'Coupons', route: 'Coupons', icon: TicketIcon },
+  { label: 'Video Management', route: 'VideoManagement', icon: VideoIcon },
   { label: 'Reports', route: 'Reports', icon: ChartNoAxesColumnIcon },
+  { label: 'Reviews', route: 'Reviews', icon: MessageSquareIcon },
   { label: 'Settings', route: 'Settings', icon: SettingsIcon },
+  { label: 'More', route: 'More', icon: EllipsisIcon },
 ];
 
 const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
@@ -794,7 +807,12 @@ function SidebarDrawer({
                       {link.label}
                     </Text>
                   </View>
-                  <Text style={[styles.drawerLinkChevron, active && styles.drawerLinkChevronActive]}>
+                  <Text
+                    style={[
+                      styles.drawerLinkChevron,
+                      active && styles.drawerLinkChevronActive,
+                    ]}
+                  >
                     ›
                   </Text>
                 </Pressable>
@@ -1017,7 +1035,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginVertical: 3,
     paddingHorizontal: 8,
+    paddingRight: 12,
     borderRadius: 14,
+    position: 'relative',
   },
   drawerLinkActive: {
     backgroundColor: '#E9F2EF',
@@ -1029,6 +1049,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    paddingRight: 24,
   },
   drawerIconBox: {
     width: 32,
@@ -1051,6 +1072,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   drawerLinkChevron: {
+    position: 'absolute',
+    right: 10,
+    top: 12,
     color: '#A6B3AF',
     fontSize: 20,
     lineHeight: 22,
