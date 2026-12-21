@@ -673,6 +673,7 @@ function AdminApp() {
       {!hidePageHeading && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
+          activeRoute={route}
           onNavigate={navigate}
           onQuickAction={navigate}
         />

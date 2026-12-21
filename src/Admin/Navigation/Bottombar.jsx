@@ -33,6 +33,30 @@ const QUICK_ACTIONS = [
   { label: 'Add Customer', destination: 'AddCustomer', icon: 'customer' },
 ];
 
+const ACTIVE_TAB_BY_ROUTE = {
+  Dashboard: 'Home',
+  Products: 'Products',
+  AddProduct: 'Products',
+  ProductDetails: 'Products',
+  Categories: 'Products',
+  Stock: 'Products',
+  Orders: 'Order',
+  AddOrder: 'Order',
+  OrderDetails: 'Order',
+  AddCustomer: 'More',
+  Customers: 'More',
+  Billing: 'More',
+  TopTagOffers: 'More',
+  BannerManagement: 'More',
+  Coupons: 'More',
+  VideoManagement: 'More',
+  Reports: 'More',
+  Reviews: 'More',
+  Settings: 'More',
+  Profile: 'More',
+  More: 'More',
+};
+
 const ICONS = {
   home: HouseIcon,
   products: PackageIcon,
@@ -112,6 +136,7 @@ function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets 
 
 export default function Bottombar({
   activeTab,
+  activeRoute,
   onNavigate,
   onQuickAction,
 }) {
@@ -119,7 +144,9 @@ export default function Bottombar({
   const { width } = useWindowDimensions();
   const [selectedTab, setSelectedTab] = useState(activeTab || 'Home');
   const [openMenu, setOpenMenu] = useState(null);
-  const currentTab = activeTab || selectedTab;
+  const currentTab = activeRoute
+    ? ACTIVE_TAB_BY_ROUTE[activeRoute] || activeTab || 'More'
+    : activeTab || selectedTab;
   const barWidth = Math.min(width, 760);
 
   const navigate = (destination, tab) => {
@@ -233,6 +260,25 @@ const ACTIVE_BADGE_SHADOW = {
 
 function NavigationItem({ tab, active, onPress }) {
   const iconColor = active ? '#F4DDA7' : 'rgba(255, 255, 255, 0.78)';
+  const activeBadgeStyle = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 48,
+    height: 48,
+    marginBottom: 5,
+    borderRadius: 24,
+    borderWidth: 2.5,
+    borderColor: '#F4DDA7',
+    backgroundColor: colors.primary,
+  };
+  const inactiveBadgeStyle = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 30,
+    height: 30,
+    marginBottom: 4,
+    backgroundColor: 'transparent',
+  };
 
   return (
     <Pressable
@@ -245,12 +291,10 @@ function NavigationItem({ tab, active, onPress }) {
       }`}
     >
       <View
-        className={`items-center justify-center rounded-full ${
-          active
-            ? 'mb-[5px] h-[48px] w-[48px] border-[2.5px] border-[#F4DDA7] bg-primary'
-            : 'mb-[4px] h-[30px] w-[30px] bg-transparent'
-        }`}
-        style={active ? ACTIVE_BADGE_SHADOW : undefined}
+        style={[
+          active ? activeBadgeStyle : inactiveBadgeStyle,
+          active ? ACTIVE_BADGE_SHADOW : null,
+        ]}
       >
         <NavigationIcon
           name={tab.icon}
@@ -259,14 +303,21 @@ function NavigationItem({ tab, active, onPress }) {
           strokeWidth={active ? 2.3 : 1.85}
         />
       </View>
-      <Text
-        numberOfLines={1}
-        className={`text-center text-[10px] leading-[13px] tracking-[0.2px] ${
-          active ? 'font-extrabold text-[#F4DDA7]' : 'font-medium text-white/75'
-        }`}
-      >
-        {tab.label}
-      </Text>
+      {active ? (
+        <Text
+          numberOfLines={1}
+          className="text-center text-[10px] font-extrabold leading-[13px] tracking-[0.2px] text-[#F4DDA7]"
+        >
+          {tab.label}
+        </Text>
+      ) : (
+        <Text
+          numberOfLines={1}
+          className="text-center text-[10px] font-medium leading-[13px] tracking-[0.2px] text-white/75"
+        >
+          {tab.label}
+        </Text>
+      )}
     </Pressable>
   );
 }
