@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
+import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Home from '../src/Admin/Screens/Home';
 
@@ -24,26 +25,28 @@ test('loads dashboard data and routes quick actions', async () => {
   const onNavigate = jest.fn();
   let renderer;
 
-  await act(async () => {
-    renderer = ReactTestRenderer.create(<Home onNavigate={onNavigate} />);
-  });
+  try {
+    await act(async () => {
+      renderer = ReactTestRenderer.create(<Home onNavigate={onNavigate} />);
+    });
 
-  expect(api.get).toHaveBeenCalledWith('/dashboard', {
-    params: { datePreset: 'all', startDate: '', endDate: '' },
-  });
-  expect(
-    renderer.root.findAllByType(Text).some((node) => node.props.children === '12'),
-  ).toBe(true);
+    expect(api.get).toHaveBeenCalledWith('/dashboard', {
+      params: { datePreset: 'all', startDate: '', endDate: '' },
+    });
+    expect(
+      renderer.root.findAllByType(Text).some((node) => node.props.children === '12'),
+    ).toBe(true);
 
-  const addDressAction = renderer.root.findAllByType(Pressable).find((button) =>
-    button.findAllByType(Text).some((node) => node.props.children === 'Add Dress'),
-  );
-  expect(addDressAction).toBeDefined();
-
-  await act(async () => {
-    addDressAction.props.onPress();
-  });
-  expect(onNavigate).toHaveBeenCalledWith('AddProduct');
-
-  renderer.unmount();
+    const addDressAction = renderer.root.findByProps({
+      accessibilityLabel: 'Add Dress: Create a product listing',
+    });
+    await act(async () => {
+      addDressAction.props.onPress();
+    });
+    expect(onNavigate).toHaveBeenCalledWith('AddProduct');
+  } finally {
+    if (renderer) {
+      await act(async () => renderer.unmount());
+    }
+  }
 });

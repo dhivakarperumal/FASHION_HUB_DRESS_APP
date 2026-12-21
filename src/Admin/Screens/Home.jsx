@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   AppState,
   Image,
   Pressable,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
-import ActivityIcon from 'lucide-react-native/icons/activity';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import ArrowUpRightIcon from 'lucide-react-native/icons/arrow-up-right';
 import CalendarDaysIcon from 'lucide-react-native/icons/calendar-days';
 import ChartNoAxesColumnIncreasingIcon from 'lucide-react-native/icons/chart-no-axes-column-increasing';
@@ -17,34 +17,22 @@ import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import PackageIcon from 'lucide-react-native/icons/package';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
-import RefreshCwIcon from 'lucide-react-native/icons/refresh-cw';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
+import SparklesIcon from 'lucide-react-native/icons/sparkles';
 import TagsIcon from 'lucide-react-native/icons/tags';
 import TriangleAlertIcon from 'lucide-react-native/icons/triangle-alert';
 import UsersIcon from 'lucide-react-native/icons/users';
 import api, { API_BASE_URL } from '../../api';
-
-const COLORS = {
-  primary: '#004D40',
-  primaryDark: '#00382F',
-  secondary: '#0F766E',
-  accent: '#D4A017',
-  background: '#F6F8F7',
-  surface: '#FFFFFF',
-  text: '#19332D',
-  muted: '#71817D',
-  border: '#E1E9E6',
-  danger: '#B42318',
-  success: '#15803D',
-};
+import { SkeletonText } from '../../Components/Skeleton';
+import { colors } from '../../theme/colors';
 
 const STATUS_ITEMS = [
-  { key: 'Pending', color: '#D4A017' },
-  { key: 'Processing', color: '#0F766E' },
-  { key: 'Shipped', color: '#2563EB' },
-  { key: 'Delivered', color: '#15803D' },
-  { key: 'Cancelled', color: '#B42318' },
+  { key: 'Pending', color: colors.accent, className: 'bg-accent' },
+  { key: 'Processing', color: colors.secondary, className: 'bg-secondary' },
+  { key: 'Shipped', color: colors.info, className: 'bg-info' },
+  { key: 'Delivered', color: colors.success, className: 'bg-success' },
+  { key: 'Cancelled', color: colors.danger, className: 'bg-danger' },
 ];
 
 const FILTERS = [
@@ -55,23 +43,127 @@ const FILTERS = [
 ];
 
 const STAT_CARDS = [
-  { id: 'total_customers', label: 'Total Customers', description: 'Registered shoppers', Icon: UsersIcon, color: '#0F766E', background: '#E4F3EF', route: 'Customers' },
-  { id: 'total_products', label: 'Total Dresses', description: 'Styles in catalog', Icon: ShirtIcon, color: '#3159A5', background: '#EAF0FC', route: 'Products' },
-  { id: 'today_sales', label: "Today's Sales", description: 'Billing and orders today', Icon: ReceiptTextIcon, color: '#15803D', background: '#E7F5E9', route: 'Billing' },
-  { id: 'dress_stock_value', label: 'Dress Stock Value', description: 'Live inventory value', Icon: ShoppingBagIcon, color: '#A16207', background: '#FBF2D8', route: 'Products' },
-  { id: 'active_orders', label: 'Active Orders', description: 'Pending and in progress', Icon: ClipboardListIcon, color: '#0F766E', background: '#E4F3EF', route: 'Orders' },
-  { id: 'total_categories', label: 'Dress Categories', description: 'Active collections', Icon: TagsIcon, color: '#7044A5', background: '#F1EAF8', route: 'Categories' },
-  { id: 'completed_orders', label: 'Completed Orders', description: 'Delivered dress orders', Icon: CheckCircle2Icon, color: '#2563EB', background: '#EAF0FC', route: 'Orders' },
-  { id: 'low_stock_products', label: 'Low Stock Dresses', description: 'At or below 10 units', Icon: TriangleAlertIcon, color: '#B42318', background: '#FCEBE9', route: 'Products' },
+  {
+    id: 'total_customers',
+    label: 'Total Customers',
+    description: 'Registered shoppers',
+    Icon: UsersIcon,
+    color: colors.secondary,
+    iconBgClass: 'bg-secondary',
+    glowClass: 'bg-secondary/15',
+    borderClass: 'border-secondary/25',
+    pillBgClass: 'bg-secondary/15',
+    pillTextClass: 'text-secondary-dark',
+    dotClass: 'bg-secondary',
+    route: 'Customers',
+  },
+  {
+    id: 'total_products',
+    label: 'Total Dresses',
+    description: 'Styles in catalog',
+    Icon: ShirtIcon,
+    color: colors.info,
+    iconBgClass: 'bg-info',
+    glowClass: 'bg-info/10',
+    borderClass: 'border-info/20',
+    pillBgClass: 'bg-info/10',
+    pillTextClass: 'text-info',
+    dotClass: 'bg-info',
+    route: 'Products',
+  },
+  {
+    id: 'today_sales',
+    label: "Today's Sales",
+    description: 'Billing & orders today',
+    Icon: ReceiptTextIcon,
+    color: colors.success,
+    iconBgClass: 'bg-success',
+    glowClass: 'bg-success/10',
+    borderClass: 'border-success/20',
+    pillBgClass: 'bg-success/10',
+    pillTextClass: 'text-success',
+    dotClass: 'bg-success',
+    route: 'Billing',
+  },
+  {
+    id: 'dress_stock_value',
+    label: 'Stock Value',
+    description: 'Live inventory value',
+    Icon: ShoppingBagIcon,
+    color: colors.warning,
+    iconBgClass: 'bg-warning',
+    glowClass: 'bg-warning/10',
+    borderClass: 'border-warning/20',
+    pillBgClass: 'bg-warning/10',
+    pillTextClass: 'text-warning',
+    dotClass: 'bg-warning',
+    route: 'Products',
+  },
+  {
+    id: 'active_orders',
+    label: 'Active Orders',
+    description: 'Pending & in progress',
+    Icon: ClipboardListIcon,
+    color: colors.primary,
+    iconBgClass: 'bg-primary',
+    glowClass: 'bg-primary/10',
+    borderClass: 'border-primary/20',
+    pillBgClass: 'bg-primary/10',
+    pillTextClass: 'text-primary',
+    dotClass: 'bg-primary',
+    route: 'Orders',
+  },
+  {
+    id: 'total_categories',
+    label: 'Categories',
+    description: 'Active collections',
+    Icon: TagsIcon,
+    color: '#7044A5',
+    iconBgClass: 'bg-[#7044A5]',
+    glowClass: 'bg-[#7044A5]/10',
+    borderClass: 'border-[#7044A5]/20',
+    pillBgClass: 'bg-[#7044A5]/10',
+    pillTextClass: 'text-[#5B358A]',
+    dotClass: 'bg-[#7044A5]',
+    route: 'Categories',
+  },
+  {
+    id: 'completed_orders',
+    label: 'Completed Orders',
+    description: 'Delivered dress orders',
+    Icon: CheckCircle2Icon,
+    color: colors.info,
+    iconBgClass: 'bg-info',
+    glowClass: 'bg-info/10',
+    borderClass: 'border-info/20',
+    pillBgClass: 'bg-info/10',
+    pillTextClass: 'text-info',
+    dotClass: 'bg-info',
+    route: 'Orders',
+  },
+  {
+    id: 'low_stock_products',
+    label: 'Low Stock',
+    description: 'At or below 10 units',
+    Icon: TriangleAlertIcon,
+    color: colors.danger,
+    iconBgClass: 'bg-danger',
+    glowClass: 'bg-danger/10',
+    borderClass: 'border-danger/25',
+    pillBgClass: 'bg-danger/10',
+    pillTextClass: 'text-danger',
+    dotClass: 'bg-danger',
+    route: 'Products',
+  },
 ];
 
 const QUICK_ACTIONS = [
-  { label: 'Add Dress', description: 'Create a product listing', route: 'AddProduct', Icon: ShirtIcon, color: '#004D40' },
-  { label: 'All Dresses', description: 'Browse your catalog', route: 'Products', Icon: PackageIcon, color: '#3159A5' },
-  { label: 'New Orders', description: 'Review incoming orders', route: 'Orders', Icon: ClipboardListIcon, color: '#0F766E' },
-  { label: 'New Bill', description: 'Create a customer bill', route: 'Billing', Icon: ReceiptTextIcon, color: '#15803D' },
-  { label: 'Categories', description: 'Manage collections', route: 'Categories', Icon: TagsIcon, color: '#7044A5' },
-  { label: 'Customers', description: 'View your shoppers', route: 'Customers', Icon: UsersIcon, color: '#A16207' },
+  { label: 'Add Dress', description: 'Create a product listing', route: 'AddProduct', Icon: ShirtIcon, className: 'bg-primary' },
+  { label: 'All Dresses', description: 'Browse your catalog', route: 'Products', Icon: PackageIcon, className: 'bg-info' },
+  { label: 'New Orders', description: 'Review incoming orders', route: 'Orders', Icon: ClipboardListIcon, className: 'bg-secondary' },
+  { label: 'New Bill', description: 'Create a customer bill', route: 'Billing', Icon: ReceiptTextIcon, className: 'bg-success' },
+  { label: 'Categories', description: 'Manage collections', route: 'Categories', Icon: TagsIcon, className: 'bg-[#7044A5]' },
+  { label: 'Customers', description: 'View your shoppers', route: 'Customers', Icon: UsersIcon, className: 'bg-warning' },
 ];
 
 const EMPTY_STATUS_COUNTS = {
@@ -113,6 +205,14 @@ function formatCurrency(value) {
   })}`;
 }
 
+function compactCurrency(value) {
+  const amount = Number(value) || 0;
+  if (amount === 0) return '₹0';
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(amount % 100000 === 0 ? 0 : 1)}L`;
+  if (amount >= 1000) return `₹${(amount / 1000).toFixed(amount >= 10000 || amount % 1000 === 0 ? 0 : 1)}K`;
+  return `₹${Math.round(amount)}`;
+}
+
 function getImageUri(image) {
   if (!image) return null;
   if (/^(https?:|data:|file:|content:)/i.test(image)) return image;
@@ -120,23 +220,30 @@ function getImageUri(image) {
   return `${origin}/${String(image).replace(/^\/+/, '')}`;
 }
 
-function getStatusStyle(status) {
+function getStatusStyles(status) {
   switch (status) {
     case 'Delivered':
     case 'Completed':
-      return { backgroundColor: '#E7F5E9', color: '#15803D' };
+      return { badge: 'bg-success/15', text: 'text-success' };
     case 'Processing':
-      return { backgroundColor: '#E4F3EF', color: '#0F766E' };
+      return { badge: 'bg-secondary/20', text: 'text-secondary-dark' };
     case 'Shipped':
-      return { backgroundColor: '#EAF0FC', color: '#3159A5' };
+      return { badge: 'bg-info/15', text: 'text-info' };
     case 'Cancelled':
-      return { backgroundColor: '#FCEBE9', color: '#B42318' };
+      return { badge: 'bg-danger/15', text: 'text-danger' };
     default:
-      return { backgroundColor: '#FBF2D8', color: '#8A5A00' };
+      return { badge: 'bg-accent/15', text: 'text-primary-dark' };
   }
 }
 
-export default function Home({ onNavigate }) {
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'C';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export default function Home({ onNavigate, refreshRequest = 0, onRefreshComplete }) {
   const { width } = useWindowDimensions();
   const [dashboardData, setDashboardData] = useState(null);
   const [datePreset, setDatePreset] = useState('all');
@@ -146,8 +253,19 @@ export default function Home({ onNavigate }) {
   const requestId = useRef(0);
   const hasLoaded = useRef(false);
   const dateParams = useMemo(() => getDateParams(datePreset), [datePreset]);
-  const columns = width >= 980 ? 4 : width >= 600 ? 2 : 1;
+  const statColumns = width >= 980 ? 4 : width >= 340 ? 2 : 1;
+  const quickActionColumns = width >= 900 ? 3 : width >= 340 ? 2 : 1;
   const wideLayout = width >= 900;
+  const statWidthClass = statColumns === 4
+    ? 'w-[23.8%]'
+    : statColumns === 2
+      ? 'w-[48.5%]'
+      : 'w-full';
+  const quickActionWidthClass = quickActionColumns === 3
+    ? 'w-[32%]'
+    : quickActionColumns === 2
+      ? 'w-[48.5%]'
+      : 'w-full';
 
   const fetchDashboardData = useCallback(async () => {
     const currentRequestId = ++requestId.current;
@@ -190,14 +308,19 @@ export default function Home({ onNavigate }) {
     };
   }, [fetchDashboardData]);
 
-  const refreshNow = async () => {
+  const refreshNow = useCallback(async () => {
     setIsRefreshing(true);
     try {
       await fetchDashboardData();
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, [fetchDashboardData]);
+
+  useEffect(() => {
+    if (!refreshRequest) return;
+    refreshNow().finally(() => onRefreshComplete?.());
+  }, [onRefreshComplete, refreshNow, refreshRequest]);
 
   const stats = dashboardData?.stats || [];
   const revenueTrends = Array.isArray(dashboardData?.revenueTrends)
@@ -214,6 +337,10 @@ export default function Home({ onNavigate }) {
     (total, item) => total + (Number(orderStatusCounts[item.key]) || 0),
     0,
   );
+  const deliveredCount = Number(orderStatusCounts.Delivered) || 0;
+  const fulfillmentRate = orderStatusTotal
+    ? Math.round((deliveredCount / orderStatusTotal) * 100)
+    : 0;
   const revenueTotal = revenueTrends.reduce(
     (total, item) => total + (Number(item.revenue) || 0),
     0,
@@ -227,7 +354,9 @@ export default function Home({ onNavigate }) {
     1,
     ...revenueTrends.map((item) => Number(item.revenue) || 0),
   );
-  const statWidth = columns === 4 ? '23.8%' : columns === 2 ? '48.5%' : '100%';
+  const heroWidth = Math.min(width - 32, 1080);
+  const heroHeight = Math.min(Math.max(Math.round(heroWidth / 2.83), 124), 190);
+  const activeFilterLabel = FILTERS.find((f) => f.id === datePreset)?.label || 'All time';
   const dateLabel = new Intl.DateTimeFormat('en-IN', {
     weekday: 'short',
     day: '2-digit',
@@ -236,270 +365,474 @@ export default function Home({ onNavigate }) {
   }).format(new Date());
 
   return (
-    <View style={styles.container}>
-      <View style={styles.pulseBar}>
-        <View style={styles.pulseIcon}>
-          <ActivityIcon color={COLORS.surface} size={19} />
+    <View className="mt-3.5 w-full gap-5 pb-6">
+      {/* Clear Photo Boutique Welcome Banner */}
+      <View
+        className="relative overflow-hidden rounded-3xl border border-secondary/35 bg-[#FFF7F0] shadow-md"
+        style={{ minHeight: heroHeight }}
+      >
+        <Image
+          source={require('../../Images/welcome.png')}
+          resizeMode="cover"
+          style={styles.heroImage}
+          accessible={false}
+        />
+        <View pointerEvents="none" style={styles.heroFade}>
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <Defs>
+              <LinearGradient id="heroCreamFade" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor="#FFF7F0" stopOpacity="0.94" />
+                <Stop offset="34%" stopColor="#FFF7F0" stopOpacity="0.82" />
+                <Stop offset="50%" stopColor="#FFF7F0" stopOpacity="0.28" />
+                <Stop offset="60%" stopColor="#FFF7F0" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100" height="100" fill="url(#heroCreamFade)" />
+          </Svg>
         </View>
-        <View style={styles.pulseCopy}>
-          <Text style={styles.pulseEyebrow}>STUDIO PULSE</Text>
-          <Text style={styles.pulseSubtitle}>Live snapshot of your boutique</Text>
-        </View>
-        <View style={styles.pulseActions}>
-          <View style={[styles.liveBadge, hasError && styles.errorBadge]}>
-            <View style={[styles.liveDot, hasError && styles.errorDot]} />
-            <Text style={styles.liveBadgeText}>
-              {hasError ? 'Connection issue' : 'Auto-refresh · 30s'}
+
+        <View className="z-10 w-[56%] flex-1 justify-between py-3 pl-3.5 pr-1">
+          <View>
+            <View className="flex-row items-center gap-1">
+              <SparklesIcon color={colors['secondary-dark']} size={10} />
+              <Text
+                numberOfLines={1}
+                className="text-[9px] font-extrabold tracking-[0.9px] text-secondary-dark"
+              >
+                DRESS STUDIO ADMIN
+              </Text>
+            </View>
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 text-[21px] font-extrabold leading-[25px] tracking-[-0.4px] text-primary-dark"
+            >
+              Fashion Hub
+            </Text>
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 text-[10.5px] font-medium leading-[14px] text-primary/75"
+            >
+              {dateLabel}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Refresh dashboard data"
-            disabled={isRefreshing}
-            onPress={refreshNow}
-            style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}
-          >
-            {isRefreshing ? (
-              <ActivityIndicator color={COLORS.surface} size="small" />
-            ) : (
-              <RefreshCwIcon color={COLORS.surface} size={15} />
-            )}
-            <Text style={styles.refreshText}>Refresh</Text>
-          </Pressable>
+
+          <View className="mt-2 flex-row items-center">
+            <View
+              className={`min-h-[24px] flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${
+                hasError
+                  ? 'border-danger bg-danger'
+                  : 'border-secondary/35 bg-white/85'
+              }`}
+            >
+              <View
+                className={`h-1.5 w-1.5 rounded-full ${
+                  hasError ? 'bg-white' : 'bg-success'
+                }`}
+              />
+              <Text
+                className={`text-[9.5px] font-bold ${
+                  hasError ? 'text-white' : 'text-primary-dark'
+                }`}
+              >
+                {hasError ? 'Offline' : 'Live'}
+              </Text>
+            </View>
+          </View>
         </View>
       </View>
 
       {hasError ? (
-        <View accessibilityRole="alert" style={styles.errorNotice}>
-          <TriangleAlertIcon color={COLORS.danger} size={17} />
-          <Text style={styles.errorText}>
+        <View
+          accessibilityRole="alert"
+          className="flex-row items-center gap-3 rounded-2xl border border-danger/25 bg-danger/10 px-4 py-3"
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-xl bg-danger/15">
+            <TriangleAlertIcon color={colors.danger} size={18} />
+          </View>
+          <Text className="flex-1 text-xs font-medium leading-[18px] text-danger">
             {dashboardData
-              ? 'Could not refresh right now. Showing the last loaded data.'
+              ? 'Could not refresh right now. Showing the last loaded snapshot.'
               : 'Dashboard data is unavailable. Check your connection and try again.'}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading dashboard data"
+            disabled={isRefreshing}
+            onPress={refreshNow}
+            className="rounded-xl bg-danger px-3 py-1.5 active:opacity-75 disabled:opacity-60"
+          >
+            <Text className="text-[11px] font-bold text-surface">Retry</Text>
+          </Pressable>
         </View>
       ) : null}
 
-      <View style={styles.hero}>
-        <View style={styles.heroCopy}>
-          <View style={styles.heroPill}>
-            <ShirtIcon color={COLORS.accent} size={13} />
-            <Text style={styles.heroPillText}>DRESS STUDIO ADMIN</Text>
-          </View>
-          <Text style={styles.heroKicker}>Welcome to</Text>
-          <Text style={styles.heroTitle}>Fashion Hub</Text>
-          <Text style={styles.heroSubtitle}>
-            Your boutique catalog, custom orders and billing studio.
-          </Text>
-          <Text style={styles.heroMotto}>STYLE  ·  CRAFT  ·  ELEGANCE</Text>
-        </View>
-        <View style={styles.heroAccent} />
-        <View style={styles.heroIcon}>
-          <ShirtIcon color="#FFFFFF" size={40} strokeWidth={1.5} />
-        </View>
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionIcon}>
-          <ChartNoAxesColumnIncreasingIcon color={COLORS.surface} size={18} />
-        </View>
-        <View style={styles.sectionCopy}>
-          <Text style={styles.sectionEyebrow}>LIVE BOUTIQUE OVERVIEW</Text>
-          <Text style={styles.sectionTitle}>Dress studio at a glance</Text>
-        </View>
-        <View style={styles.metricCount}>
-          <Text style={styles.metricCountValue}>08</Text>
-          <Text style={styles.metricCountLabel}>metrics</Text>
-        </View>
-      </View>
-
-      <View style={styles.statsGrid}>
-        {STAT_CARDS.map((card) => {
-          const liveStat = stats.find((stat) => stat.id === card.id);
-          const Icon = card.Icon;
-          const value = liveStat?.value ?? (
-            isLoading ? 'Loading…' : hasError ? 'Unavailable' : '—'
-          );
-          return (
-            <Pressable
-              key={card.id}
-              accessibilityRole="button"
-              onPress={() => onNavigate?.(card.route)}
-              style={({ pressed }) => [
-                styles.statCard,
-                { width: statWidth, borderTopColor: card.color },
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.statHeading}>
-                <View style={[styles.statIcon, { backgroundColor: card.background }]}>
-                  <Icon color={card.color} size={19} />
-                </View>
-                <ChevronRightIcon color={COLORS.muted} size={18} />
-              </View>
-              <Text numberOfLines={1} style={styles.statLabel}>{liveStat?.label || card.label}</Text>
-              <Text numberOfLines={1} style={styles.statValue}>{String(value)}</Text>
-              <Text numberOfLines={1} style={styles.statDescription}>{liveStat?.trend || card.description}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.panel}>
-        <View style={styles.panelHeading}>
-          <View style={styles.panelHeadingLeft}>
-            <View style={[styles.panelIcon, styles.panelIconMint]}>
-              <ArrowUpRightIcon color={COLORS.primary} size={18} />
+      {/* Key Metrics Section */}
+      <View className="gap-3">
+        <View className="flex-row items-center justify-between px-0.5">
+          <View className="flex-row items-center gap-2.5">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-sm">
+              <ChartNoAxesColumnIncreasingIcon color={colors.surface} size={18} />
             </View>
             <View>
-              <Text style={styles.panelTitle}>Quick actions</Text>
-              <Text style={styles.panelSubtitle}>Jump into your daily tasks</Text>
+              <Text className="text-[10px] font-extrabold tracking-[1.1px] text-secondary-dark">
+                LIVE BOUTIQUE METRICS
+              </Text>
+              <Text className="mt-0.5 text-[17px] font-extrabold text-text">
+                Studio at a glance
+              </Text>
             </View>
           </View>
+          <View className="flex-row items-center gap-1.5 rounded-full border border-secondary/30 bg-secondary/15 px-3 py-1.5">
+            <Text className="text-xs font-black text-primary-dark">08</Text>
+            <Text className="text-[11px] font-bold text-primary-dark">KPIs</Text>
+          </View>
         </View>
-        <View style={styles.quickGrid}>
-          {QUICK_ACTIONS.map((action) => {
-            const Icon = action.Icon;
+
+        <View className="flex-row flex-wrap justify-between gap-y-3">
+          {STAT_CARDS.map((card) => {
+            const liveStat = stats.find((stat) => stat.id === card.id);
+            const Icon = card.Icon;
+            const hasValue = liveStat && liveStat.value !== undefined && liveStat.value !== null;
+            const displayValue = hasValue
+              ? String(liveStat.value)
+              : isLoading
+                ? '…'
+                : '—';
+            const isLowStockAlert =
+              card.id === 'low_stock_products' && Number(liveStat?.value) > 0;
+
             return (
               <Pressable
-                key={action.route}
+                key={card.id}
                 accessibilityRole="button"
-                onPress={() => onNavigate?.(action.route)}
-                style={({ pressed }) => [styles.quickAction, pressed && styles.pressed]}
+                onPress={() => onNavigate?.(card.route)}
+                className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm active:scale-[0.98] active:opacity-85 ${statWidthClass} ${
+                  isLowStockAlert ? 'border-danger/45' : card.borderClass
+                }`}
               >
-                <View style={[styles.quickIcon, { backgroundColor: action.color }]}>
-                  <Icon color={COLORS.surface} size={20} />
+                <View
+                  pointerEvents="none"
+                  className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${
+                    isLowStockAlert ? 'bg-danger/15' : card.glowClass
+                  }`}
+                />
+                <View
+                  pointerEvents="none"
+                  className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${
+                    isLowStockAlert ? 'bg-danger/10' : card.glowClass
+                  }`}
+                />
+
+                <View className="z-10 flex-row items-center justify-between">
+                  <View
+                    className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${
+                      isLowStockAlert ? 'bg-danger' : card.iconBgClass
+                    }`}
+                  >
+                    <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                  </View>
+                  <View
+                    className={`h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90 ${
+                      isLowStockAlert ? 'border-danger/30' : ''
+                    }`}
+                  >
+                    <ChevronRightIcon
+                      color={isLowStockAlert ? colors.danger : card.color}
+                      size={15}
+                      strokeWidth={2.4}
+                    />
+                  </View>
                 </View>
-                <View style={styles.quickCopy}>
-                  <Text style={styles.quickTitle}>{action.label}</Text>
-                  <Text numberOfLines={1} style={styles.quickDescription}>{action.description}</Text>
+
+                <View className="z-10 mt-3.5">
+                  <Text
+                    numberOfLines={1}
+                    className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
+                  >
+                    {liveStat?.label || card.label}
+                  </Text>
+                  {!hasValue && isLoading ? (
+                    <SkeletonText className="mt-2 h-7 w-16" />
+                  ) : (
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                      className={`mt-1 text-[24px] font-black tracking-tight ${
+                        isLowStockAlert ? 'text-danger' : 'text-primary-dark'
+                      }`}
+                    >
+                      {displayValue}
+                    </Text>
+                  )}
                 </View>
-                <ChevronRightIcon color={COLORS.muted} size={17} />
+
+                <View
+                  className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${
+                    isLowStockAlert ? 'bg-danger/15' : card.pillBgClass
+                  }`}
+                >
+                  <View
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      isLowStockAlert ? 'bg-danger' : card.dotClass
+                    }`}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className={`shrink text-[10px] font-bold ${
+                      isLowStockAlert ? 'text-danger' : card.pillTextClass
+                    }`}
+                  >
+                    {liveStat?.trend || card.description}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
         </View>
       </View>
 
-      <View style={[styles.middleGrid, wideLayout && styles.rowGrid]}>
-        <View style={[styles.panel, styles.salesPanel, wideLayout && styles.twoThirds]}>
-          <View style={styles.panelHeading}>
-            <View style={styles.panelHeadingLeft}>
-              <View style={[styles.panelIcon, styles.panelIconGreen]}>
-                <ReceiptTextIcon color={COLORS.primary} size={18} />
-              </View>
-              <View style={styles.panelTitleCopy}>
-                <Text style={styles.panelTitle}>Dress sales overview</Text>
-                <Text style={styles.panelSubtitle}>Revenue for the selected period</Text>
-              </View>
+      {/* Quick Actions */}
+      <View className="rounded-3xl border border-border bg-surface p-4 shadow-sm">
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center gap-2.5">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+              <ArrowUpRightIcon color={colors.primary} size={19} />
             </View>
-            <CalendarDaysIcon color={COLORS.muted} size={18} />
+            <View>
+              <Text className="text-base font-extrabold text-text">Quick actions</Text>
+              <Text className="mt-0.5 text-xs text-muted">Jump straight into daily tasks</Text>
+            </View>
           </View>
+        </View>
 
-          <View style={styles.filterRow}>
-            {FILTERS.map((filter) => (
+        <View className="mt-3.5 flex-row flex-wrap justify-between gap-y-2.5">
+          {QUICK_ACTIONS.map((action) => {
+            const Icon = action.Icon;
+            return (
               <Pressable
-                key={filter.id}
+                key={action.route}
                 accessibilityRole="button"
-                accessibilityState={{ selected: datePreset === filter.id }}
-                onPress={() => setDatePreset(filter.id)}
-                style={[
-                  styles.filterChip,
-                  datePreset === filter.id && styles.filterChipActive,
-                ]}
+                accessibilityLabel={`${action.label}: ${action.description}`}
+                onPress={() => onNavigate?.(action.route)}
+                className={`min-h-[64px] flex-row items-center gap-2.5 rounded-2xl border border-border/80 bg-background px-3 py-2.5 active:opacity-75 ${quickActionWidthClass}`}
               >
-                <Text style={[
-                  styles.filterText,
-                  datePreset === filter.id && styles.filterTextActive,
-                ]}>
-                  {filter.label}
-                </Text>
+                <View className={`h-10 w-10 items-center justify-center rounded-xl shadow-sm ${action.className}`}>
+                  <Icon color={colors.surface} size={19} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text numberOfLines={1} className="text-[13px] font-bold text-text">
+                    {action.label}
+                  </Text>
+                  <Text numberOfLines={1} className="mt-0.5 text-[11px] text-muted">
+                    {action.description}
+                  </Text>
+                </View>
+                <ChevronRightIcon color={colors.muted} size={16} />
               </Pressable>
-            ))}
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Sales Overview & Order Status */}
+      <View className={`gap-4 ${wideLayout ? 'flex-row items-stretch' : ''}`}>
+        <View className={`min-w-0 rounded-3xl border border-border bg-surface p-4 shadow-sm ${wideLayout ? 'flex-[2]' : 'w-full'}`}>
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-success/15">
+                <ReceiptTextIcon color={colors.success} size={19} />
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text className="text-base font-extrabold text-text">Dress sales overview</Text>
+                <Text className="mt-0.5 text-xs text-muted">
+                  Revenue for {activeFilterLabel.toLowerCase()}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1">
+              <CalendarDaysIcon color={colors.primary} size={13} />
+              <Text className="text-[11px] font-semibold text-primary-dark">{activeFilterLabel}</Text>
+            </View>
           </View>
 
-          <View style={styles.revenueSummaries}>
-            <View style={styles.revenueSummary}>
-              <Text style={styles.revenueSummaryLabel}>PERIOD REVENUE</Text>
-              <Text numberOfLines={1} style={styles.revenueSummaryValue}>{formatCurrency(revenueTotal)}</Text>
+          <View className="mt-3.5 flex-row rounded-xl border border-border/70 bg-background p-1">
+            {FILTERS.map((filter) => {
+              const selected = datePreset === filter.id;
+              return (
+                <Pressable
+                  key={filter.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setDatePreset(filter.id)}
+                  className={`flex-1 items-center justify-center rounded-lg py-2 active:opacity-75 ${
+                    selected ? 'bg-primary shadow-sm' : ''
+                  }`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    className={`text-[11px] font-bold ${
+                      selected ? 'text-surface' : 'text-muted'
+                    }`}
+                  >
+                    {filter.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View className="mt-3.5 flex-row gap-2">
+            <View className="min-w-0 flex-1 rounded-2xl border border-primary/15 bg-primary/5 p-3">
+              <Text numberOfLines={1} className="text-[10px] font-bold tracking-[0.4px] text-primary">
+                REVENUE
+              </Text>
+              <Text numberOfLines={1} className="mt-1 text-[15px] font-black text-primary-dark">
+                {formatCurrency(revenueTotal)}
+              </Text>
             </View>
-            <View style={styles.revenueSummary}>
-              <Text style={styles.revenueSummaryLabel}>DAILY AVERAGE</Text>
-              <Text numberOfLines={1} style={styles.revenueSummaryValue}>{formatCurrency(averageRevenue)}</Text>
+            <View className="min-w-0 flex-1 rounded-2xl border border-border bg-background p-3">
+              <Text numberOfLines={1} className="text-[10px] font-bold tracking-[0.4px] text-muted">
+                DAILY AVG
+              </Text>
+              <Text numberOfLines={1} className="mt-1 text-[15px] font-black text-text">
+                {formatCurrency(averageRevenue)}
+              </Text>
             </View>
-            <View style={styles.revenueSummary}>
-              <Text style={styles.revenueSummaryLabel}>PEAK PERIOD</Text>
-              <Text numberOfLines={1} style={styles.revenueSummaryValue}>
+            <View className="min-w-0 flex-1 rounded-2xl border border-secondary/30 bg-secondary/10 p-3">
+              <Text numberOfLines={1} className="text-[10px] font-bold tracking-[0.4px] text-secondary-dark">
+                PEAK
+              </Text>
+              <Text numberOfLines={1} className="mt-1 text-[15px] font-black text-primary-dark">
                 {peakRevenue ? formatCurrency(peakRevenue.revenue) : '—'}
               </Text>
             </View>
           </View>
 
           {isLoading && !dashboardData ? (
-            <View style={styles.chartEmpty}>
-              <ActivityIndicator color={COLORS.primary} />
-              <Text style={styles.emptyText}>Loading sales data…</Text>
+            <View className="relative mt-4 h-[175px] flex-row items-end justify-around rounded-2xl border border-border/60 bg-background/60 px-4 pb-5 pt-4">
+              {[36, 58, 44, 75, 52, 66, 40, 82].map((height, index) => (
+                <View key={index} className="h-full flex-1 items-center justify-end">
+                  <SkeletonText className="w-5 rounded-t-lg" style={{ height }} />
+                  <SkeletonText className="mt-2 h-2 w-7" />
+                </View>
+              ))}
             </View>
           ) : revenueTrends.length ? (
-            <View style={styles.chart}>
-              {revenueTrends.slice(-12).map((item, index, visibleItems) => {
-                const amount = Number(item.revenue) || 0;
-                const height = Math.max(4, Math.round((amount / maxRevenue) * 112));
-                const label = item.label || item.month || '';
-                return (
-                  <View key={`${label}-${index}`} style={styles.chartColumn}>
-                    <Text numberOfLines={1} style={styles.chartAmount}>
-                      {amount ? compactCurrency(amount) : ''}
-                    </Text>
-                    <View style={styles.chartBarTrack}>
-                      <View style={[styles.chartBar, { height }]} />
+            <View className="relative mt-4 rounded-2xl border border-border/60 bg-background/60 px-2.5 pb-2.5 pt-4">
+              <View className="h-[164px] flex-row items-end justify-around">
+                {revenueTrends.slice(-12).map((item, index) => {
+                  const amount = Number(item.revenue) || 0;
+                  const height = Math.max(6, Math.round((amount / maxRevenue) * 110));
+                  const label = item.label || item.month || '';
+                  const isPeak = peakRevenue && amount > 0 && amount === Number(peakRevenue.revenue);
+                  return (
+                    <View key={`${label}-${index}`} className="h-full min-w-0 flex-1 items-center justify-end px-0.5">
+                      <Text
+                        numberOfLines={1}
+                        className={`mb-1 w-full text-center text-[9px] ${
+                          isPeak ? 'font-extrabold text-primary' : 'font-semibold text-muted'
+                        }`}
+                      >
+                        {amount ? compactCurrency(amount) : ''}
+                      </Text>
+                      <View className="h-[114px] w-[72%] justify-end overflow-hidden rounded-lg bg-border/35">
+                        <View
+                          className={`w-full rounded-t-lg ${isPeak ? 'bg-primary' : 'bg-secondary'}`}
+                          style={{ height }}
+                        />
+                      </View>
+                      <Text numberOfLines={1} className="mt-1.5 w-full text-center text-[10px] font-medium text-muted">
+                        {label}
+                      </Text>
                     </View>
-                    <Text numberOfLines={1} style={styles.chartLabel}>{label}</Text>
-                  </View>
-                );
-              })}
+                  );
+                })}
+              </View>
             </View>
           ) : (
-            <View style={styles.chartEmpty}>
-              <ReceiptTextIcon color={COLORS.muted} size={24} />
-              <Text style={styles.emptyTitle}>No sales recorded</Text>
-              <Text style={styles.emptyText}>Choose another period to view sales.</Text>
+            <View className="mt-3 min-h-[165px] items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-background/60 px-4">
+              <ReceiptTextIcon color={colors.muted} size={26} />
+              <Text className="text-[13px] font-bold text-text">No sales recorded</Text>
+              <Text className="text-center text-xs text-muted">
+                Choose another date range to view revenue trends.
+              </Text>
             </View>
           )}
         </View>
 
-        <View style={[styles.panel, styles.statusPanel, wideLayout && styles.oneThird]}>
-          <View style={styles.panelHeading}>
-            <View style={styles.panelHeadingLeft}>
-              <View style={[styles.panelIcon, styles.panelIconGold]}>
-                <ShoppingBagIcon color="#8A5A00" size={18} />
-              </View>
-              <View>
-                <Text style={styles.panelTitle}>Order status</Text>
-                <Text style={styles.panelSubtitle}>Fulfillment breakdown</Text>
-              </View>
+        <View className={`min-w-0 rounded-3xl border border-border bg-surface p-4 shadow-sm ${wideLayout ? 'flex-1' : 'w-full'}`}>
+          <View className="flex-row items-center gap-2.5">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-secondary/15">
+              <ShoppingBagIcon color={colors['primary-dark']} size={19} />
+            </View>
+            <View>
+              <Text className="text-base font-extrabold text-text">Order status</Text>
+              <Text className="mt-0.5 text-xs text-muted">Fulfillment breakdown</Text>
             </View>
           </View>
-          <View style={styles.orderTotal}>
-            <Text style={styles.orderTotalValue}>
-              {dashboardData?.totalOrdersCount ?? orderStatusTotal}
-            </Text>
-            <Text style={styles.orderTotalLabel}>TOTAL ORDERS</Text>
+
+          <View className="mt-3.5 flex-row items-center justify-between rounded-2xl border border-border/80 bg-background px-4 py-3.5">
+            <View>
+              <Text className="text-[10px] font-bold tracking-[0.8px] text-muted">
+                TOTAL ORDERS
+              </Text>
+              <Text className="mt-0.5 text-[28px] font-black leading-8 text-primary-dark">
+                {dashboardData?.totalOrdersCount ?? orderStatusTotal}
+              </Text>
+            </View>
+            <View className="items-end">
+              <View className="rounded-full bg-success/15 px-2.5 py-1">
+                <Text className="text-[11px] font-extrabold text-success">
+                  {fulfillmentRate}% delivered
+                </Text>
+              </View>
+              <Text className="mt-1 text-[11px] text-muted">
+                {deliveredCount} completed
+              </Text>
+            </View>
           </View>
-          <View style={styles.statusList}>
+
+          <View className="mt-3 h-2.5 flex-row overflow-hidden rounded-full bg-background">
+            {orderStatusTotal > 0 ? (
+              STATUS_ITEMS.map((item) => {
+                const count = Number(orderStatusCounts[item.key]) || 0;
+                if (!count) return null;
+                const percent = (count / orderStatusTotal) * 100;
+                return (
+                  <View
+                    key={item.key}
+                    className={`h-full ${item.className}`}
+                    style={{ width: `${percent}%` }}
+                  />
+                );
+              })
+            ) : (
+              <View className="h-full w-full bg-border/60" />
+            )}
+          </View>
+
+          <View className="mt-4 gap-3">
             {STATUS_ITEMS.map((item) => {
               const count = Number(orderStatusCounts[item.key]) || 0;
               const percent = orderStatusTotal ? Math.round((count / orderStatusTotal) * 100) : 0;
               return (
-                <View key={item.key} style={styles.statusRow}>
-                  <View style={styles.statusRowLabels}>
-                    <View style={[styles.statusDot, { backgroundColor: item.color }]} />
-                    <Text style={styles.statusName}>{item.key}</Text>
-                    <Text style={styles.statusCount}>{count}</Text>
-                    <Text style={styles.statusPercent}>{percent}%</Text>
+                <View key={item.key} className="gap-1.5">
+                  <View className="flex-row items-center gap-2">
+                    <View className={`h-2.5 w-2.5 rounded-full ${item.className}`} />
+                    <Text className="flex-1 text-xs font-semibold text-text">{item.key}</Text>
+                    <Text className="text-xs font-extrabold text-text">{count}</Text>
+                    <Text className="w-9 text-right text-[11px] font-semibold text-muted">
+                      {percent}%
+                    </Text>
                   </View>
-                  <View style={styles.statusTrack}>
-                    <View style={[styles.statusFill, { width: `${percent}%`, backgroundColor: item.color }]} />
+                  <View className="h-2 overflow-hidden rounded-full bg-background">
+                    <View className={`h-full rounded-full ${item.className}`} style={{ width: `${percent}%` }} />
                   </View>
                 </View>
               );
@@ -508,46 +841,60 @@ export default function Home({ onNavigate }) {
         </View>
       </View>
 
-      <View style={[styles.bottomGrid, wideLayout && styles.rowGrid]}>
-        <View style={[styles.panel, styles.ordersPanel, wideLayout && styles.twoThirds]}>
-          <View style={styles.panelHeading}>
-            <View style={styles.panelHeadingLeft}>
-              <View style={[styles.panelIcon, styles.panelIconMint]}>
-                <ClipboardListIcon color={COLORS.primary} size={18} />
+      {/* Recent Orders & Latest Dresses */}
+      <View className={`gap-4 ${wideLayout ? 'flex-row items-stretch' : ''}`}>
+        <View className={`min-w-0 rounded-3xl border border-border bg-surface p-4 shadow-sm ${wideLayout ? 'flex-[2]' : 'w-full'}`}>
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-secondary/15">
+                <ClipboardListIcon color={colors.primary} size={19} />
               </View>
-              <View style={styles.panelTitleCopy}>
-                <Text style={styles.panelTitle}>Recent dress orders</Text>
-                <Text style={styles.panelSubtitle}>Latest customer orders</Text>
+              <View className="min-w-0 flex-1">
+                <Text className="text-base font-extrabold text-text">Recent dress orders</Text>
+                <Text className="mt-0.5 text-xs text-muted">Latest customer purchases</Text>
               </View>
             </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => onNavigate?.('Orders')}
-              style={styles.viewAllButton}
+              className="flex-row items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 active:opacity-75"
             >
-              <Text style={styles.viewAllText}>View all</Text>
-              <ArrowUpRightIcon color={COLORS.primary} size={14} />
+              <Text className="text-[11px] font-bold text-primary">View all</Text>
+              <ArrowUpRightIcon color={colors.primary} size={14} />
             </Pressable>
           </View>
+
           {recentOrders.length ? (
-            <View style={styles.list}>
+            <View className="mt-3 gap-2">
               {recentOrders.slice(0, 6).map((order, index) => {
-                const badgeStyle = getStatusStyle(order.status);
+                const statusStyle = getStatusStyles(order.status);
+                const customerName = order.customer || 'Customer';
                 return (
                   <Pressable
                     key={order.id || order.rawId || index}
                     accessibilityRole="button"
                     onPress={() => onNavigate?.('Orders')}
-                    style={({ pressed }) => [styles.orderRow, pressed && styles.pressed]}
+                    className="flex-row items-center gap-3 rounded-2xl border border-border/70 bg-background/60 px-3 py-2.5 active:opacity-75"
                   >
-                    <View style={styles.orderIdentifier}>
-                      <Text numberOfLines={1} style={styles.orderId}>{order.id || `#${index + 1}`}</Text>
-                      <Text numberOfLines={1} style={styles.orderCustomer}>{order.customer || 'Customer'}</Text>
+                    <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                      <Text className="text-xs font-extrabold text-primary">
+                        {getInitials(customerName)}
+                      </Text>
                     </View>
-                    <View style={styles.orderDetails}>
-                      <Text style={styles.orderAmount}>{formatCurrency(order.amount)}</Text>
-                      <View style={[styles.statusBadge, { backgroundColor: badgeStyle.backgroundColor }]}>
-                        <Text style={[styles.statusBadgeText, { color: badgeStyle.color }]}>
+                    <View className="min-w-0 flex-1">
+                      <Text numberOfLines={1} className="text-[13px] font-bold text-primary-dark">
+                        {order.id || `#${index + 1}`}
+                      </Text>
+                      <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                        {customerName}
+                      </Text>
+                    </View>
+                    <View className="items-end gap-1">
+                      <Text className="text-[13px] font-extrabold text-text">
+                        {formatCurrency(order.amount)}
+                      </Text>
+                      <View className={`rounded-full px-2.5 py-0.5 ${statusStyle.badge}`}>
+                        <Text className={`text-[10px] font-bold ${statusStyle.text}`}>
                           {order.status || 'Pending'}
                         </Text>
                       </View>
@@ -565,23 +912,29 @@ export default function Home({ onNavigate }) {
           )}
         </View>
 
-        <View style={[styles.panel, styles.productsPanel, wideLayout && styles.oneThird]}>
-          <View style={styles.panelHeading}>
-            <View style={styles.panelTitleCopy}>
-              <Text style={styles.panelTitle}>Latest dresses</Text>
-              <Text style={styles.panelSubtitle}>Recently added to your catalog</Text>
+        <View className={`min-w-0 rounded-3xl border border-border bg-surface p-4 shadow-sm ${wideLayout ? 'flex-1' : 'w-full'}`}>
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/15">
+                <ShirtIcon color={colors.primary} size={19} />
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text className="text-base font-extrabold text-text">Latest dresses</Text>
+                <Text className="mt-0.5 text-xs text-muted">Fresh catalog arrivals</Text>
+              </View>
             </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => onNavigate?.('Products')}
-              style={styles.viewAllButton}
+              className="flex-row items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 active:opacity-75"
             >
-              <Text style={styles.viewAllText}>View all</Text>
-              <ArrowUpRightIcon color={COLORS.primary} size={14} />
+              <Text className="text-[11px] font-bold text-primary">View all</Text>
+              <ArrowUpRightIcon color={colors.primary} size={14} />
             </Pressable>
           </View>
+
           {topProducts.length ? (
-            <View style={styles.list}>
+            <View className="mt-3 gap-2">
               {topProducts.slice(0, 5).map((product, index) => (
                 <ProductRow
                   key={product.id || index}
@@ -599,23 +952,18 @@ export default function Home({ onNavigate }) {
           )}
         </View>
       </View>
-
-      <View style={styles.updatedAt}>
-        <CalendarDaysIcon color={COLORS.muted} size={13} />
-        <Text style={styles.updatedAtText}>{dateLabel}</Text>
-      </View>
     </View>
   );
 }
 
 function EmptyState({ Icon, title, message }) {
   return (
-    <View style={styles.emptyState}>
-      <View style={styles.emptyIcon}>
-        <Icon color={COLORS.secondary} size={21} />
+    <View className="mt-3 min-h-[164px] items-center justify-center rounded-2xl border border-dashed border-border bg-background/60 px-4">
+      <View className="mb-2.5 h-11 w-11 items-center justify-center rounded-2xl bg-secondary/15">
+        <Icon color={colors.secondary} size={22} />
       </View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyText}>{message}</Text>
+      <Text className="text-center text-[13px] font-bold text-text">{title}</Text>
+      <Text className="mt-1 text-center text-xs leading-[17px] text-muted">{message}</Text>
     </View>
   );
 }
@@ -624,294 +972,60 @@ function ProductRow({ product, onPress }) {
   const [imageFailed, setImageFailed] = useState(false);
   const uri = getImageUri(product.img || product.image);
   const hasImage = uri && !imageFailed;
+  const hasNumericStock = typeof product.stock === 'number';
+  const lowStock = hasNumericStock && product.stock <= 10;
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.productRow, pressed && styles.pressed]}
+      className="min-h-[64px] flex-row items-center gap-3 rounded-2xl border border-border/70 bg-background/60 px-3 py-2 active:opacity-75"
     >
       {hasImage ? (
         <Image
           source={{ uri }}
-          style={styles.productImage}
+          className="h-12 w-12 rounded-xl border border-border bg-surface"
           resizeMode="cover"
           onError={() => setImageFailed(true)}
           accessibilityLabel={product.name || 'Product image'}
         />
       ) : (
-        <View style={[styles.productImage, styles.productImageFallback]}>
-          <ShirtIcon color={COLORS.primary} size={20} />
+        <View className="h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-secondary/15">
+          <ShirtIcon color={colors.primary} size={21} />
         </View>
       )}
-      <View style={styles.productCopy}>
-        <Text numberOfLines={1} style={styles.productName}>{product.name || 'Untitled dress'}</Text>
-        <Text numberOfLines={1} style={styles.productMeta}>
-          {product.cat || product.category || 'Dress'}
-          {typeof product.stock === 'number' ? ` · ${product.stock} left` : ''}
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="text-[13px] font-bold text-text">
+          {product.name || 'Untitled dress'}
         </Text>
+        <View className="mt-0.5 flex-row items-center gap-1.5">
+          <Text numberOfLines={1} className="text-[11px] text-muted">
+            {product.cat || product.category || 'Dress'}
+          </Text>
+          {hasNumericStock ? (
+            <Text
+              numberOfLines={1}
+              className={`text-[11px] font-semibold ${lowStock ? 'text-danger' : 'text-muted'}`}
+            >
+              · {product.stock} left
+            </Text>
+          ) : null}
+        </View>
       </View>
-      <Text numberOfLines={1} style={styles.productPrice}>{formatCurrency(product.price)}</Text>
+      <Text numberOfLines={1} className="max-w-[90px] text-right text-[13px] font-extrabold text-primary-dark">
+        {formatCurrency(product.price)}
+      </Text>
     </Pressable>
   );
 }
 
-const compactCurrency = (value) => {
-  const amount = Number(value) || 0;
-  if (amount === 0) return '₹0';
-  if (amount >= 100000) return `₹${(amount / 100000).toFixed(amount % 100000 === 0 ? 0 : 1)}L`;
-  if (amount >= 1000) return `₹${(amount / 1000).toFixed(amount >= 10000 || amount % 1000 === 0 ? 0 : 1)}K`;
-  return `₹${Math.round(amount)}`;
-};
-
-const styles = {
-  container: {
+const styles = StyleSheet.create({
+  heroImage: {
+    ...StyleSheet.absoluteFill,
     width: '100%',
-    gap: 16,
-    paddingBottom: 22,
+    height: '100%',
   },
-  pulseBar: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+  heroFade: {
+    ...StyleSheet.absoluteFill,
   },
-  pulseIcon: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
-  },
-  pulseCopy: { flex: 1, minWidth: 85 },
-  pulseEyebrow: { color: COLORS.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.1 },
-  pulseSubtitle: { color: COLORS.muted, fontSize: 10, marginTop: 3 },
-  pulseActions: { alignItems: 'flex-end', gap: 6 },
-  liveBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
-  },
-  errorBadge: { backgroundColor: COLORS.danger },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#C6F6D5' },
-  errorDot: { backgroundColor: '#FFFFFF' },
-  liveBadgeText: { color: COLORS.surface, fontSize: 9, fontWeight: '700' },
-  refreshButton: {
-    minHeight: 30,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    borderRadius: 9,
-    backgroundColor: COLORS.primaryDark,
-  },
-  refreshText: { color: COLORS.surface, fontSize: 10, fontWeight: '700' },
-  errorNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#FCEBE9',
-  },
-  errorText: { flex: 1, color: COLORS.danger, fontSize: 12, lineHeight: 17 },
-  hero: {
-    minHeight: 190,
-    flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    borderRadius: 20,
-    backgroundColor: COLORS.primaryDark,
-  },
-  heroCopy: { zIndex: 1, flex: 1 },
-  heroPill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  heroPillText: { color: '#F8D982', fontSize: 8, fontWeight: '800', letterSpacing: 1 },
-  heroKicker: { color: '#E0EEE9', fontSize: 13, fontWeight: '600', marginTop: 13 },
-  heroTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
-  heroSubtitle: { maxWidth: 285, color: '#D4E5DF', fontSize: 12, lineHeight: 18, marginTop: 5 },
-  heroMotto: { color: '#F8D982', fontSize: 8, fontWeight: '800', letterSpacing: 1.2, marginTop: 13 },
-  heroAccent: {
-    position: 'absolute',
-    right: -44,
-    bottom: -78,
-    width: 220,
-    height: 220,
-    borderWidth: 26,
-    borderColor: 'rgba(212,160,23,0.2)',
-    borderRadius: 110,
-  },
-  heroIcon: {
-    width: 68,
-    height: 68,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  sectionIcon: {
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: COLORS.primary,
-  },
-  sectionCopy: { flex: 1 },
-  sectionEyebrow: { color: COLORS.secondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
-  sectionTitle: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginTop: 3 },
-  metricCount: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: '#FBF2D8',
-  },
-  metricCountValue: { color: COLORS.primaryDark, fontSize: 12, fontWeight: '900' },
-  metricCountLabel: { color: COLORS.text, fontSize: 9, fontWeight: '700' },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
-  statCard: {
-    minHeight: 144,
-    padding: 13,
-    borderWidth: 1,
-    borderTopWidth: 3,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    backgroundColor: COLORS.surface,
-  },
-  statHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  statLabel: { color: COLORS.muted, fontSize: 10, fontWeight: '800', letterSpacing: 0.35, marginTop: 12 },
-  statValue: { color: COLORS.text, fontSize: 21, fontWeight: '900', marginTop: 4 },
-  statDescription: { color: COLORS.muted, fontSize: 10, marginTop: 4 },
-  panel: {
-    minWidth: 0,
-    padding: 15,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 18,
-    backgroundColor: COLORS.surface,
-  },
-  panelHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  panelHeadingLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  panelIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  panelIconMint: { backgroundColor: '#E4F3EF' },
-  panelIconGreen: { backgroundColor: '#E7F5E9' },
-  panelIconGold: { backgroundColor: '#FBF2D8' },
-  panelTitleCopy: { flex: 1, minWidth: 0 },
-  panelTitle: { color: COLORS.text, fontSize: 14, fontWeight: '800' },
-  panelSubtitle: { color: COLORS.muted, fontSize: 10, marginTop: 3 },
-  quickGrid: { gap: 8, marginTop: 13 },
-  quickAction: {
-    minHeight: 58,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 13,
-    backgroundColor: '#FCFDFC',
-  },
-  quickIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  quickCopy: { flex: 1, minWidth: 0 },
-  quickTitle: { color: COLORS.text, fontSize: 12, fontWeight: '800' },
-  quickDescription: { color: COLORS.muted, fontSize: 10, marginTop: 3 },
-  middleGrid: { gap: 14 },
-  rowGrid: { flexDirection: 'row', alignItems: 'stretch' },
-  salesPanel: { flex: 1 },
-  twoThirds: { flex: 2 },
-  oneThird: { flex: 1 },
-  statusPanel: { flex: 1 },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 13 },
-  filterChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: COLORS.background },
-  filterChipActive: { backgroundColor: COLORS.primary },
-  filterText: { color: COLORS.muted, fontSize: 10, fontWeight: '700' },
-  filterTextActive: { color: COLORS.surface },
-  revenueSummaries: { flexDirection: 'row', gap: 7, marginTop: 13 },
-  revenueSummary: { flex: 1, minWidth: 0, padding: 8, borderRadius: 10, backgroundColor: COLORS.background },
-  revenueSummaryLabel: { color: COLORS.muted, fontSize: 7, fontWeight: '800', letterSpacing: 0.4 },
-  revenueSummaryValue: { color: COLORS.primaryDark, fontSize: 12, fontWeight: '900', marginTop: 4 },
-  chart: { height: 168, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', marginTop: 12, paddingTop: 18 },
-  chartColumn: { flex: 1, minWidth: 0, height: '100%', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 2 },
-  chartAmount: { width: '100%', color: COLORS.muted, fontSize: 7, textAlign: 'center', marginBottom: 3 },
-  chartBarTrack: { width: '75%', height: 116, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 5, backgroundColor: '#EAF1EE' },
-  chartBar: { width: '100%', minHeight: 4, borderRadius: 5, backgroundColor: COLORS.secondary },
-  chartLabel: { width: '100%', color: COLORS.muted, fontSize: 8, textAlign: 'center', marginTop: 5 },
-  chartEmpty: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  emptyTitle: { color: COLORS.text, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  emptyText: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center' },
-  orderTotal: { alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  orderTotalValue: { color: COLORS.primaryDark, fontSize: 28, fontWeight: '900' },
-  orderTotalLabel: { color: COLORS.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
-  statusList: { gap: 12, paddingTop: 13 },
-  statusRow: { gap: 6 },
-  statusRowLabels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusName: { flex: 1, color: COLORS.text, fontSize: 10, fontWeight: '600' },
-  statusCount: { color: COLORS.text, fontSize: 10, fontWeight: '800' },
-  statusPercent: { width: 30, color: COLORS.muted, fontSize: 9, textAlign: 'right' },
-  statusTrack: { height: 6, overflow: 'hidden', borderRadius: 4, backgroundColor: COLORS.background },
-  statusFill: { height: '100%', borderRadius: 4 },
-  bottomGrid: { gap: 14 },
-  ordersPanel: { flex: 1 },
-  productsPanel: { flex: 1 },
-  viewAllButton: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 5, paddingLeft: 6 },
-  viewAllText: { color: COLORS.primary, fontSize: 10, fontWeight: '800' },
-  list: { marginTop: 12 },
-  orderRow: {
-    minHeight: 57,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  orderIdentifier: { flex: 1, minWidth: 0 },
-  orderId: { color: COLORS.primaryDark, fontSize: 11, fontWeight: '800' },
-  orderCustomer: { color: COLORS.muted, fontSize: 10, marginTop: 3 },
-  orderDetails: { alignItems: 'flex-end', gap: 5 },
-  orderAmount: { color: COLORS.text, fontSize: 11, fontWeight: '800' },
-  statusBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 },
-  statusBadgeText: { fontSize: 8, fontWeight: '800' },
-  emptyState: { minHeight: 158, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  emptyIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#E4F3EF', marginBottom: 10 },
-  productRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: COLORS.border },
-  productImage: { width: 44, height: 44, borderRadius: 11, backgroundColor: COLORS.background },
-  productImageFallback: { alignItems: 'center', justifyContent: 'center' },
-  productCopy: { flex: 1, minWidth: 0 },
-  productName: { color: COLORS.text, fontSize: 11, fontWeight: '800' },
-  productMeta: { color: COLORS.muted, fontSize: 9, marginTop: 4 },
-  productPrice: { maxWidth: 82, color: COLORS.primaryDark, fontSize: 11, fontWeight: '900', textAlign: 'right' },
-  updatedAt: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 5 },
-  updatedAtText: { color: COLORS.muted, fontSize: 9 },
-  pressed: { opacity: 0.72 },
-};
+});

@@ -2,18 +2,21 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  ImageBackground,
   Modal,
   Pressable,
   ScrollView,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Rect } from 'react-native-svg';
 import BellIcon from 'lucide-react-native/icons/bell';
 import LogOutIcon from 'lucide-react-native/icons/log-out';
-import MenuIcon from 'lucide-react-native/icons/menu';
+import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import UserIcon from 'lucide-react-native/icons/user-round';
+import api from '../../api';
+import { SkeletonList } from '../../Components/Skeleton';
 import { colors } from '../../theme/colors';
 
 const COLORS = {
@@ -23,11 +26,21 @@ const COLORS = {
 };
 
 const ICONS = {
-  menu: MenuIcon,
+  menu: 'menu',
   bell: BellIcon,
   user: UserIcon,
   logout: LogOutIcon,
 };
+
+function MenuListIcon({ color, size = 22 }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="1.5" y="3" width="21" height="4" rx="2" fill={color} />
+      <Rect x="1.5" y="10" width="16" height="4" rx="2" fill={color} />
+      <Rect x="1.5" y="17" width="10" height="4" rx="2" fill={color} />
+    </Svg>
+  );
+}
 
 function getDisplayName(user, username) {
   if (username) return username;
@@ -38,6 +51,9 @@ function getDisplayName(user, username) {
 }
 
 function HeaderIcon({ name, color, size = 22 }) {
+  if (name === 'menu') {
+    return <MenuListIcon color={color} size={size} />;
+  }
   const Icon = ICONS[name] || UserIcon;
   return <Icon color={color} size={size} strokeWidth={2} />;
 }
@@ -53,9 +69,8 @@ function MenuRow({ icon, label, onPress, destructive = false }) {
     >
       <HeaderIcon name={icon} color={color} size={19} />
       <Text
-        className={`ml-[11px] text-[13px] font-semibold ${
-          destructive ? 'text-danger' : 'text-text'
-        }`}
+        className={`ml-[11px] text-[13px] font-semibold ${destructive ? 'text-danger' : 'text-text'
+          }`}
       >
         {label}
       </Text>
@@ -75,18 +90,19 @@ export default function Topheader({
   onNotificationPress,
 }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [openMenu, setOpenMenu] = useState(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [lowStockLoading, setLowStockLoading] = useState(false);
+  const [lowStockError, setLowStockError] = useState('');
+  const [lowStockProducts, setLowStockProducts] = useState([]);
   const displayName = getDisplayName(user, username);
   const initial = displayName.trim().charAt(0).toUpperCase() || '?';
   const notificationList = Array.isArray(notifications) ? notifications : [];
   const count = Number.isFinite(notificationCount)
     ? Math.max(0, notificationCount)
     : notificationList.length;
-  const compact = width < 380;
   const badgeLabel = count > 99 ? '99+' : String(count);
 
   const closeMenu = () => setOpenMenu(null);
@@ -128,75 +144,125 @@ export default function Topheader({
     onNotificationPress?.(notification);
   };
 
+  const getStockLevel = (product) => {
+    const stock = Number(product?.total_stock ?? product?.stock ?? product?.total_quantity ?? 0);
+    return Number.isFinite(stock) ? Math.max(0, stock) : 0;
+  };
+
+  const isLowStockProduct = (product) => {
+    const stock = getStockLevel(product);
+    return stock > 0 && stock < 10;
+  };
+
+  const showLowStockPopup = async () => {
+    setOpenMenu(openMenu === 'lowStock' ? null : 'lowStock');
+    setLowStockLoading(true);
+    setLowStockError('');
+    try {
+      const { data } = await api.get('/products/mine', {
+        params: { page: 1, limit: 100, status: 'Low Stock' },
+      });
+      const rows = Array.isArray(data) ? data : data?.products;
+      setLowStockProducts(
+        (Array.isArray(rows) ? rows : []).filter(isLowStockProduct),
+      );
+    } catch (error) {
+      setLowStockProducts([]);
+      setLowStockError(error?.message || 'Could not load low stock products.');
+    } finally {
+      setLowStockLoading(false);
+    }
+  };
+
   return (
     <>
       <View
-        className="z-20 border-b border-border bg-surface shadow-sm"
-        style={{ paddingTop: insets.top }}
+        className="z-20 overflow-hidden border-b border-[#C9A45C]/70 bg-primary shadow-sm"
       >
-        <View className="min-h-16 flex-row items-center px-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            accessibilityState={{ expanded: Boolean(sidebarOpen) }}
-            onPress={onToggleSidebar}
-            className="h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
-          >
-            <HeaderIcon name="menu" color={COLORS.primary} size={22} />
-          </Pressable>
+        <ImageBackground
+          source={require('../../Images/mobilebg.png')}
+          resizeMode="cover"
+          className="w-full"
+          style={{ height: insets.top + 64 }}
+        >
+          <View className="absolute inset-0 bg-[#2A0B1B]/45" />
+          <View className="relative" style={{ paddingTop: insets.top }}>
+            <View className="min-h-16 flex-row items-center px-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                accessibilityState={{ expanded: Boolean(sidebarOpen) }}
+                onPress={onToggleSidebar}
+                className="h-10 w-10 items-center justify-center rounded-xl bg-black/10 active:opacity-70"
+              >
+                <HeaderIcon name="menu" color="#FFFFFF" size={22} />
+              </Pressable>
 
-          <View className="ml-[7px] h-9 w-9 overflow-hidden rounded-xl bg-primary">
-            <Image
-              source={require('../../Images/logo.jpeg')}
-              className="h-full w-full"
-              resizeMode="cover"
-              accessible={false}
-            />
-          </View>
-          <View className="ml-2 min-w-0 flex-1">
-            <Text numberOfLines={1} className="text-[14px] font-extrabold tracking-[0.1px] text-primary">
-              Fashion Hub
-            </Text>
-            {!compact ? (
-              <Text numberOfLines={1} className="mt-px text-[10px] font-medium text-muted">
-                &amp; Dress Studio
-              </Text>
-            ) : null}
-          </View>
-
-          <View className="ml-1.5 flex-row items-center">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
-              accessibilityState={{ expanded: openMenu === 'notifications' }}
-              onPress={() => setOpenMenu(openMenu === 'notifications' ? null : 'notifications')}
-              className="relative h-10 w-10 items-center justify-center rounded-xl active:opacity-70"
-            >
-              <HeaderIcon name="bell" color={COLORS.primary} size={21} />
-              {count > 0 ? (
-                <View className="absolute right-0.5 top-0 min-h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-surface bg-accent px-[3px]">
-                  <Text className="text-[8px] font-extrabold leading-[10px] text-primary">
-                    {badgeLabel}
-                  </Text>
+              <View className="ml-[7px] h-11 w-11 items-center justify-center rounded-xl border border-[#F4DDA7]/90 bg-[#2A0B1B]/75 p-[3px] shadow-sm">
+                <View className="h-full w-full overflow-hidden rounded-lg bg-white">
+                  <Image
+                    source={require('../../Images/logo.jpeg')}
+                    className="h-full w-full"
+                    resizeMode="cover"
+                    accessible={false}
+                  />
                 </View>
-              ) : null}
-            </Pressable>
+              </View>
+              <View className="ml-2 min-w-0 flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-[14px] font-extrabold tracking-[0.1px] text-white"
+                >
+                  FASHION HUB &amp; DRESS STUDIO
+                </Text>
 
-            
+                <Text className="text-[12px] font-medium text-[#F4DDA7]">
+                  Hi, Welcome {displayName || 'User'} 👋
+                </Text>
+              </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={displayName ? `Profile menu for ${displayName}` : 'Profile menu'}
-              accessibilityState={{ expanded: openMenu === 'profile' }}
-              onPress={() => setOpenMenu('profile')}
-              className="ml-[9px] h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary shadow-md active:scale-95"
-            >
-              <Text className="text-[15px] font-bold text-surface">{initial}</Text>
-            </Pressable>
+              <View className="ml-1.5 shrink-0 flex-row items-center gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show low stock products"
+                  onPress={showLowStockPopup}
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#F4DDA7]/70 bg-[#2A0B1B]/35 active:opacity-70"
+                >
+                  <TrendingDownIcon color="#F4DDA7" size={20} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={count ? `Notifications, ${count} unread` : 'Notifications'}
+                  accessibilityState={{ expanded: openMenu === 'notifications' }}
+                  onPress={() => setOpenMenu(openMenu === 'notifications' ? null : 'notifications')}
+                  className="relative h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-primary-dark/30 active:opacity-70"
+                >
+                  <HeaderIcon name="bell" color="#FFFFFF" size={21} />
+                  {count > 0 ? (
+                    <View className="absolute right-0.5 top-0 min-h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-accent px-[3px]">
+                      <Text className="text-[8px] font-extrabold leading-[10px] text-primary">
+                        {badgeLabel}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={displayName ? `Profile menu for ${displayName}` : 'Profile menu'}
+                  accessibilityState={{ expanded: openMenu === 'profile' }}
+                  onPress={() => setOpenMenu('profile')}
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#F4DDA7]/70 bg-primary shadow-md active:scale-95"
+                >
+                  <Text className="text-[15px] font-bold text-white">{initial}</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
-        </View>
+        </ImageBackground>
       </View>
 
+      {/* Header menus */}
       <Modal
         visible={Boolean(openMenu)}
         transparent
@@ -212,11 +278,10 @@ export default function Topheader({
             className="absolute inset-0 bg-black/30"
           />
           <View
-            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${
-              openMenu === 'notifications'
+            className={`self-end rounded-2xl border border-border bg-surface p-3.5 shadow-xl ${openMenu === 'notifications' || openMenu === 'lowStock'
                 ? 'max-h-[420px] w-[320px] max-w-[92%]'
                 : 'w-[248px]'
-            } mx-3`}
+              } mx-3`}
             style={{ marginTop: insets.top + 60 }}
           >
             {openMenu === 'profile' ? (
@@ -240,6 +305,54 @@ export default function Topheader({
                   destructive
                   onPress={requestLogout}
                 />
+              </>
+            ) : openMenu === 'lowStock' ? (
+              <>
+                <View className="flex-row items-center justify-between border-b border-border pb-2.5">
+                  <View>
+                    <Text className="text-[15px] font-bold text-primary">Low Stock Products</Text>
+                    <Text className="mt-0.5 text-[10px] text-muted">
+                      {lowStockLoading ? 'Loading...' : `${lowStockProducts.length} products`}
+                    </Text>
+                  </View>
+                </View>
+                {lowStockLoading ? (
+                  <SkeletonList variant="compact" count={3} className="mt-3" />
+                ) : lowStockError ? (
+                  <Text className="py-6 text-center text-xs text-danger">{lowStockError}</Text>
+                ) : lowStockProducts.length ? (
+                  <ScrollView className="shrink" showsVerticalScrollIndicator={false}>
+                    {lowStockProducts.map((product, index) => (
+                      <Pressable
+                        key={product?.id || product?._id || `${product?.name || 'product'}-${index}`}
+                        onPress={() => {
+                          closeMenu();
+                          onNavigate?.('Stock');
+                        }}
+                        className="flex-row items-center border-b border-border py-3 active:opacity-70"
+                      >
+                        <View className="mr-2.5 h-9 w-9 items-center justify-center rounded-xl bg-[#FFF7E6]">
+                          <TrendingDownIcon color="#B45309" size={18} />
+                        </View>
+                        <View className="min-w-0 flex-1">
+                          <Text numberOfLines={1} className="text-xs font-semibold text-text">
+                            {product?.name || product?.title || 'Unnamed product'}
+                          </Text>
+                          <Text numberOfLines={1} className="mt-0.5 text-[10px] text-muted">
+                            {product?.sku || product?.category || 'Low stock item'}
+                          </Text>
+                        </View>
+                        <Text className="ml-2 text-base font-black text-[#B45309]">
+                          {getStockLevel(product)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : (
+                  <View className="items-center py-[26px]">
+                    <Text className="text-[13px] font-semibold text-text">No low stock products</Text>
+                  </View>
+                )}
               </>
             ) : (
               <>
@@ -329,9 +442,8 @@ export default function Topheader({
                 accessibilityRole="button"
                 disabled={isLoggingOut}
                 onPress={() => setConfirmLogout(false)}
-                className={`mr-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-background active:opacity-70 ${
-                  isLoggingOut ? 'opacity-50' : ''
-                }`}
+                className={`mr-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-background active:opacity-70 ${isLoggingOut ? 'opacity-50' : ''
+                  }`}
               >
                 <Text className="text-[13px] font-semibold text-text">Cancel</Text>
               </Pressable>
@@ -339,9 +451,8 @@ export default function Topheader({
                 accessibilityRole="button"
                 disabled={isLoggingOut}
                 onPress={confirmSignOut}
-                className={`ml-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-primary active:opacity-70 ${
-                  isLoggingOut ? 'opacity-50' : ''
-                }`}
+                className={`ml-2 min-h-11 flex-1 items-center justify-center rounded-xl bg-primary active:opacity-70 ${isLoggingOut ? 'opacity-50' : ''
+                  }`}
               >
                 {isLoggingOut ? (
                   <ActivityIndicator color={COLORS.background} size="small" />
