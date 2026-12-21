@@ -22,6 +22,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+jest.mock('lucide-react-native/icons/arrow-right', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('lucide-react-native/icons/eye', () => ({
   __esModule: true,
   default: () => null,
@@ -38,7 +42,7 @@ jest.mock('lucide-react-native/icons/lock-keyhole', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('lucide-react-native/icons/user-round', () => ({
+jest.mock('lucide-react-native/icons/mail', () => ({
   __esModule: true,
   default: () => null,
 }));
