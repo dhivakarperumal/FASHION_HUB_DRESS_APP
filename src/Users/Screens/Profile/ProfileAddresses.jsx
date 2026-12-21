@@ -585,10 +585,7 @@ export default function ProfileAddresses({
                 </Text>
               ) : null}
             </ScrollView>
-            <View
-              className="flex-row gap-2 border-t border-border bg-surface px-4 py-3"
-              style={{ paddingBottom: 12 }}
-            >
+            <View className="flex-row gap-2 border-t border-border bg-surface px-4 py-3">
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
