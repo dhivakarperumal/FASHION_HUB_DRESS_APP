@@ -458,6 +458,10 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const wishlistCount = wishlistIds.size;
   const isInnerRoute = INNER_ROUTES.has(route);
   const innerHeaderMeta = INNER_HEADER_META[route];
+  const innerHeaderTitle =
+    route === 'ProductDetails'
+      ? String(selectedProduct?.name || '').trim() || 'Product Details'
+      : innerHeaderMeta?.title || route;
 
   return (
     <SafeAreaView
@@ -471,7 +475,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       />
       {isInnerRoute ? (
         <InnerHeader
-          title={innerHeaderMeta?.title || route}
+          title={innerHeaderTitle}
           subtitle={innerHeaderMeta?.subtitle}
           onBack={handleBack}
           backDisabled={route === 'Checkout' && checkoutNavigationLocked}
