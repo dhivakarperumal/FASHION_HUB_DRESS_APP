@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import api from '../../api';
+import ConfirmDialog from '../Components/ConfirmDialog';
 import PageContainer from '../Components/PageContainer';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
@@ -34,6 +35,7 @@ export default function Wishlist({
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [itemToRemove, setItemToRemove] = useState(null);
 
   useEffect(() => {
     const isInitialLoad = !refreshKey && !retryKey;
@@ -81,8 +83,19 @@ export default function Wishlist({
     }
   };
 
+  const handleConfirmRemove = () => {
+    const product = itemToRemove;
+    setItemToRemove(null);
+    if (product) {
+      onToggleWishlist(product);
+    }
+  };
+
+  const removeItemName = String(itemToRemove?.name || '').trim() || 'this item';
+
   return (
-    <ScrollView
+    <>
+      <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28"
       showsVerticalScrollIndicator={false}
@@ -137,7 +150,7 @@ export default function Wishlist({
                   onAddToCart={onAddToCart}
                   onBuyNow={onBuyNow}
                   onOpenProduct={onOpenProduct}
-                  onToggleWishlist={onToggleWishlist}
+                  onToggleWishlist={setItemToRemove}
                   isWishlisted
                   style={styles.productCard}
                 />
@@ -166,6 +179,16 @@ export default function Wishlist({
       )}
       </PageContainer>
     </ScrollView>
+      <ConfirmDialog
+        visible={Boolean(itemToRemove)}
+        title="Remove from wishlist?"
+        description={`Remove "${removeItemName}" from your wishlist?`}
+        cancelLabel="Keep item"
+        confirmLabel="Remove"
+        onCancel={() => setItemToRemove(null)}
+        onConfirm={handleConfirmRemove}
+      />
+    </>
   );
 }
 
