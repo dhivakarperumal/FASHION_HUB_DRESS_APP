@@ -298,6 +298,14 @@ function AdminApp() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshRequests, setRefreshRequests] = useState<Record<string, number>>({});
   const [stockInitialStatus, setStockInitialStatus] = useState('All');
+  const setRouteAndCache = useCallback((nextRoute: Route) => {
+    if (nextRoute !== 'Login') {
+      setVisitedRoutes((current) => (
+        current.includes(nextRoute) ? current : [...current, nextRoute]
+      ));
+    }
+    setRoute(nextRoute);
+  }, []);
   const productFabPulse = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -356,14 +364,6 @@ function AdminApp() {
   };
   const completePageRefresh = useCallback(() => setRefreshing(false), []);
   useEffect(() => {
-    if (route !== 'Login') {
-      setVisitedRoutes((current) => (
-        current.includes(route) ? current : [...current, route]
-      ));
-    }
-  }, [route]);
-
-  useEffect(() => {
     if (route !== 'Products') {
       productFabPulse.stopAnimation();
       productFabPulse.setValue(0);
@@ -408,7 +408,7 @@ function AdminApp() {
           setTokenCache(token);
           if (active) {
             setUser(parsedUser);
-            setRoute('Dashboard');
+            setRouteAndCache('Dashboard');
           }
         } else {
           clearTokenCache();
@@ -416,7 +416,7 @@ function AdminApp() {
             AsyncStorage.removeItem('userToken'),
             AsyncStorage.removeItem('userData'),
           ]);
-          if (active) setRoute('Login');
+          if (active) setRouteAndCache('Login');
         }
       } catch (error) {
         clearTokenCache();
@@ -434,7 +434,7 @@ function AdminApp() {
         }
         if (active) {
           setSessionError(restoreError);
-          setRoute('Login');
+          setRouteAndCache('Login');
         }
       } finally {
         if (active) setSessionReady(true);
@@ -445,7 +445,7 @@ function AdminApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setRouteAndCache]);
 
   useEffect(() => {
     if ((user && route !== 'Login') || authScreen !== 'register') {
@@ -474,7 +474,7 @@ function AdminApp() {
     setEditingProduct(null);
     setSelectedProduct(null);
     setSelectedOrder(null);
-    setRoute(nextRoute);
+    setRouteAndCache(nextRoute);
     setSidebarOpen(false);
   };
 
@@ -486,26 +486,26 @@ function AdminApp() {
     setSelectedProduct(null);
     setSelectedOrder(null);
     setStockInitialStatus('Low Stock');
-    setRoute('Stock');
+    setRouteAndCache('Stock');
     setSidebarOpen(false);
   };
 
   const showProductDetails = (product: ProductRecord) => {
     setSelectedProduct(product);
-    setRoute('ProductDetails');
+    setRouteAndCache('ProductDetails');
     setSidebarOpen(false);
   };
 
   const showOrderDetails = (order: Record<string, unknown>) => {
     setSelectedOrder(order);
-    setRoute('OrderDetails');
+    setRouteAndCache('OrderDetails');
     setSidebarOpen(false);
   };
 
   const editProduct = (product: ProductRecord) => {
     setSelectedProduct(null);
     setEditingProduct(product);
-    setRoute('AddProduct');
+    setRouteAndCache('AddProduct');
     setSidebarOpen(false);
   };
 

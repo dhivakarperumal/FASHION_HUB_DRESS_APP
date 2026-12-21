@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarDaysIcon from 'lucide-react-native/icons/calendar-days';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import GridIcon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
@@ -108,6 +109,13 @@ function statusClasses(status) {
     return 'border-info/30 bg-info/10 text-info';
   }
   return 'border-warning/30 bg-warning/10 text-warning';
+}
+
+function paymentStatusClasses(status) {
+  const value = String(status).toLowerCase();
+  if (value === 'paid') return 'border-success/20 bg-success/10 text-success';
+  if (value.includes('partial')) return 'border-warning/20 bg-warning/10 text-warning';
+  return 'border-danger/20 bg-danger/10 text-danger';
 }
 
 export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComplete }) {
@@ -416,30 +424,88 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
           {filteredOrders.map((order) => (
             <View
               key={order.id}
-              className={`${viewMode === 'card' && width >= 700 ? 'w-[48%]' : 'w-full'} rounded-2xl border border-border bg-surface p-4`}
+              className={`${viewMode === 'card' && width >= 700 ? 'w-[48%]' : 'w-full'} overflow-hidden rounded-[20px] border border-[#E9DDD7] bg-surface shadow-sm`}
             >
-              <View className="flex-row items-start justify-between gap-3">
-                <View className="flex-1">
-                  <Text className="text-sm font-black text-primary">#{order.orderNo}</Text>
-                  <Text className="mt-1 text-sm font-bold text-text">{order.customerName}</Text>
-                  <Text className="mt-1 text-[10px] text-muted">{order.orderType}</Text>
+              <View className="p-4">
+                <View className="flex-row items-center justify-between gap-3">
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                    <View className="h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
+                      <ShoppingBagIcon color={colors.primary} size={20} strokeWidth={1.9} />
+                    </View>
+                    <View className="min-w-0 flex-1">
+                      <Text className="text-[9px] font-bold uppercase tracking-[0.8px] text-muted">
+                        Order number
+                      </Text>
+                      <Text numberOfLines={1} className="mt-0.5 text-[15px] font-black text-primary">
+                        #{order.orderNo}
+                      </Text>
+                    </View>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Update status for order ${order.orderNo}`}
+                    onPress={() => openStatusSheet(order)}
+                    disabled={updatingId === order.id}
+                    className={`shrink-0 rounded-full border px-2.5 py-1.5 ${statusClasses(order.status)}`}
+                  >
+                    <Text numberOfLines={1} className="text-[9px] font-bold">
+                      {order.status}
+                    </Text>
+                  </Pressable>
                 </View>
-                <Pressable onPress={() => openStatusSheet(order)} disabled={updatingId === order.id} className={`rounded-full border px-2.5 py-1 ${statusClasses(order.status)}`}>
-                  <Text className="text-[10px] font-bold">{order.status}</Text>
-                </Pressable>
+
+                <View className="mt-4 rounded-2xl border border-[#F0E7E1] bg-[#FFFCFA] p-3">
+                  <Text className="text-[9px] font-bold uppercase tracking-[0.7px] text-muted">
+                    Customer
+                  </Text>
+                  <Text numberOfLines={1} className="mt-1 text-[14px] font-extrabold text-text">
+                    {order.customerName}
+                  </Text>
+                  <View className="mt-1 flex-row items-center justify-between gap-2">
+                    <Text numberOfLines={1} className="min-w-0 flex-1 text-[10px] text-muted">
+                      {order.customerPhone || order.orderType}
+                    </Text>
+                    {order.customerPhone ? (
+                      <Text numberOfLines={1} className="shrink text-[10px] text-muted">
+                        {order.orderType}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+
+                <View className="mt-3 flex-row items-center justify-between gap-3">
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-[8px] font-bold uppercase tracking-[0.8px] text-muted">
+                      Order amount
+                    </Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit className="mt-0.5 text-[20px] font-black text-primary-dark">
+                      {formatCurrency(order.totalAmount)}
+                    </Text>
+                  </View>
+                  <View className="items-end">
+                    <View className={`rounded-full border px-2.5 py-1 ${paymentStatusClasses(order.paymentStatus)}`}>
+                      <Text numberOfLines={1} className="text-[9px] font-bold">
+                        {order.paymentStatus}
+                      </Text>
+                    </View>
+                    <View className="mt-1.5 flex-row items-center gap-1">
+                      <CalendarDaysIcon color={colors.muted} size={11} />
+                      <Text className="text-[9px] text-muted">{formatDate(order.createdAt)}</Text>
+                    </View>
+                  </View>
+                </View>
               </View>
-              <View className="mt-4 flex-row items-end justify-between border-t border-border pt-3">
-                <View>
-                  <Text className="text-[10px] font-bold uppercase text-muted">Order Amount</Text>
-                  <Text className="mt-1 text-lg font-black text-primary">{formatCurrency(order.totalAmount)}</Text>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View details for order ${order.orderNo}`}
+                onPress={() => onViewOrder?.(order)}
+                className="mx-3 mb-3 min-h-11 flex-row items-center justify-between rounded-xl bg-primary px-3.5 active:opacity-80"
+              >
+                <Text className="text-xs font-bold text-surface">View Order Details</Text>
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-white/15">
+                  <ChevronRightIcon color={colors.surface} size={16} strokeWidth={2.2} />
                 </View>
-                <View className="items-end">
-                  <Text className="text-[10px] text-muted">{formatDate(order.createdAt)}</Text>
-                  <Text className="mt-1 text-[10px] font-bold text-muted">{order.paymentStatus}</Text>
-                </View>
-              </View>
-              <Pressable onPress={() => onViewOrder?.(order)} className="mt-3 h-10 items-center justify-center rounded-xl bg-primary/10">
-                <Text className="text-xs font-bold text-primary">View Details</Text>
               </Pressable>
             </View>
           ))}

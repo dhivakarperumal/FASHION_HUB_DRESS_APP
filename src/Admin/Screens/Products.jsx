@@ -740,54 +740,91 @@ function ProductCard({ product, viewMode, widthClass, onView, onEdit, onStock, o
   const imageUri = getProductImage(product);
   const price = product.final_selling_price ?? product.offer_price ?? product.mrp ?? 0;
   const isGrid = viewMode === 'grid';
+  const imageSizeClass = isGrid ? 'h-44 w-full' : 'h-[92px] w-[88px]';
+  const statusClass = getStatusClasses(product.status);
 
   return (
-    <View className={`overflow-hidden rounded-2xl border border-border bg-surface ${
+    <View className={`overflow-hidden rounded-[20px] border border-[#E9DDD7] bg-surface shadow-sm ${
       isGrid ? widthClass : 'w-full'
     }`}>
-      <View className={`flex-row items-center gap-3 p-3 ${isGrid ? 'flex-col items-stretch' : ''}`}>
-        {imageUri && !imageFailed ? (
-          <Image
-            source={{ uri: imageUri }}
-            onError={() => setImageFailed(true)}
-            resizeMode="cover"
-            accessibilityLabel={product.name || 'Product image'}
-            className={isGrid ? 'h-40 w-full rounded-xl bg-background' : 'h-[68px] w-[68px] rounded-xl bg-background'}
-          />
-        ) : imageUri && imageFailed ? (
-          <Image
-            source={require('../../Images/logo.jpeg')}
-            resizeMode="cover"
-            accessibilityLabel="Fashion Hub product image placeholder"
-            className={isGrid ? 'h-40 w-full rounded-xl bg-background' : 'h-[68px] w-[68px] rounded-xl bg-background'}
-          />
-        ) : (
-          <View className={`items-center justify-center rounded-xl bg-primary/10 ${
-            isGrid ? 'h-40 w-full' : 'h-[68px] w-[68px]'
-          }`}>
-            <PackageIcon color={colors.primary} size={24} />
-          </View>
-        )}
+      <View className={`gap-3 p-3 ${isGrid ? '' : 'flex-row items-center'}`}>
+        <View className={`relative shrink-0 overflow-hidden rounded-[15px] bg-[#F6ECE8] ${imageSizeClass}`}>
+          {imageUri && !imageFailed ? (
+            <Image
+              source={{ uri: imageUri }}
+              onError={() => setImageFailed(true)}
+              resizeMode="cover"
+              accessibilityLabel={product.name || 'Product image'}
+              className="h-full w-full"
+            />
+          ) : (
+            <View className="h-full w-full items-center justify-center">
+              <View className="h-11 w-11 items-center justify-center rounded-2xl bg-white/80">
+                <PackageIcon color={colors.primary} size={23} strokeWidth={1.7} />
+              </View>
+            </View>
+          )}
+          {isGrid ? (
+            <View className="absolute left-2 top-2 max-w-[70%] rounded-full border border-white/60 bg-white/90 px-2.5 py-1">
+              <Text numberOfLines={1} className="text-[9px] font-bold uppercase tracking-[0.5px] text-primary">
+                {product.category || 'Uncategorized'}
+              </Text>
+            </View>
+          ) : null}
+          {isGrid ? (
+            <View className={`absolute right-2 top-2 rounded-full border px-2 py-1 ${statusClass}`}>
+              <Text numberOfLines={1} className="text-[9px] font-bold">
+                {product.status || 'Unknown'}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
         <View className="min-w-0 flex-1">
-          <Text numberOfLines={1} className="text-[10px] font-bold uppercase tracking-[0.8px] text-primary">
-            {product.category || 'Uncategorized'}
-          </Text>
-          <Text numberOfLines={2} className="mt-1 text-sm font-extrabold text-text">
+          {!isGrid ? (
+            <View className="mb-1.5 flex-row items-center justify-between gap-2">
+              <Text numberOfLines={1} className="min-w-0 flex-1 text-[9px] font-bold uppercase tracking-[0.7px] text-primary">
+                {product.category || 'Uncategorized'}
+              </Text>
+              <View className={`shrink-0 rounded-full border px-2 py-1 ${statusClass}`}>
+                <Text numberOfLines={1} className="text-[9px] font-bold">
+                  {product.status || 'Unknown'}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+          <Text numberOfLines={2} className="text-[14px] font-extrabold leading-[19px] text-text">
             {product.name || 'Unnamed product'}
           </Text>
-          <Text numberOfLines={1} className="mt-1 text-[10px] text-muted">
-            {product.metal_type ? `Metal: ${product.metal_type} · ` : ''}
-            Stock: {product.total_stock ?? 0}
-          </Text>
-          <View className="mt-2 flex-row flex-wrap items-center justify-between gap-2">
-            <Text className="text-sm font-black text-primary-dark">{formatCurrency(price)}</Text>
-            <View className={`rounded-lg border px-2 py-1 ${getStatusClasses(product.status)}`}>
-              <Text className="text-[9px] font-bold">{product.status || 'Unknown'}</Text>
+          {product.metal_type ? (
+            <View className="mt-1.5 flex-row items-center gap-1.5">
+              <View className="h-1 w-1 rounded-full bg-secondary" />
+              <Text numberOfLines={1} className="min-w-0 flex-1 text-[10px] text-muted">
+                Metal: {product.metal_type}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mt-3 flex-row items-end justify-between gap-2">
+            <View className="min-w-0 flex-1">
+              <Text className="text-[8px] font-bold uppercase tracking-[0.8px] text-muted">
+                Selling price
+              </Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit className="mt-0.5 text-[18px] font-black text-primary-dark">
+                {formatCurrency(price)}
+              </Text>
+            </View>
+            <View className="items-end rounded-xl bg-[#FBF6F0] px-2.5 py-1.5">
+              <Text className="text-[8px] font-bold uppercase tracking-[0.7px] text-muted">
+                Stock
+              </Text>
+              <Text className="mt-0.5 text-[11px] font-extrabold text-text">
+                {product.total_stock ?? 0} pcs
+              </Text>
             </View>
           </View>
         </View>
       </View>
-      <View className="flex-row items-center border-t border-border px-2 py-2">
+      <View className="flex-row items-center border-t border-[#F0E7E1] bg-[#FFFCFA] px-2 py-2">
         <ActionButton
           label={`View ${product.name || 'product'}`}
           Icon={EyeIcon}
@@ -813,9 +850,11 @@ function ActionButton({ label, Icon, color, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={label.includes('View ') ? label : `${label} product`}
       onPress={onPress}
-      className="min-h-10 flex-1 items-center justify-center rounded-lg active:bg-background"
+      className="min-h-10 flex-1 items-center justify-center rounded-xl active:bg-[#F5EBE7]"
     >
-      <Icon color={color} size={18} />
+      <View className="h-8 w-8 items-center justify-center rounded-xl bg-[#F7F0EC]">
+        <Icon color={color} size={17} strokeWidth={1.9} />
+      </View>
     </Pressable>
   );
 }
