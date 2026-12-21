@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { expect, jest, test } from '@jest/globals';
-import { ImageBackground } from 'react-native';
+import { ScrollView, ImageBackground } from 'react-native';
 import api from '../src/api';
 import BannerSection from '../src/Users/Home/BannerSection';
 
@@ -103,4 +103,71 @@ test('does not render a static hero when the backend has no active banners', asy
       node => node.props.children === 'Grace, Glamour & Elegance',
     ),
   ).toHaveLength(0);
+});
+
+test('auto-swipes every 12 seconds and loops forward from slide 1 without reversing', async () => {
+  jest.useFakeTimers();
+  try {
+    api.get.mockResolvedValue({
+      data: [
+        { id: 1, active: true, type: 'hero', title: 'Slide 1', image: '/1.png' },
+        { id: 2, active: true, type: 'hero', title: 'Slide 2', image: '/2.png' },
+        { id: 3, active: true, type: 'hero', title: 'Slide 3', image: '/3.png' },
+      ],
+    });
+
+    const scrollTo = jest.fn();
+    let screen;
+    await act(async () => {
+      screen = ReactTestRenderer.create(
+        <BannerSection onNavigate={jest.fn()} />,
+        {
+          createNodeMock: element =>
+            element.type === ScrollView ? { scrollTo } : null,
+        },
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const carouselContainer = screen.root.find(node => node.props.onLayout);
+    act(() => {
+      carouselContainer.props.onLayout({
+        nativeEvent: { layout: { width: 360 } },
+      });
+    });
+
+    scrollTo.mockClear();
+
+    act(() => {
+      jest.advanceTimersByTime(12000);
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 360, animated: true });
+
+    act(() => {
+      jest.advanceTimersByTime(12000);
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 720, animated: true });
+
+    act(() => {
+      jest.advanceTimersByTime(12000);
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 1080, animated: true });
+
+    act(() => {
+      jest.advanceTimersByTime(550);
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
+
+    act(() => {
+      jest.advanceTimersByTime(11450);
+    });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 360, animated: true });
+
+    act(() => {
+      screen.unmount();
+    });
+  } finally {
+    jest.useRealTimers();
+  }
 });

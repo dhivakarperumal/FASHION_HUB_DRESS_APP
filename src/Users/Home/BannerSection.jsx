@@ -12,17 +12,37 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
+const AUTO_SWIPE_INTERVAL_MS = 12000;
+const CLONE_SNAP_DELAY_MS = 550;
+
 export default function BannerSection({ onNavigate, refreshKey }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const bannerWidth = containerWidth || Math.max(screenWidth - 32, 280);
   const bannerHeight = Math.min(430, Math.max(210, bannerWidth * 0.58));
   const bannerTrack = useRef(null);
+  const activeIndexRef = useRef(0);
+  const isInteractingRef = useRef(false);
+  const autoTimerRef = useRef(null);
+  const snapTimerRef = useRef(null);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState({});
   const [retryKey, setRetryKey] = useState(0);
+  const hasMultipleBanners = banners.length > 1;
+  const displayBanners = hasMultipleBanners ? [...banners, banners[0]] : banners;
+
+  const clearTimers = () => {
+    if (autoTimerRef.current) {
+      clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = null;
+    }
+    if (snapTimerRef.current) {
+      clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -41,6 +61,8 @@ export default function BannerSection({ onNavigate, refreshKey }) {
         if (active) {
           setBanners(availableBanners);
           setFailedImages({});
+          activeIndexRef.current = 0;
+          bannerTrack.current?.scrollTo({ x: 0, animated: false });
         }
       } catch (requestError) {
         if (active) {
@@ -56,6 +78,92 @@ export default function BannerSection({ onNavigate, refreshKey }) {
       active = false;
     };
   }, [refreshKey, retryKey]);
+
+  const scheduleNextSlideRef = useRef(null);
+
+  useEffect(() => {
+    const snapToStartIfCloned = () => {
+      if (activeIndexRef.current >= banners.length) {
+        activeIndexRef.current = 0;
+        bannerTrack.current?.scrollTo({ x: 0, animated: false });
+      }
+    };
+
+    const scheduleNextSlide = () => {
+      if (autoTimerRef.current) {
+        clearTimeout(autoTimerRef.current);
+        autoTimerRef.current = null;
+      }
+      if (!hasMultipleBanners || bannerWidth <= 0) return;
+
+      autoTimerRef.current = setTimeout(() => {
+        if (isInteractingRef.current) {
+          scheduleNextSlide();
+          return;
+        }
+
+        const nextIndex = activeIndexRef.current + 1;
+        activeIndexRef.current = nextIndex;
+        bannerTrack.current?.scrollTo({
+          x: nextIndex * bannerWidth,
+          animated: true,
+        });
+
+        if (nextIndex >= banners.length) {
+          if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+          snapTimerRef.current = setTimeout(() => {
+            snapTimerRef.current = null;
+            snapToStartIfCloned();
+          }, CLONE_SNAP_DELAY_MS);
+        }
+
+        scheduleNextSlide();
+      }, AUTO_SWIPE_INTERVAL_MS);
+    };
+
+    scheduleNextSlideRef.current = scheduleNextSlide;
+
+    if (!hasMultipleBanners || bannerWidth <= 0) {
+      clearTimers();
+      return undefined;
+    }
+
+    scheduleNextSlide();
+    return () => {
+      clearTimers();
+      scheduleNextSlideRef.current = null;
+    };
+  }, [banners.length, bannerWidth, hasMultipleBanners]);
+
+  const handleScrollBeginDrag = () => {
+    isInteractingRef.current = true;
+    clearTimers();
+  };
+
+  const handleScrollEnd = event => {
+    if (snapTimerRef.current) {
+      clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+
+    if (bannerWidth > 0 && banners.length > 0) {
+      const physicalIndex = Math.round(
+        event.nativeEvent.contentOffset.x / bannerWidth,
+      );
+      if (hasMultipleBanners && physicalIndex >= banners.length) {
+        activeIndexRef.current = 0;
+        bannerTrack.current?.scrollTo({ x: 0, animated: false });
+      } else {
+        activeIndexRef.current = Math.max(
+          0,
+          Math.min(physicalIndex, banners.length - 1),
+        );
+      }
+    }
+
+    isInteractingRef.current = false;
+    scheduleNextSlideRef.current?.();
+  };
 
   return (
     <View
@@ -101,14 +209,23 @@ export default function BannerSection({ onNavigate, refreshKey }) {
             snapToInterval={bannerWidth}
             decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
+            onScrollBeginDrag={handleScrollBeginDrag}
+            onScrollEndDrag={handleScrollEnd}
+            onMomentumScrollEnd={handleScrollEnd}
           >
-            {banners.map((banner, index) => {
+            {displayBanners.map((banner, index) => {
+              const sourceIndex = index % banners.length;
+              const isDuplicate = index >= banners.length;
               const image = getHomeImageUri(banner.mobile_image || banner.image);
-              const imageFailed = failedImages[index];
+              const imageFailed = failedImages[sourceIndex];
               const hasImage = Boolean(image && !imageFailed);
               return (
                 <View
-                  key={banner.id ?? `${banner.title}-${index}`}
+                  key={`${banner.id ?? banner.title}-${index}`}
+                  accessibilityElementsHidden={isDuplicate}
+                  importantForAccessibility={
+                    isDuplicate ? 'no-hide-descendants' : 'auto'
+                  }
                   style={{ width: bannerWidth, height: bannerHeight }}
                   className="overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
                 >
@@ -118,7 +235,10 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                       resizeMode="cover"
                       className="flex-1"
                       onError={() => {
-                        setFailedImages(current => ({ ...current, [index]: true }));
+                        setFailedImages(current => ({
+                          ...current,
+                          [sourceIndex]: true,
+                        }));
                       }}
                     >
                       <View
