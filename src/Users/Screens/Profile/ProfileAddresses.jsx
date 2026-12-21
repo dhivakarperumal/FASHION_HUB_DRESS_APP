@@ -6,13 +6,16 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import PencilIcon from 'lucide-react-native/icons/pencil';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
 import { SkeletonBlock } from '../../Components/Skeleton';
@@ -46,11 +49,59 @@ const ADDRESS_FIELDS = [
   ['pinCode', 'PIN code', '6-digit PIN code', 'postal-code'],
 ];
 
+const INDIAN_STATES_AND_TERRITORIES = [
+  'Andaman and Nicobar Islands',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
 export default function ProfileAddresses({
   profile,
   refreshToken = 0,
   onRefreshComplete,
 }) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetHeight = Math.max(
+    0,
+    Math.min(
+      windowHeight * 0.92,
+      windowHeight - insets.top - insets.bottom - 24,
+    ),
+  );
   const cacheKey = addressesCacheKey(profile?.user_id ?? profile?.id);
   const [addresses, setAddresses] = useState(() => getCachedData(cacheKey) || []);
   const [loading, setLoading] = useState(() => !hasCachedData(cacheKey));
@@ -58,6 +109,7 @@ export default function ProfileAddresses({
   const [retryKey, setRetryKey] = useState(0);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_ADDRESS);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -103,6 +155,7 @@ export default function ProfileAddresses({
 
   const startAdd = () => {
     setEditingId(null);
+    setStateDropdownOpen(false);
     setDraft({
       ...EMPTY_ADDRESS,
       name: profile.name || '',
@@ -115,6 +168,7 @@ export default function ProfileAddresses({
 
   const startEdit = address => {
     setEditingId(address.id);
+    setStateDropdownOpen(false);
     setDraft({
       ...EMPTY_ADDRESS,
       ...address,
@@ -170,6 +224,7 @@ export default function ProfileAddresses({
       setAddresses(data.addresses);
       setEditorVisible(false);
       setEditingId(null);
+      setStateDropdownOpen(false);
       showToast({
         type: 'success',
         title: isEditing ? 'Address updated' : 'Address added',
