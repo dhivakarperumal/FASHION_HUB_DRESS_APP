@@ -6,12 +6,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import ZapIcon from 'lucide-react-native/icons/zap';
 import api from '../../api';
-import { colors } from '../../theme/colors';
 import ProductOptionsSelector from '../Components/ProductOptionsSelector';
 import { SkeletonBlock } from '../Components/Skeleton';
 import {
@@ -199,14 +197,6 @@ export default function ProductDetails({
   if (!product) {
     return (
       <View className="flex-1 pt-5">
-        <Pressable
-          accessibilityRole="button"
-          onPress={onBack}
-          className="mb-5 flex-row items-center self-start"
-        >
-          <ArrowLeftIcon color={colors.primary} size={20} />
-          <Text className="ml-2 text-sm font-bold text-primary">Back</Text>
-        </Pressable>
         {loading ? (
           <View
             accessibilityRole="progressbar"
@@ -229,18 +219,9 @@ export default function ProductDetails({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-32 pt-4"
+      contentContainerClassName="pb-10 pt-4"
       showsVerticalScrollIndicator={false}
     >
-      <Pressable
-        accessibilityRole="button"
-        onPress={onBack}
-        className="mb-4 flex-row items-center self-start rounded-full bg-surface px-3 py-2"
-      >
-        <ArrowLeftIcon color={colors.primary} size={18} />
-        <Text className="ml-2 text-xs font-bold text-primary">Back</Text>
-      </Pressable>
-
       {productError ? (
         <View className="mb-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">

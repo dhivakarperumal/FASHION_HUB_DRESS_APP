@@ -35,16 +35,13 @@ export default function About({ onNavigate }) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-10 pt-4"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <Text className="text-2xl font-extrabold text-primary">About Us</Text>
-      <Text className="mt-1 text-sm text-muted">Our story &amp; craft</Text>
-
-      <View className="mt-5 overflow-hidden rounded-2xl border border-secondary bg-surface">
+      <View className="overflow-hidden rounded-2xl border border-secondary bg-surface">
         <Image
           source={{
             uri: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1100&q=88',

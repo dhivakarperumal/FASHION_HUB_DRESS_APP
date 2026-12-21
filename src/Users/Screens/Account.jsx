@@ -224,28 +224,18 @@ export default function Account({
     <>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-32 pt-5"
+        contentContainerClassName="pb-10 pt-4"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
-        <View>
-          <Text className="font-serif text-[27px] font-extrabold text-primary-dark">
-            My Account
-          </Text>
-          <View className="mt-1 h-[3px] w-24 rounded-full bg-secondary" />
-          <Text className="mt-2 text-sm leading-5 text-muted">
-            Your profile, orders, addresses, and account security.
-          </Text>
-        </View>
-
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
           onPress={() => selectSection('profile')}
-          className="mt-5 overflow-hidden rounded-[24px] border border-secondary bg-primary-dark shadow-md"
+          className="overflow-hidden rounded-[24px] border border-secondary bg-primary-dark shadow-md"
         >
           <View className="flex-row items-center p-4">
             <View className="relative h-[66px] w-[66px] items-center justify-center rounded-full border-[3px] border-surface bg-secondary-light">

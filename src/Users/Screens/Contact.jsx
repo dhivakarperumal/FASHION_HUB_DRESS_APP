@@ -107,17 +107,14 @@ export default function Contact() {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-10 pt-4"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <Text className="text-2xl font-extrabold text-primary">Contact Us</Text>
-      <Text className="mt-1 text-sm text-muted">We'd love to hear from you.</Text>
-
-      <View className="mt-5 rounded-2xl border border-secondary/50 bg-surface p-4">
+      <View className="rounded-2xl border border-secondary/50 bg-surface p-4">
         <Text className="mb-3 text-lg font-extrabold text-primary">Our Contact Details</Text>
         <View className="gap-3">
           {CONTACT_DETAILS.map((detail) => (

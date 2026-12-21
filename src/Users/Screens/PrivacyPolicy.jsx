@@ -104,16 +104,13 @@ export default function PrivacyPolicy({ onNavigate }) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-10 pt-4"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <Text className="text-2xl font-extrabold text-primary">Privacy Policy</Text>
-      <Text className="mt-1 text-sm text-muted">Last updated 15 Dec 2026</Text>
-
-      <View className="mt-5 rounded-2xl bg-primary p-4">
+      <View className="rounded-2xl bg-primary p-4">
         <Text className="text-lg font-extrabold text-surface">Your Privacy Matters</Text>
         <Text className="mt-2 text-sm leading-6 text-surface/90">
           Fashion Hub &amp; Dress Studio respects your privacy. This policy

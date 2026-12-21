@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StatusBar, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import api from '../api';
 import Cart from './Screens/Cart';
 import Account from './Screens/Account';
@@ -15,6 +16,7 @@ import PrivacyPolicy from './Screens/PrivacyPolicy';
 import Checkout from './Screens/Checkout';
 import PageContainer from './Components/PageContainer';
 import UserHeader from './Navigation/UserHeader';
+import InnerHeader, { InnerHeaderAction } from './Navigation/InnerHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
 import {
   getProductId,
@@ -92,10 +94,54 @@ function normalizeCartItem(item) {
   };
 }
 
+const INNER_ROUTES = new Set([
+  'ProductDetails',
+  'Account',
+  'About',
+  'Contact',
+  'Privacy',
+  'Checkout',
+]);
+
+const INNER_BACK_FALLBACK = {
+  ProductDetails: 'Shop',
+  Checkout: 'Cart',
+  Account: 'More',
+  About: 'More',
+  Contact: 'More',
+  Privacy: 'More',
+};
+
+const INNER_HEADER_META = {
+  ProductDetails: {
+    title: 'Product Details',
+  },
+  Account: {
+    title: 'My Account',
+    subtitle: 'Profile, orders, addresses & security',
+  },
+  About: {
+    title: 'About Us',
+    subtitle: 'Our story & craft',
+  },
+  Contact: {
+    title: 'Contact Us',
+    subtitle: "We'd love to hear from you.",
+  },
+  Privacy: {
+    title: 'Privacy Policy',
+    subtitle: 'Last updated 15 Dec 2026',
+  },
+  Checkout: {
+    title: 'Secure Checkout',
+    subtitle: 'Confirm your delivery address and order total.',
+  },
+};
+
 export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [route, setRoute] = useState('Home');
   const [accountInitialSection, setAccountInitialSection] = useState('profile');
-  const [previousRoute, setPreviousRoute] = useState('Shop');
+  const [routeHistory, setRouteHistory] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cartItems, setCartItems] = useState([]);
   const [cartLoading, setCartLoading] = useState(true);
@@ -193,11 +239,33 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         search: params?.search || '',
       });
     }
+    if (target !== route) {
+      if (INNER_ROUTES.has(target)) {
+        setRouteHistory(current => [...current, route]);
+      } else {
+        setRouteHistory([]);
+      }
+    }
     setRoute(target);
   };
 
+  const handleBack = () => {
+    if (route === 'Checkout' && checkoutNavigationLocked) {
+      return;
+    }
+    if (routeHistory.length > 0) {
+      const nextRoute = routeHistory[routeHistory.length - 1];
+      setRouteHistory(current => current.slice(0, -1));
+      setRoute(nextRoute);
+      return;
+    }
+    setRoute(INNER_BACK_FALLBACK[route] || 'Home');
+  };
+
   const openProduct = product => {
-    setPreviousRoute(route === 'ProductDetails' ? previousRoute : route);
+    if (route !== 'ProductDetails') {
+      setRouteHistory(current => [...current, route]);
+    }
     setSelectedProduct(product);
     setRoute('ProductDetails');
   };
@@ -388,21 +456,47 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   };
 
   const wishlistCount = wishlistIds.size;
+  const isInnerRoute = INNER_ROUTES.has(route);
+  const innerHeaderMeta = INNER_HEADER_META[route];
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className="flex-1 bg-background"
+      edges={isInnerRoute ? ['top', 'bottom'] : ['top']}
+    >
       <StatusBar
         barStyle="light-content"
         backgroundColor="transparent"
         translucent
       />
-      <UserHeader
-        user={user}
-        onNavigate={navigate}
-        onOpenProduct={openProduct}
-        onLogout={onLogout}
-        onOpenAdmin={onOpenAdmin}
-      />
+      {isInnerRoute ? (
+        <InnerHeader
+          title={innerHeaderMeta?.title || route}
+          subtitle={innerHeaderMeta?.subtitle}
+          onBack={handleBack}
+          backDisabled={route === 'Checkout' && checkoutNavigationLocked}
+          rightAction={
+            route === 'ProductDetails' ? (
+              <InnerHeaderAction
+                label="Cart"
+                count={cartCount}
+                idPrefix="inner_hdr_cart"
+                onPress={() => navigate('Cart')}
+              >
+                <ShoppingCartIcon color="#FFFFFF" size={18} strokeWidth={2} />
+              </InnerHeaderAction>
+            ) : null
+          }
+        />
+      ) : (
+        <UserHeader
+          user={user}
+          onNavigate={navigate}
+          onOpenProduct={openProduct}
+          onLogout={onLogout}
+          onOpenAdmin={onOpenAdmin}
+        />
+      )}
       {wishlistActionError ? (
         <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -462,6 +556,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
             onOrderComplete={() => {
               setCheckoutNavigationLocked(false);
               setAccountInitialSection('orders');
+              setRouteHistory(['Home']);
               setRoute('Account');
               fetchCart();
             }}
@@ -504,7 +599,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         ) : route === 'ProductDetails' ? (
           <ProductDetails
             initialProduct={selectedProduct}
-            onBack={() => setRoute(previousRoute)}
+            onBack={handleBack}
             onAddToCart={addToCart}
             onBuyNow={buyNow}
             onToggleWishlist={toggleWishlist}
@@ -524,12 +619,14 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         )}
       </PageContainer>
 
-      <UserBottomBar
-        activeRoute={route}
-        cartCount={cartCount}
-        wishlistCount={wishlistCount}
-        onNavigate={navigate}
-      />
+      {!isInnerRoute ? (
+        <UserBottomBar
+          activeRoute={route}
+          cartCount={cartCount}
+          wishlistCount={wishlistCount}
+          onNavigate={navigate}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

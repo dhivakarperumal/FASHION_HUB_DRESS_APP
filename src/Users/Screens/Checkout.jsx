@@ -747,17 +747,10 @@ export default function Checkout({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-32 pt-5"
+      contentContainerClassName="pb-10 pt-4"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <Text className="text-2xl font-extrabold text-primary">
-        Secure checkout
-      </Text>
-      <Text className="mt-1 text-sm text-muted">
-        Confirm your delivery address and order total.
-      </Text>
-
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">
