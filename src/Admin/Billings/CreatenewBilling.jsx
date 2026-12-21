@@ -891,7 +891,7 @@ export default function CreatenewBilling({ onNavigate }) {
       ref={scrollViewRef}
       className="flex-1"
       contentContainerStyle={{
-        paddingBottom: Math.max(insets.bottom + 104, 120),
+        paddingBottom: Math.max(insets.bottom + 24, 32),
       }}
       keyboardShouldPersistTaps="handled"
       stickyHeaderIndices={[0]}

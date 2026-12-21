@@ -13,13 +13,13 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import CheckIcon from 'lucide-react-native/icons/check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
 import PackageIcon from 'lucide-react-native/icons/package';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import UserIcon from 'lucide-react-native/icons/user-round';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -205,47 +205,28 @@ export default function Orderdetails({ order, onNavigate }) {
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Back to orders"
-              accessibilityRole="button"
-              onPress={() => onNavigate?.('Orders')}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text
-                numberOfLines={1}
-                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
-              >
-                {details ? `Order #${details.orderNumber}` : 'Order Details'}
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                {details
-                  ? `${details.customerName} · ${normalizedStatus}`
-                  : 'View order items, payment and delivery information.'}
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityLabel="Refresh order details"
-            accessibilityRole="button"
-            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-            disabled={loading}
-            onPress={loadOrder}
-          >
-            <RefreshIcon color={colors.primary} size={18} />
-          </Pressable>
-        </View>
-      </View>
+      <ImagePageHeader
+        title={details ? `Order #${details.orderNumber}` : 'Order Details'}
+        subtitle={details
+          ? `${details.customerName} · ${normalizedStatus}`
+          : 'View order items, payment and delivery information.'}
+        backLabel="Back to orders"
+        onBack={() => onNavigate?.('Orders')}
+      >
+        <Pressable
+          accessibilityLabel="Refresh order details"
+          accessibilityRole="button"
+          className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+          disabled={loading}
+          onPress={loadOrder}
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] gap-4 self-center px-4">

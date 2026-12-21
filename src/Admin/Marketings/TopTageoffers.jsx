@@ -17,7 +17,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';
@@ -35,6 +34,7 @@ import TagIcon from 'lucide-react-native/icons/tag';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
 import ZapIcon from 'lucide-react-native/icons/zap';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -219,49 +219,28 @@ export default function TopTageoffers({ onNavigate, onBack }) {
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text
-                numberOfLines={1}
-                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
-              >
-                Top Tag Offers
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                {loading && offers === null
-                  ? 'Manage promotions and website header offers.'
-                  : `${allOffers.length} offers · ${headerOfferCount} in header`}
-              </Text>
-            </View>
-          </View>
-
-          <View className="shrink-0 flex-row items-center gap-2">
-            <Pressable
-              accessibilityLabel="Refresh offers"
-              accessibilityRole="button"
-              className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-              disabled={loading}
-              onPress={fetchOffers}
-            >
-              <RefreshIcon color={colors.primary} size={18} />
-            </Pressable>
-          </View>
-        </View>
-      </View>
+      <ImagePageHeader
+        title="Top Tag Offers"
+        subtitle={loading && offers === null
+          ? 'Manage promotions and website header offers.'
+          : `${allOffers.length} offers · ${headerOfferCount} in header`}
+        backLabel="Go back"
+        onBack={() => (onBack ? onBack() : onNavigate?.('More'))}
+      >
+        <Pressable
+          accessibilityLabel="Refresh offers"
+          accessibilityRole="button"
+          className="h-10 w-10 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+          disabled={loading}
+          onPress={fetchOffers}
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

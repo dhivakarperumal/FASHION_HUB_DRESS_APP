@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import BoxIcon from 'lucide-react-native/icons/box';
 import CheckCircle2Icon from 'lucide-react-native/icons/circle-check';
 import EditIcon from 'lucide-react-native/icons/square-pen';
@@ -25,6 +24,7 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
 import TrendingDownIcon from 'lucide-react-native/icons/trending-down';
 import XIcon from 'lucide-react-native/icons/x';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -305,47 +305,28 @@ export default function Stock({ onNavigate, onBack, initialStatus = 'All' }) {
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text
-                numberOfLines={1}
-                className="text-[18px] font-extrabold tracking-tight text-primary-dark"
-              >
-                Stock
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                {loading
-                  ? 'Manage inventory and stock levels.'
-                  : `${Number(stats.total || 0).toLocaleString('en-IN')} products · ${Number(stats.lowStock || 0).toLocaleString('en-IN')} low stock`}
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            accessibilityLabel="Refresh stock"
-            accessibilityRole="button"
-            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-            disabled={loading}
-            onPress={() => fetchProducts(true)}
-          >
-            <RefreshIcon color={colors.primary} size={18} />
-          </Pressable>
-        </View>
-      </View>
+      <ImagePageHeader
+        title="Stock"
+        subtitle={loading
+          ? 'Manage inventory and stock levels.'
+          : `${Number(stats.total || 0).toLocaleString('en-IN')} products · ${Number(stats.lowStock || 0).toLocaleString('en-IN')} low stock`}
+        backLabel="Go back"
+        onBack={() => (onBack ? onBack() : onNavigate?.('More'))}
+      >
+        <Pressable
+          accessibilityLabel="Refresh stock"
+          accessibilityRole="button"
+          className="h-10 w-10 shrink-0 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+          disabled={loading}
+          onPress={() => fetchProducts(true)}
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

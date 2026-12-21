@@ -7,7 +7,6 @@ import {
   View,
 } from 'react-native';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
 import BarChartIcon from 'lucide-react-native/icons/chart-bar';
@@ -17,6 +16,7 @@ import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
 import UsersIcon from 'lucide-react-native/icons/users-round';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -205,41 +205,28 @@ export default function Report({ onNavigate, onBack }) {
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text numberOfLines={1} className="text-[18px] font-extrabold tracking-tight text-primary-dark">
-                Reports
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                {loading ? 'Generating studio analytics.' : `${report?.pagination?.totalRecords ?? 0} records · ${TABS.find((tab) => tab.id === activeTab)?.label || 'Report'}`}
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityLabel="Refresh report"
-            accessibilityRole="button"
-            disabled={loading}
-            onPress={loadReport}
-            className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-          >
-            <RefreshIcon color={colors.primary} size={18} />
-          </Pressable>
-        </View>
-      </View>
+      <ImagePageHeader
+        title="Reports"
+        subtitle={loading
+          ? 'Generating studio analytics.'
+          : `${report?.pagination?.totalRecords ?? 0} records · ${TABS.find((tab) => tab.id === activeTab)?.label || 'Report'}`}
+        backLabel="Go back"
+        onBack={() => (onBack ? onBack() : onNavigate?.('More'))}
+      >
+        <Pressable
+          accessibilityLabel="Refresh report"
+          accessibilityRole="button"
+          disabled={loading}
+          onPress={loadReport}
+          className="h-10 w-10 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

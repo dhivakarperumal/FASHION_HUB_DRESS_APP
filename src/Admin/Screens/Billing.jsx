@@ -2,24 +2,17 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
-  TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
 import ChevronLeftIcon from 'lucide-react-native/icons/chevron-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import DollarSignIcon from 'lucide-react-native/icons/dollar-sign';
 import EyeIcon from 'lucide-react-native/icons/eye';
-import GridIcon from 'lucide-react-native/icons/grid-2x2';
-import ListIcon from 'lucide-react-native/icons/list';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
-import SearchIcon from 'lucide-react-native/icons/search';
-import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
-import XIcon from 'lucide-react-native/icons/x';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -77,18 +70,31 @@ function getStatusClass(status) {
   }
 }
 
-function StatCard({ label, value, caption, Icon, iconClass }) {
+function StatCard({ label, value, caption, Icon, iconClass, glowClass, borderClass, pillBgClass, pillTextClass, color }) {
   return (
-    <View className="min-h-[124px] w-full flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-sm">
-      <View className={`h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${iconClass}`}>
-        <Icon color={colors.surface} size={22} strokeWidth={2.2} />
+    <View className={`relative min-h-[144px] w-full justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm ${borderClass}`}>
+      <View pointerEvents="none" className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${glowClass}`} />
+      <View pointerEvents="none" className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${glowClass}`} />
+
+      <View className="z-10 flex-row items-center justify-between">
+        <View className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${iconClass}`}>
+          <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+        </View>
+        <View className="h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90">
+          <ChevronRightIcon color={color} size={15} strokeWidth={2.4} />
+        </View>
       </View>
-      <View className="min-w-0 flex-1">
-        <Text numberOfLines={2} className="text-[11px] font-bold text-muted">{label}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit className="mt-1 text-lg font-black text-text">
+
+      <View className="z-10 mt-3.5">
+        <Text numberOfLines={1} className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted">{label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="mt-1 text-[24px] font-black tracking-tight text-primary-dark">
           {value}
         </Text>
-        <Text numberOfLines={1} className="mt-1 text-[10px] font-medium text-muted">{caption}</Text>
+      </View>
+
+      <View className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${pillBgClass}`}>
+        <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${iconClass}`} />
+        <Text numberOfLines={1} className={`shrink text-[10px] font-bold ${pillTextClass}`}>{caption}</Text>
       </View>
     </View>
   );
@@ -135,62 +141,11 @@ function InvoiceCard({ invoice, onViewOrder }) {
   );
 }
 
-function InvoiceTable({ invoices, onViewOrder }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator>
-      <View className="min-w-[680px] overflow-hidden rounded-xl border border-border bg-surface">
-        <View className="flex-row bg-primary px-3 py-3">
-          {[
-            ['Order ID', 'w-28'],
-            ['Customer', 'w-40'],
-            ['Amount', 'w-28'],
-            ['Payment', 'w-28'],
-            ['Status', 'w-28'],
-            ['Date', 'w-28'],
-            ['View', 'w-16'],
-          ].map(([label, width]) => (
-            <Text key={label} className={`${width} text-[10px] font-black uppercase text-secondary`}>
-              {label}
-            </Text>
-          ))}
-        </View>
-        {invoices.map((invoice, index) => (
-          <View
-            key={`${invoice.orderId ?? invoice.id}-${index}`}
-            className={`flex-row items-center border-t border-border px-3 py-3 ${index % 2 ? 'bg-background' : 'bg-surface'}`}
-          >
-            <Text numberOfLines={1} className="w-28 text-xs font-bold text-text">{invoice.id}</Text>
-            <Text numberOfLines={1} className="w-40 text-xs font-semibold text-text">{invoice.customer}</Text>
-            <Text numberOfLines={1} className="w-28 text-xs font-bold text-text">{formatCurrency(invoice.amount)}</Text>
-            <Text numberOfLines={1} className="w-28 text-xs text-muted">{invoice.method}</Text>
-            <View className="w-28">
-              <View className={`self-start rounded-full border px-2 py-1 ${getStatusClass(invoice.status)}`}>
-                <Text className="text-[10px] font-bold">{invoice.status}</Text>
-              </View>
-            </View>
-            <Text numberOfLines={1} className="w-28 text-xs text-muted">{invoice.date}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`View order ${invoice.id}`}
-              onPress={() => onViewOrder?.(invoice.raw)}
-              className="w-16 items-start"
-            >
-              <EyeIcon color={colors.primary} size={18} />
-            </Pressable>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
-  );
-}
-
 export default function Billing({ onNavigate, onViewOrder }) {
-  const { width } = useWindowDimensions();
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState('table');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -236,7 +191,7 @@ export default function Billing({ onNavigate, onViewOrder }) {
   });
   const totalAmountToday = todayInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
   const totalAmount = invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
-  const cardWidthClass = width >= 980 ? 'w-[32%]' : 'w-[48.5%]';
+  const cardWidthClass = 'w-[48.5%]';
 
   useEffect(() => {
     setCurrentPage(1);
@@ -256,6 +211,11 @@ export default function Billing({ onNavigate, onViewOrder }) {
             caption="Shop orders only"
             Icon={CreditCardIcon}
             iconClass="bg-secondary"
+            glowClass="bg-secondary/15"
+            borderClass="border-secondary/25"
+            pillBgClass="bg-secondary/15"
+            pillTextClass="text-secondary-dark"
+            color={colors.secondary}
           />
         </View>
         <View className={cardWidthClass}>
@@ -265,75 +225,37 @@ export default function Billing({ onNavigate, onViewOrder }) {
             caption="Shop orders only"
             Icon={DollarSignIcon}
             iconClass="bg-primary"
-          />
-        </View>
-        <View className={cardWidthClass}>
-          <StatCard
-            label="Order Count Today"
-            value={todayInvoices.length}
-            caption="Shop orders only"
-            Icon={ShoppingBagIcon}
-            iconClass="bg-success"
+            glowClass="bg-primary/10"
+            borderClass="border-primary/20"
+            pillBgClass="bg-primary/10"
+            pillTextClass="text-primary"
+            color={colors.primary}
           />
         </View>
       </View>
 
       <View className="overflow-hidden rounded-2xl border border-border bg-surface p-4">
-        <View className="flex-row items-center gap-2">
-          <View className="h-11 flex-1 flex-row items-center rounded-xl border border-border bg-background px-3">
-            <SearchIcon color={colors.muted} size={17} />
-            <TextInput
-              accessibilityLabel="Search orders"
-              className="ml-2 h-full min-w-0 flex-1 text-sm text-text"
-              onChangeText={setSearchTerm}
-              placeholder="Order ID or customer..."
-              placeholderTextColor={colors.muted}
-              value={searchTerm}
-            />
-            {searchTerm ? (
-              <Pressable accessibilityLabel="Clear search" onPress={() => setSearchTerm('')} hitSlop={8}>
-                <XIcon color={colors.muted} size={17} />
-              </Pressable>
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Table view"
-            onPress={() => setViewMode('table')}
-            className={`h-11 w-11 items-center justify-center rounded-xl border ${viewMode === 'table' ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}
-          >
-            <ListIcon color={viewMode === 'table' ? colors.primary : colors.muted} size={18} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Card view"
-            onPress={() => setViewMode('card')}
-            className={`h-11 w-11 items-center justify-center rounded-xl border ${viewMode === 'card' ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}
-          >
-            <GridIcon color={viewMode === 'card' ? colors.primary : colors.muted} size={18} />
-          </Pressable>
-        </View>
-
-        <ScrollView horizontal className="mt-3" showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-2">
-            {STATUS_FILTERS.map((status) => {
-              const active = statusFilter === status;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  key={status}
-                  onPress={() => setStatusFilter(status)}
-                  className={`rounded-full border px-3.5 py-2 ${active ? 'border-primary bg-primary' : 'border-border bg-background'}`}
-                >
-                  <Text className={`text-xs font-bold capitalize ${active ? 'text-surface' : 'text-muted'}`}>
-                    {status === 'all' ? 'All payments' : status}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
+        <GlobalSearchFilter
+          value={searchTerm}
+          onSearchChange={setSearchTerm}
+          fields={[
+            {
+              key: 'status',
+              label: 'Payment status',
+              type: 'select',
+              options: STATUS_FILTERS.map((status) => ({
+                label: status === 'all'
+                  ? 'All payments'
+                  : status.charAt(0).toUpperCase() + status.slice(1),
+                value: status,
+              })),
+            },
+          ]}
+          appliedFilters={statusFilter === 'all' ? {} : { status: statusFilter }}
+          onApplyFilters={(filters) => setStatusFilter(filters.status || 'all')}
+          onResetFilters={() => setStatusFilter('all')}
+          filteredCount={filteredInvoices.length}
+        />
 
         <Pressable
           accessibilityRole="button"
@@ -363,8 +285,6 @@ export default function Billing({ onNavigate, onViewOrder }) {
           <Text className="mt-3 text-sm font-bold text-primary">No shop orders found</Text>
           <Text className="mt-1 text-center text-xs text-muted">Try changing your search or payment filter.</Text>
         </View>
-      ) : viewMode === 'table' ? (
-        <InvoiceTable invoices={paginatedInvoices} onViewOrder={onViewOrder} />
       ) : (
         <View className="gap-3">
           {paginatedInvoices.map((invoice, index) => (

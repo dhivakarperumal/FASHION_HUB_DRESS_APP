@@ -18,7 +18,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
-import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import MessageIcon from 'lucide-react-native/icons/message-square';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
@@ -27,6 +26,7 @@ import TrashIcon from 'lucide-react-native/icons/trash-2';
 import UploadIcon from 'lucide-react-native/icons/upload-cloud';
 import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -217,41 +217,28 @@ export default function Review({ onNavigate, onBack }) {
 
   return (
     <View className="w-full flex-1">
-      <View className="z-10 w-full border-b border-border bg-surface shadow-sm">
-        <View className="min-h-16 w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2.5">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <Pressable
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
-            >
-              <ArrowLeftIcon color={colors.primary} size={20} />
-            </Pressable>
-            <View className="min-w-0 flex-1">
-              <Text numberOfLines={1} className="text-[18px] font-extrabold tracking-tight text-primary-dark">
-                Reviews
-              </Text>
-              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
-                {loading ? 'Moderate customer feedback.' : `${reviews.length} reviews · ${stats?.pending_count || 0} pending`}
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityLabel="Refresh reviews"
-            accessibilityRole="button"
-            disabled={loading || refreshing}
-            onPress={() => fetchReviews(true)}
-            className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-background active:opacity-75 disabled:opacity-50"
-          >
-            <RefreshIcon color={colors.primary} size={18} />
-          </Pressable>
-        </View>
-      </View>
+      <ImagePageHeader
+        title="Reviews"
+        subtitle={loading
+          ? 'Moderate customer feedback.'
+          : `${reviews.length} reviews · ${stats?.pending_count || 0} pending`}
+        backLabel="Go back"
+        onBack={() => (onBack ? onBack() : onNavigate?.('More'))}
+      >
+        <Pressable
+          accessibilityLabel="Refresh reviews"
+          accessibilityRole="button"
+          disabled={loading || refreshing}
+          onPress={() => fetchReviews(true)}
+          className="h-10 w-10 items-center justify-center rounded-full border border-secondary/70 bg-primary-dark/40 active:opacity-75 disabled:opacity-50"
+        >
+          <RefreshIcon color={colors['secondary-light']} size={18} />
+        </Pressable>
+      </ImagePageHeader>
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerClassName="pb-28"
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">

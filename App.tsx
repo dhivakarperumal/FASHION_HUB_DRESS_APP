@@ -41,6 +41,7 @@ import VideoMnagement from './src/Admin/Marketings/VideoMnagement';
 import Report from './src/Admin/Reports/Report';
 import Review from './src/Admin/Review/Review';
 import Profile from './src/Admin/Profiles/Profile';
+import ImagePageHeader from './src/Admin/Commencomponents/ImagePageHeader';
 import Login from './src/Auth/Login';
 import { clearTokenCache, setTokenCache } from './src/api';
 import HouseIcon from 'lucide-react-native/icons/house';
@@ -243,7 +244,19 @@ function AdminApp() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const hasImageHeader =
-    route === 'CreateBill' || route === 'AddProduct' || route === 'Customers';
+    route === 'CreateBill'
+    || route === 'AddProduct'
+    || route === 'OrderDetails'
+    || route === 'Customers'
+    || route === 'Categories'
+    || route === 'Stock'
+    || route === 'TopTagOffers'
+    || route === 'BannerManagement'
+    || route === 'Coupons'
+    || route === 'VideoManagement'
+    || route === 'Reports'
+    || route === 'Reviews'
+    || route === 'Settings';
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
   const isOrderDetailsRoute = route === 'OrderDetails';
@@ -269,7 +282,7 @@ function AdminApp() {
     || isVideoManagementRoute
     || isReportsRoute
     || isReviewsRoute;
-  const hideTopHeader = hidePageHeading || route === 'Profile' || route === 'CreateBill';
+  const hideTopHeader = hidePageHeading || route === 'Profile' || hasImageHeader;
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -589,6 +602,21 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'Settings') {
+      return (
+        <View style={styles.content}>
+          <ImagePageHeader
+            title={ROUTES.Settings.title}
+            subtitle={ROUTES.Settings.subtitle}
+            backLabel="Back to More"
+            onBack={() => navigate('More')}
+          />
+          <View className="flex-1 px-4">
+            <ModulePlaceholder title={ROUTES.Settings.title} />
+          </View>
+        </View>
+      );
+    }
 
     return (
       <ScrollView
@@ -724,7 +752,7 @@ function AdminApp() {
           </Pressable>
         </View>
       ) : null}
-      {!hidePageHeading && (
+      {!hidePageHeading && route !== 'CreateBill' && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
           activeRoute={route}
