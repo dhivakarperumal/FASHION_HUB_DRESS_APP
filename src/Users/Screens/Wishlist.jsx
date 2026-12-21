@@ -13,7 +13,6 @@ import {
 import HeartIcon from 'lucide-react-native/icons/heart';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
-import XIcon from 'lucide-react-native/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
 import { colors } from '../../theme/colors';
@@ -255,35 +254,10 @@ export default function Wishlist({
 
   const removeItemName =
     String(itemToRemove?.name || '').trim() || 'this product';
-  const savedCountLabel = `${items.length} saved ${
-    items.length === 1 ? 'item' : 'items'
-  }`;
 
   return (
     <>
       <View className="flex-1 bg-surface">
-        <View className="bg-primary-dark">
-          <PageContainer className="flex-row items-center justify-between py-3.5">
-            <View>
-              <Text className="text-lg font-bold text-surface">
-                My Wishlist
-              </Text>
-              <Text className="mt-0.5 text-xs text-[#D8B4C6]">
-                {savedCountLabel}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close wishlist"
-              onPress={() => onNavigate?.('Home')}
-              hitSlop={8}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-surface/10"
-            >
-              <XIcon color="#FFFFFF" size={20} />
-            </Pressable>
-          </PageContainer>
-        </View>
-
         <ScrollView
           className="flex-1"
           contentContainerStyle={
