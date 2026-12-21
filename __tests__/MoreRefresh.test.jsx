@@ -33,6 +33,8 @@ test('removes duplicate destinations and refreshes the account profile', async (
   const labels = renderer.root
     .findAllByType(Text)
     .map(node => node.props.children);
+  expect(labels).not.toContain('More');
+  expect(labels).not.toContain('Your account and app options.');
   expect(labels).not.toContain('My Orders');
   expect(labels).not.toContain('My Wishlist');
   expect(labels).not.toContain('Shop');
