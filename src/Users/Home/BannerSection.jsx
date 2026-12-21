@@ -3,10 +3,12 @@ import {
   ImageBackground,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
@@ -243,8 +245,39 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                     >
                       <View
                         pointerEvents="none"
-                        className="absolute inset-0 rounded-[17px] bg-[#4A0034]/35"
-                      />
+                        className="absolute inset-0 overflow-hidden rounded-[17px]"
+                      >
+                        <Svg
+                          width="100%"
+                          height="100%"
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          style={StyleSheet.absoluteFill}
+                        >
+                          <Defs>
+                            <LinearGradient
+                              id={`heroScrim_${index}`}
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="0%"
+                            >
+                              <Stop offset="0%" stopColor="#4A0034" stopOpacity="0.58" />
+                              <Stop offset="40%" stopColor="#4A0034" stopOpacity="0.38" />
+                              <Stop offset="62%" stopColor="#4A0034" stopOpacity="0.1" />
+                              <Stop offset="78%" stopColor="#4A0034" stopOpacity="0" />
+                              <Stop offset="100%" stopColor="#4A0034" stopOpacity="0" />
+                            </LinearGradient>
+                          </Defs>
+                          <Rect
+                            x="0"
+                            y="0"
+                            width="100"
+                            height="100"
+                            fill={`url(#heroScrim_${index})`}
+                          />
+                        </Svg>
+                      </View>
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
                     </ImageBackground>
                   ) : (

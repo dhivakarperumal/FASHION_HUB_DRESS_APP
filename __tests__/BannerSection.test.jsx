@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { expect, jest, test } from '@jest/globals';
-import { ScrollView, ImageBackground } from 'react-native';
+import { ImageBackground } from 'react-native';
 import api from '../src/api';
 import BannerSection from '../src/Users/Home/BannerSection';
 
@@ -85,6 +85,10 @@ test('uses each active banner mobile image for the hero slides', async () => {
   expect(textContent).toContain('Fresh styles');
   expect(textContent).not.toContain('Discover the latest looks.');
   expect(textContent).not.toContain('Desktop subtitle');
+
+  act(() => {
+    screen.unmount();
+  });
 });
 
 test('does not render a static hero when the backend has no active banners', async () => {
@@ -116,15 +120,10 @@ test('auto-swipes every 12 seconds and loops forward from slide 1 without revers
       ],
     });
 
-    const scrollTo = jest.fn();
     let screen;
     await act(async () => {
       screen = ReactTestRenderer.create(
         <BannerSection onNavigate={jest.fn()} />,
-        {
-          createNodeMock: element =>
-            element.type === ScrollView ? { scrollTo } : null,
-        },
       );
       await Promise.resolve();
       await Promise.resolve();
@@ -137,6 +136,8 @@ test('auto-swipes every 12 seconds and loops forward from slide 1 without revers
       });
     });
 
+    const scrollView = screen.root.find(node => node.props.horizontal === true);
+    const scrollTo = jest.spyOn(scrollView.instance, 'scrollTo');
     scrollTo.mockClear();
 
     act(() => {
