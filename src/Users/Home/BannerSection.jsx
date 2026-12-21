@@ -3,7 +3,6 @@ import {
   ImageBackground,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -17,7 +16,6 @@ export default function BannerSection({ onNavigate }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const bannerWidth = containerWidth || Math.max(screenWidth - 32, 280);
-  const bannerHeight = Math.min(430, Math.max(210, bannerWidth * 0.58));
   const bannerTrack = useRef(null);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,8 +72,7 @@ export default function BannerSection({ onNavigate }) {
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Loading featured collections"
-          style={{ width: bannerWidth, height: bannerHeight }}
-          className="justify-end rounded-[36px] border-[3px] border-[#D8A940] bg-[#EADFE1] p-5"
+          className="aspect-[1.72] min-h-[210px] max-h-[430px] min-w-[280px] w-full justify-end rounded-[36px] border-[3px] border-[#D8A940] bg-[#EADFE1] p-5"
         >
           <SkeletonBlock className="h-3 w-1/3 bg-[#D9C6CB]" />
           <SkeletonBlock className="mt-3 h-7 w-3/4 bg-[#D9C6CB]" />
@@ -118,27 +115,25 @@ export default function BannerSection({ onNavigate }) {
               return (
                 <View
                   key={banner.id ?? `${banner.title}-${index}`}
-                  style={[styles.banner, { width: bannerWidth, height: bannerHeight }]}
+                  className="aspect-[1.72] min-h-[210px] max-h-[430px] min-w-[280px] w-full overflow-hidden rounded-[36px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
                 >
                   {hasImage ? (
                     <ImageBackground
                       source={{ uri: image }}
                       resizeMode="cover"
-                      imageStyle={styles.bannerImage}
-                      style={styles.bannerContent}
+                      className="flex-1"
                       onError={() => {
                         setFailedImages(current => ({ ...current, [index]: true }));
                       }}
                     >
                       <View
                         pointerEvents="none"
-                        style={StyleSheet.absoluteFillObject}
-                        className="rounded-[33px] bg-[#4A0034]/35"
+                        className="absolute inset-0 rounded-[33px] bg-[#4A0034]/35"
                       />
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
                     </ImageBackground>
                   ) : (
-                    <View style={styles.bannerContent}>
+                    <View className="flex-1">
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
                     </View>
                   )}
@@ -169,7 +164,6 @@ export default function BannerSection({ onNavigate }) {
     </View>
   );
 }
-
 function BannerCopy({ banner, onNavigate }) {
   const { width } = useWindowDimensions();
   const title = String(banner.mobile_title || banner.title || '');
@@ -178,10 +172,9 @@ function BannerCopy({ banner, onNavigate }) {
 
   return (
     <View
-      style={[
-        styles.bannerCopy,
-        width >= 640 ? styles.wideBannerCopy : null,
-      ]}
+      className={`absolute bottom-0 left-[4%] top-0 w-3/5 justify-center py-1 ${
+        width >= 640 ? 'w-[62%]' : ''
+      }`}
     >
       {subtitle ? (
         <Text
@@ -225,36 +218,3 @@ function BannerCopy({ banner, onNavigate }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    overflow: 'hidden',
-    borderRadius: 36,
-    borderWidth: 3,
-    borderColor: '#D8A940',
-    backgroundColor: '#4A0034',
-    shadowColor: '#4A0034',
-    shadowOffset: { width: 0, height: 7 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  bannerImage: {
-    borderRadius: 33,
-  },
-  bannerContent: {
-    flex: 1,
-  },
-  bannerCopy: {
-    position: 'absolute',
-    left: '4%',
-    top: 0,
-    bottom: 0,
-    width: '60%',
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  wideBannerCopy: {
-    width: '62%',
-  },
-});
