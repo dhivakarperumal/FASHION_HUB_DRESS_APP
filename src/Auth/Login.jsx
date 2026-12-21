@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +18,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { setTokenCache } from '../api';
 import { colors } from '../theme/colors';
 import Alert from '../Components/CustomAlert';
+import AuthBrandHeader from './AuthBrandHeader';
+import useKeyboardBottomPadding from './useKeyboardBottomPadding';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
@@ -30,6 +31,7 @@ export default function Login({
   notice,
   initialIdentifier = '',
 }) {
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const loginRequestInFlight = useRef(false);
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState('');
@@ -139,29 +141,13 @@ export default function Login({
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-grow"
+          contentContainerClassName="flex-grow px-5 py-6"
+          contentContainerStyle={{ paddingBottom: keyboardBottomPadding }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="flex-1 items-center justify-center px-5 py-8">
-            <View className="w-full max-w-[440px]">
-              <View className="mb-7 items-center">
-                <View className="h-[78px] w-[78px] overflow-hidden rounded-[24px] bg-surface shadow-lg">
-                  <Image
-                    source={require('../Images/logo.jpeg')}
-                    className="h-full w-full"
-                    resizeMode="cover"
-                    accessible={false}
-                  />
-                </View>
-                <Text className="mt-4 text-2xl font-extrabold text-primary">
-                  Fashion Hub
-                </Text>
-                <Text className="mt-1 text-sm font-medium text-muted">
-                  &amp; Dress Studio
-                </Text>
-              </View>
-
+          <View className="w-full max-w-[440px] self-center">
+            <AuthBrandHeader />
               <View className="rounded-[26px] border border-border bg-surface px-5 py-6 shadow-lg">
                 <Text className="text-[25px] font-extrabold text-text">Welcome back</Text>
                 <Text className="mt-1.5 text-sm leading-5 text-muted">
@@ -307,7 +293,6 @@ export default function Login({
               <Text className="mt-5 text-center text-[11px] leading-4 text-muted">
                 Secure sign-in for Fashion Hub customers and administrators.
               </Text>
-            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

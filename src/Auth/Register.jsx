@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,10 +20,13 @@ import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import api from '../api';
 import { colors } from '../theme/colors';
 import Alert from '../Components/CustomAlert';
+import AuthBrandHeader from './AuthBrandHeader';
+import useKeyboardBottomPadding from './useKeyboardBottomPadding';
 
 const INPUT_CLASS = 'ml-3 h-full min-w-0 flex-1 text-sm font-medium text-text';
 
 export default function Register({ onBackToLogin, onRegistered }) {
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const requestInFlight = useRef(false);
   const [form, setForm] = useState({
     username: '',
@@ -104,29 +106,13 @@ export default function Register({ onBackToLogin, onRegistered }) {
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-grow"
+          contentContainerClassName="flex-grow px-5 py-6"
+          contentContainerStyle={{ paddingBottom: keyboardBottomPadding }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="flex-1 items-center justify-center px-5 py-7">
-            <View className="w-full max-w-[440px]">
-              <View className="mb-6 items-center">
-                <View className="h-[72px] w-[72px] overflow-hidden rounded-[22px] bg-surface shadow-lg">
-                  <Image
-                    source={require('../Images/logo.jpeg')}
-                    className="h-full w-full"
-                    resizeMode="cover"
-                    accessible={false}
-                  />
-                </View>
-                <Text className="mt-3 text-2xl font-extrabold text-primary">
-                  Fashion Hub
-                </Text>
-                <Text className="mt-1 text-sm font-medium text-muted">
-                  &amp; Dress Studio
-                </Text>
-              </View>
-
+          <View className="w-full max-w-[440px] self-center">
+            <AuthBrandHeader />
               <View className="rounded-[26px] border border-border bg-surface px-5 py-6 shadow-lg">
                 <Text className="text-[25px] font-extrabold text-text">
                   Create your account
@@ -234,7 +220,6 @@ export default function Register({ onBackToLogin, onRegistered }) {
                   <Text className="text-xs font-bold text-primary">Sign in</Text>
                 </Pressable>
               </View>
-            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

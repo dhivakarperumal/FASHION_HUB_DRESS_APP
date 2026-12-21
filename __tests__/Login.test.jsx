@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
+import { Keyboard, ScrollView } from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
@@ -65,4 +66,31 @@ test('login validation uses the branded custom alert dialog', async () => {
   expect(api.post).not.toHaveBeenCalled();
 
   act(() => screen.unmount());
+});
+
+test('increases scroll padding when the keyboard opens', async () => {
+  const listeners = {};
+  const addListenerSpy = jest.spyOn(Keyboard, 'addListener')
+    .mockImplementation((eventName, handler) => {
+      listeners[eventName] = handler;
+      return { remove: jest.fn() };
+    });
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const scrollView = screen.root.findByType(ScrollView);
+  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(32);
+  act(() => listeners.keyboardDidShow());
+  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(132);
+  act(() => listeners.keyboardDidHide());
+  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(32);
+
+  act(() => screen.unmount());
+  addListenerSpy.mockRestore();
 });
