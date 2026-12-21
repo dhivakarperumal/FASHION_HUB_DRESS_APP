@@ -368,7 +368,7 @@ function BannerCopy({ banner, onNavigate }) {
 
 const styles = StyleSheet.create({
   bannerImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },

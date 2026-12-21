@@ -774,7 +774,7 @@ export default function UserHeader({
 
 const styles = StyleSheet.create({
   headerBgImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },

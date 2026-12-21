@@ -151,7 +151,7 @@ function OfferCopy({ banner, onNavigate }) {
 
 const styles = StyleSheet.create({
   offerImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
     opacity: 0.45,
