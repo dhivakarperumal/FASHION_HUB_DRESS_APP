@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
@@ -67,6 +68,7 @@ function formatCurrency(value) {
 }
 
 export default function DeliverySettings({ onBack }) {
+  const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(null);
   const [savedSettings, setSavedSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -337,7 +339,8 @@ export default function DeliverySettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-4 px-4 pb-8"
+        contentContainerClassName="gap-4 px-4"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

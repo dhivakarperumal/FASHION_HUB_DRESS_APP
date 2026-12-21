@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
@@ -19,6 +20,7 @@ function normalizeSections(sections) {
 }
 
 export default function HomeSectionSettings({ onBack }) {
+  const insets = useSafeAreaInsets();
   const [sections, setSections] = useState([]);
   const [savedSections, setSavedSections] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -128,7 +130,8 @@ export default function HomeSectionSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-3 px-4 pb-8"
+        contentContainerClassName="gap-3 px-4"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
         showsVerticalScrollIndicator={false}
       >
         <View className="rounded-2xl border border-border bg-surface p-4">

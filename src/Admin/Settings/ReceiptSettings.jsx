@@ -190,7 +190,7 @@ export default function ReceiptSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-4 px-4 pb-8"
+        contentContainerClassName="gap-4 px-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

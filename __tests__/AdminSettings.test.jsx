@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
+import { ScrollView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { expect, jest, test, beforeEach } from '@jest/globals';
 import api from '../src/api';
@@ -188,6 +189,9 @@ test('receipt settings save receipt details through the web settings endpoint', 
   await act(async () => {
     screen = renderScreen(<ReceiptSettings onBack={jest.fn()} />);
   });
+  expect(
+    screen.root.find(node => node.type === ScrollView).props.contentContainerStyle.paddingBottom,
+  ).toBeGreaterThan(100);
 
   act(() => {
     screen.root.find(node => node.props.accessibilityLabel === 'Studio Name')
@@ -228,6 +232,9 @@ test('delivery settings save delivery charges through the web settings endpoint'
   await act(async () => {
     screen = renderScreen(<DeliverySettings onBack={jest.fn()} />);
   });
+  expect(
+    screen.root.find(node => node.type === ScrollView).props.contentContainerStyle.paddingBottom,
+  ).toBeGreaterThan(100);
 
   act(() => {
     screen.root.find(node => node.props.accessibilityLabel === 'Base delivery charge (₹)')

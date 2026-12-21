@@ -7,6 +7,7 @@ import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import SettingsIcon from 'lucide-react-native/icons/settings-2';
 import TicketIcon from 'lucide-react-native/icons/ticket';
 import TruckIcon from 'lucide-react-native/icons/truck';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import { colors } from '../../theme/colors';
 
@@ -49,6 +50,8 @@ const SETTINGS_ITEMS = [
 ];
 
 export default function AdminSettings({ onNavigate, onBack }) {
+  const insets = useSafeAreaInsets();
+
   return (
     <View className="flex-1 bg-background">
       <ImagePageHeader
@@ -59,7 +62,8 @@ export default function AdminSettings({ onNavigate, onBack }) {
       />
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-3 px-4 pb-8"
+        contentContainerClassName="gap-3 px-4"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-1 rounded-2xl border border-primary/10 bg-surface p-4">
