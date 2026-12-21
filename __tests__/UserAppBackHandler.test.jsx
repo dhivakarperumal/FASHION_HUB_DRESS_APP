@@ -22,6 +22,8 @@ jest.mock('lucide-react-native/icons/shopping-cart', () => ({
 
 let mockNavigate;
 let mockOpenProduct;
+let mockCartCheckout;
+let mockHeaderCart;
 let mockCheckoutLock;
 
 jest.mock('../src/Users/Home/Home', () => props => {
@@ -34,7 +36,7 @@ jest.mock('../src/Users/Screens/Shop', () => props => {
   return 'ShopScreen';
 });
 jest.mock('../src/Users/Screens/Cart', () => props => {
-  mockNavigate = () => props.onContinueToCheckout();
+  mockCartCheckout = props.onContinueToCheckout;
   return 'CartScreen';
 });
 jest.mock('../src/Users/Screens/Checkout', () => props => {
@@ -54,11 +56,9 @@ jest.mock('../src/Users/Navigation/UserHeader', () => props => {
 });
 jest.mock('../src/Users/Navigation/InnerHeader', () => ({
   __esModule: true,
-  default: props => {
-    return props.rightAction || null;
-  },
+  default: props => props.rightAction || null,
   InnerHeaderAction: props => {
-    mockNavigate = () => props.onPress();
+    mockHeaderCart = props.onPress;
     return props.children || null;
   },
 }));
@@ -133,12 +133,12 @@ test('steps back through navigation history and asks for exit confirmation on Ho
   expect(getScreenText(screen)).toContain('ProductDetailsScreen');
 
   act(() => {
-    mockNavigate();
+    mockHeaderCart();
   });
   expect(getScreenText(screen)).toContain('CartScreen');
 
   act(() => {
-    mockNavigate();
+    mockCartCheckout();
   });
   expect(getScreenText(screen)).toContain('CheckoutScreen');
 
