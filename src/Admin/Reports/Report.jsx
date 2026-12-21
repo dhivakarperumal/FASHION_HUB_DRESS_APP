@@ -4,17 +4,15 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
 import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
 import BarChartIcon from 'lucide-react-native/icons/chart-bar';
-import CalendarIcon from 'lucide-react-native/icons/calendar-days';
 import ReceiptIcon from 'lucide-react-native/icons/receipt';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
-import SearchIcon from 'lucide-react-native/icons/search';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
@@ -263,30 +261,38 @@ export default function Report({ onNavigate, onBack }) {
       </ScrollView>
 
       <View className="mt-4 rounded-2xl border border-border bg-surface p-4">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-sm font-black text-text">Filters</Text>
-          <Pressable onPress={clearFilters}>
-            <Text className="text-xs font-bold text-primary">Clear filters</Text>
-          </Pressable>
-        </View>
-        <View className="mt-3 h-12 flex-row items-center rounded-xl border border-border px-3">
-          <SearchIcon color={colors.muted} size={16} />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Search reports" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-sm text-text" />
-        </View>
-        <View className="mt-3 gap-3">
-          <View className="flex-row items-center rounded-xl border border-border px-3">
-            <CalendarIcon color={colors.muted} size={16} />
-            <TextInput value={startDate} onChangeText={setStartDate} placeholder="Start date YYYY-MM-DD" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-xs text-text" />
-          </View>
-          <View className="flex-row items-center rounded-xl border border-border px-3">
-            <CalendarIcon color={colors.muted} size={16} />
-            <TextInput value={endDate} onChangeText={setEndDate} placeholder="End date YYYY-MM-DD" placeholderTextColor={colors.muted} className="h-12 flex-1 px-3 text-xs text-text" />
-          </View>
-          <TextInput value={status} onChangeText={setStatus} placeholder="Status (optional)" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
-          {(activeTab === 'orders' || activeTab === 'billing') ? (
-            <TextInput value={paymentMethod} onChangeText={setPaymentMethod} placeholder="Payment method (optional)" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
-          ) : null}
-        </View>
+        <GlobalSearchFilter
+          value={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          fields={[
+            { key: 'startDate', label: 'Start date', type: 'text', placeholder: 'YYYY-MM-DD' },
+            { key: 'endDate', label: 'End date', type: 'text', placeholder: 'YYYY-MM-DD' },
+            { key: 'status', label: 'Status', type: 'text', placeholder: 'Status (optional)' },
+            ...((activeTab === 'orders' || activeTab === 'billing')
+              ? [{ key: 'paymentMethod', label: 'Payment method', type: 'text', placeholder: 'Payment method (optional)' }]
+              : []),
+          ]}
+          appliedFilters={{
+            ...(startDate ? { startDate } : {}),
+            ...(endDate ? { endDate } : {}),
+            ...(status ? { status } : {}),
+            ...((activeTab === 'orders' || activeTab === 'billing') && paymentMethod
+              ? { paymentMethod }
+              : {}),
+          }}
+          onApplyFilters={(filters) => {
+            setStartDate(filters.startDate || '');
+            setEndDate(filters.endDate || '');
+            setStatus(filters.status || '');
+            setPaymentMethod((activeTab === 'orders' || activeTab === 'billing') ? (filters.paymentMethod || '') : '');
+            setPage(1);
+          }}
+          onResetFilters={clearFilters}
+          filteredCount={report?.pagination?.totalRecords}
+        />
       </View>
 
       <View className="mt-4 flex-row flex-wrap justify-between gap-y-3">

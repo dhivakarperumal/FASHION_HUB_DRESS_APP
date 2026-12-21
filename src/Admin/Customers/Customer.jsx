@@ -23,11 +23,11 @@ import ListIcon from 'lucide-react-native/icons/list';
 import PencilIcon from 'lucide-react-native/icons/square-pen';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
-import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TrashIcon from 'lucide-react-native/icons/trash-2';
 import UsersIcon from 'lucide-react-native/icons/users-round';
 import XIcon from 'lucide-react-native/icons/x';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -500,42 +500,28 @@ export default function Customer({ onNavigate, onBack }) {
         })}
       </View>
 
-      <View className="mt-4 flex-row items-center gap-2">
-        <View className="h-12 flex-1 flex-row items-center rounded-xl border border-border bg-surface px-3">
-          <SearchIcon color={colors.muted} size={18} />
-          <TextInput
+      <View className="mt-4 flex-row items-start gap-2">
+        <View className="flex-1">
+          <GlobalSearchFilter
             value={search}
-            onChangeText={setSearch}
-            placeholder="Search customers..."
-            placeholderTextColor={colors.muted}
-            className="h-12 flex-1 px-3 text-sm text-text"
+            onSearchChange={setSearch}
+            fields={[{
+              key: 'status',
+              label: 'Status',
+              type: 'select',
+              options: [
+                { label: 'All statuses', value: 'all' },
+                ...statusOptions.map((status) => ({ label: status, value: status })),
+              ],
+            }]}
+            appliedFilters={statusFilter === 'all' ? {} : { status: statusFilter }}
+            onApplyFilters={(filters) => setStatusFilter(filters.status || 'all')}
+            onResetFilters={() => setStatusFilter('all')}
+            filteredCount={filteredCustomers.length}
           />
         </View>
-        <Pressable onPress={() => setViewMode((current) => current === 'cards' ? 'list' : 'cards')} className="h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
-          {viewMode === 'cards'
-            ? <GridIcon color={colors.primary} size={18} />
-            : <ListIcon color={colors.primary} size={18} />}
-        </Pressable>
-        <Pressable onPress={openAdd} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-          <PlusIcon color={colors.surface} size={20} />
-        </Pressable>
-      </View>
 
-      {statusOptions.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
-          {['all', ...statusOptions].map((status) => (
-            <Pressable
-              key={status}
-              onPress={() => setStatusFilter(status)}
-              className={`mr-2 rounded-full border px-3 py-2 ${statusFilter === status ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
-            >
-              <Text className={`text-xs font-bold ${statusFilter === status ? 'text-surface' : 'text-muted'}`}>
-                {status === 'all' ? 'All Statuses' : status}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
+      </View>
 
       {loading ? (
         <View className="mt-4 min-h-52 items-center justify-center rounded-2xl border border-border bg-surface">

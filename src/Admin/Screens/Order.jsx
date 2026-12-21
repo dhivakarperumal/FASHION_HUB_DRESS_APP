@@ -19,9 +19,9 @@ import GridIcon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
-import SearchIcon from 'lucide-react-native/icons/search';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import XIcon from 'lucide-react-native/icons/x';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -348,65 +348,47 @@ export default function Order({ onViewOrder }) {
         })}
       </View>
 
-      <View className="mt-4 flex-row items-center gap-2">
-        <View className="h-12 flex-1 flex-row items-center rounded-xl border border-border bg-surface px-3">
-          <SearchIcon color={colors.muted} size={18} />
-          <TextInput
+      <View className="mt-4 flex-row items-start gap-2">
+        <View className="flex-1">
+          <GlobalSearchFilter
             value={search}
-            onChangeText={setSearch}
-            placeholder="Search order or customer..."
-            placeholderTextColor={colors.muted}
-            className="h-12 flex-1 px-3 text-sm text-text"
+            onSearchChange={setSearch}
+            fields={[
+              {
+                key: 'status',
+                label: 'Status',
+                type: 'select',
+                options: [
+                  { label: 'All statuses', value: 'all' },
+                  ...statusOptions.map((status) => ({ label: status, value: status })),
+                ],
+              },
+              {
+                key: 'payment',
+                label: 'Payment status',
+                type: 'select',
+                options: [
+                  { label: 'All payments', value: 'all' },
+                  ...paymentOptions.map((status) => ({ label: status, value: status })),
+                ],
+              },
+            ]}
+            appliedFilters={{
+              ...(statusFilter === 'all' ? {} : { status: statusFilter }),
+              ...(paymentFilter === 'all' ? {} : { payment: paymentFilter }),
+            }}
+            onApplyFilters={(filters) => {
+              setStatusFilter(filters.status || 'all');
+              setPaymentFilter(filters.payment || 'all');
+            }}
+            onResetFilters={() => {
+              setStatusFilter('all');
+              setPaymentFilter('all');
+            }}
+
           />
         </View>
-        <Pressable onPress={() => setViewMode((current) => current === 'card' ? 'list' : 'card')} className="h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
-          {viewMode === 'card'
-            ? <ListIcon color={colors.primary} size={18} />
-            : <GridIcon color={colors.primary} size={18} />}
-        </Pressable>
-        <Pressable onPress={() => fetchOrders(true)} className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-          <RefreshIcon color={colors.surface} size={18} />
-        </Pressable>
-      </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
-        {['all', ...statusOptions].map((status) => (
-          <Pressable
-            key={status}
-            onPress={() => setStatusFilter(status)}
-            className={`mr-2 rounded-full border px-3 py-2 ${statusFilter === status ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
-          >
-            <Text className={`text-xs font-bold ${statusFilter === status ? 'text-surface' : 'text-muted'}`}>
-              {status === 'all' ? 'All Statuses' : status}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2">
-        {['all', ...paymentOptions].map((status) => (
-          <Pressable
-            key={status}
-            onPress={() => setPaymentFilter(status)}
-            className={`mr-2 rounded-full border px-3 py-2 ${paymentFilter === status ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
-          >
-            <Text className={`text-xs font-bold ${paymentFilter === status ? 'text-surface' : 'text-muted'}`}>
-              {status === 'all' ? 'All Payments' : status}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-
-      <View className="mt-3 flex-row flex-wrap gap-2">
-        {[
-          ['newest', 'Newest'],
-          ['oldest', 'Oldest'],
-          ['amount_high', 'Highest'],
-          ['amount_low', 'Lowest'],
-        ].map(([value, label]) => (
-          <Pressable key={value} onPress={() => setSortBy(value)} className={`rounded-lg border px-3 py-2 ${sortBy === value ? 'border-primary bg-primary' : 'border-border bg-surface'}`}>
-            <Text className={`text-[10px] font-bold ${sortBy === value ? 'text-surface' : 'text-muted'}`}>{label}</Text>
-          </Pressable>
-        ))}
       </View>
 
       {loading ? (

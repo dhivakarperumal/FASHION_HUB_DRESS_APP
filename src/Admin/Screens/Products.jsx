@@ -5,7 +5,6 @@ import {
   Image,
   Modal,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -14,16 +13,14 @@ import {
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
 import BoxIcon from 'lucide-react-native/icons/box';
 import CheckCircle2Icon from 'lucide-react-native/icons/circle-check';
-import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import Edit2Icon from 'lucide-react-native/icons/square-pen';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import Grid2X2Icon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
 import PackageIcon from 'lucide-react-native/icons/package';
-import PlusIcon from 'lucide-react-native/icons/plus';
 import RefreshCwIcon from 'lucide-react-native/icons/refresh-cw';
-import SearchIcon from 'lucide-react-native/icons/search';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
+import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -152,7 +149,6 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [purityFilter, setPurityFilter] = useState('');
   const [stockFilter, setStockFilter] = useState('');
   const [lastPriceUpdateFilter, setLastPriceUpdateFilter] = useState('');
   const [sortValue, setSortValue] = useState('created_at:desc');
@@ -198,7 +194,6 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
       search: debouncedSearch,
       status: 'All',
       category: categoryFilter,
-      purity: purityFilter,
       stockStatus: stockFilter,
       lastPriceUpdate: lastPriceUpdateFilter,
       sortBy,
@@ -240,7 +235,6 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
     currentPage,
     debouncedSearch,
     lastPriceUpdateFilter,
-    purityFilter,
     sortBy,
     sortOrder,
     stockFilter,
@@ -252,11 +246,6 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
       requestId.current += 1;
     };
   }, [fetchProducts]);
-
-  const resetPageAnd = (setter, value) => {
-    setCurrentPage(1);
-    setter(value);
-  };
 
   const deleteProduct = (product) => {
     Alert.alert(
@@ -475,92 +464,49 @@ export default function Products({ onNavigate, onEditProduct, onViewProduct }) {
       </View>
 
       <View className="gap-3 rounded-[18px] border border-border bg-surface p-3.5">
-        <View className="h-11 flex-row items-center rounded-xl border border-border bg-background px-3">
-          <SearchIcon color={colors.muted} size={17} />
-          <TextInput
-            accessibilityLabel="Search products by name or SKU"
-            value={searchTerm}
-            onChangeText={(value) => {
-              setSearchTerm(value);
-              setCurrentPage(1);
-            }}
-            placeholder="Search products by name or SKU…"
-            placeholderTextColor={colors.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            className="ml-2.5 h-full flex-1 text-sm text-text"
-          />
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          <SelectField
-            label="Category"
-            value={categoryFilter}
-            options={[
-              { label: 'All categories', value: '' },
-              ...filterOptions.categories.map((category) => ({ label: category, value: category })),
-            ]}
-            onSelect={(value) => resetPageAnd(setCategoryFilter, value)}
-          />
-          <SelectField
-            label="Purity"
-            value={purityFilter}
-            options={[
-              { label: 'All purities', value: '' },
-              ...filterOptions.purities.map((purity) => ({ label: purity, value: purity })),
-            ]}
-            onSelect={(value) => resetPageAnd(setPurityFilter, value)}
-          />
-          <SelectField
-            label="Stock"
-            value={stockFilter}
-            options={STOCK_OPTIONS}
-            onSelect={(value) => resetPageAnd(setStockFilter, value)}
-          />
-          <SelectField
-            label="Price update"
-            value={lastPriceUpdateFilter}
-            options={PRICE_UPDATE_OPTIONS}
-            onSelect={(value) => resetPageAnd(setLastPriceUpdateFilter, value)}
-          />
-          <SelectField
-            label="Sort"
-            value={sortValue}
-            options={SORT_OPTIONS}
-            onSelect={(value) => resetPageAnd(setSortValue, value)}
-          />
-        </View>
-        <View className="flex-row flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-          <Pressable
-            accessibilityRole="button"
-            disabled={isRefreshingPrices}
-            onPress={refreshPrices}
-            className="min-h-10 flex-row items-center gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3.5 active:opacity-70 disabled:opacity-50"
-          >
-            {isRefreshingPrices ? (
-              <ActivityIndicator color={colors.primary} size="small" />
-            ) : (
-              <RefreshCwIcon color={colors.primary} size={16} />
-            )}
-            <Text className="text-[11px] font-bold text-primary">
-              {isRefreshingPrices ? 'Refreshing…' : 'Refresh prices'}
-            </Text>
-          </Pressable>
-          <View className="flex-row items-center rounded-xl border border-border bg-background p-1">
-            <ViewToggle
-              label="List view"
-              active={viewMode === 'list'}
-              onPress={() => setViewMode('list')}
-              Icon={ListIcon}
-            />
-            <ViewToggle
-              label="Grid view"
-              active={viewMode === 'grid'}
-              onPress={() => setViewMode('grid')}
-              Icon={Grid2X2Icon}
-            />
-          </View>
-        </View>
+        <GlobalSearchFilter
+          value={searchTerm}
+          onSearchChange={(value) => {
+            setSearchTerm(value);
+            setCurrentPage(1);
+          }}
+          fields={[
+            {
+              key: 'category',
+              label: 'Category',
+              type: 'select',
+              options: [
+                { label: 'All categories', value: '' },
+                ...filterOptions.categories.map((category) => ({ label: category, value: category })),
+              ],
+            },
+            { key: 'stockStatus', label: 'Stock', type: 'select', options: STOCK_OPTIONS },
+            { key: 'lastPriceUpdate', label: 'Price update', type: 'select', options: PRICE_UPDATE_OPTIONS },
+            { key: 'sort', label: 'Sort', type: 'select', options: SORT_OPTIONS },
+          ]}
+          appliedFilters={{
+            ...(categoryFilter ? { category: categoryFilter } : {}),
+            ...(stockFilter ? { stockStatus: stockFilter } : {}),
+            ...(lastPriceUpdateFilter ? { lastPriceUpdate: lastPriceUpdateFilter } : {}),
+            ...(sortValue !== 'created_at:desc' ? { sort: sortValue } : {}),
+          }}
+          onApplyFilters={(filters) => {
+            setCurrentPage(1);
+            setCategoryFilter(filters.category || '');
+            setStockFilter(filters.stockStatus || '');
+            setLastPriceUpdateFilter(filters.lastPriceUpdate || '');
+            setSortValue(filters.sort || 'created_at:desc');
+          }}
+          onResetFilters={() => {
+            setCurrentPage(1);
+            setCategoryFilter('');
+            setStockFilter('');
+            setLastPriceUpdateFilter('');
+            setSortValue('created_at:desc');
+          }}
+
+        />
+
       </View>
 
       {isLoading ? (
@@ -768,69 +714,6 @@ function StatCard({
         </Text>
       </View>
     </View>
-  );
-}
-
-function SelectField({ label, value, options, onSelect }) {
-  const [visible, setVisible] = useState(false);
-  const selectedLabel = options.find((option) => option.value === value)?.label || label;
-
-  return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selectedLabel}`}
-        onPress={() => setVisible(true)}
-        className="min-h-10 max-w-full flex-row items-center gap-2 rounded-xl border border-border bg-background px-3 active:opacity-70"
-      >
-        <Text numberOfLines={1} className="max-w-[155px] text-[10px] font-semibold text-text">
-          {selectedLabel}
-        </Text>
-        <ChevronDownIcon color={colors.muted} size={14} />
-      </Pressable>
-      <Modal
-        transparent
-        visible={visible}
-        animationType="slide"
-        onRequestClose={() => setVisible(false)}
-      >
-        <View className="flex-1 justify-end">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close filter options"
-            onPress={() => setVisible(false)}
-            className="absolute inset-0 bg-black/40"
-          />
-          <View className="max-h-[70%] rounded-t-[24px] bg-surface px-5 pb-8 pt-3">
-            <View className="mb-4 h-1 w-9 self-center rounded-full bg-border" />
-            <Text className="mb-3 text-base font-bold text-primary">{label}</Text>
-            <ScrollView>
-              {options.map((option) => (
-                <Pressable
-                  key={`${option.label}-${option.value}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: option.value === value }}
-                  onPress={() => {
-                    onSelect(option.value);
-                    setVisible(false);
-                  }}
-                  className={`min-h-12 flex-row items-center justify-between border-b border-border px-2 ${
-                    option.value === value ? 'bg-primary/5' : ''
-                  }`}
-                >
-                  <Text className={`text-sm ${
-                    option.value === value ? 'font-bold text-primary' : 'text-text'
-                  }`}>
-                    {option.label}
-                  </Text>
-                  {option.value === value ? <CheckCircle2Icon color={colors.primary} size={17} /> : null}
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-    </>
   );
 }
 
