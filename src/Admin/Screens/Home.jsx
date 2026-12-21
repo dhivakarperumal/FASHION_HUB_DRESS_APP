@@ -48,8 +48,12 @@ const STAT_CARDS = [
     description: 'Registered shoppers',
     Icon: UsersIcon,
     color: colors.secondary,
-    iconClass: 'bg-secondary/15',
-    accentBarClass: 'bg-secondary',
+    iconBgClass: 'bg-secondary',
+    glowClass: 'bg-secondary/15',
+    borderClass: 'border-secondary/25',
+    pillBgClass: 'bg-secondary/15',
+    pillTextClass: 'text-secondary-dark',
+    dotClass: 'bg-secondary',
     route: 'Customers',
   },
   {
@@ -58,8 +62,12 @@ const STAT_CARDS = [
     description: 'Styles in catalog',
     Icon: ShirtIcon,
     color: colors.info,
-    iconClass: 'bg-info/15',
-    accentBarClass: 'bg-info',
+    iconBgClass: 'bg-info',
+    glowClass: 'bg-info/10',
+    borderClass: 'border-info/20',
+    pillBgClass: 'bg-info/10',
+    pillTextClass: 'text-info',
+    dotClass: 'bg-info',
     route: 'Products',
   },
   {
@@ -68,8 +76,12 @@ const STAT_CARDS = [
     description: 'Billing & orders today',
     Icon: ReceiptTextIcon,
     color: colors.success,
-    iconClass: 'bg-success/15',
-    accentBarClass: 'bg-success',
+    iconBgClass: 'bg-success',
+    glowClass: 'bg-success/10',
+    borderClass: 'border-success/20',
+    pillBgClass: 'bg-success/10',
+    pillTextClass: 'text-success',
+    dotClass: 'bg-success',
     route: 'Billing',
   },
   {
@@ -78,8 +90,12 @@ const STAT_CARDS = [
     description: 'Live inventory value',
     Icon: ShoppingBagIcon,
     color: colors.warning,
-    iconClass: 'bg-warning/15',
-    accentBarClass: 'bg-warning',
+    iconBgClass: 'bg-warning',
+    glowClass: 'bg-warning/10',
+    borderClass: 'border-warning/20',
+    pillBgClass: 'bg-warning/10',
+    pillTextClass: 'text-warning',
+    dotClass: 'bg-warning',
     route: 'Products',
   },
   {
@@ -88,8 +104,12 @@ const STAT_CARDS = [
     description: 'Pending & in progress',
     Icon: ClipboardListIcon,
     color: colors.primary,
-    iconClass: 'bg-primary/10',
-    accentBarClass: 'bg-primary',
+    iconBgClass: 'bg-primary',
+    glowClass: 'bg-primary/10',
+    borderClass: 'border-primary/20',
+    pillBgClass: 'bg-primary/10',
+    pillTextClass: 'text-primary',
+    dotClass: 'bg-primary',
     route: 'Orders',
   },
   {
@@ -98,8 +118,12 @@ const STAT_CARDS = [
     description: 'Active collections',
     Icon: TagsIcon,
     color: '#7044A5',
-    iconClass: 'bg-[#7044A5]/15',
-    accentBarClass: 'bg-[#7044A5]',
+    iconBgClass: 'bg-[#7044A5]',
+    glowClass: 'bg-[#7044A5]/10',
+    borderClass: 'border-[#7044A5]/20',
+    pillBgClass: 'bg-[#7044A5]/10',
+    pillTextClass: 'text-[#5B358A]',
+    dotClass: 'bg-[#7044A5]',
     route: 'Categories',
   },
   {
@@ -108,8 +132,12 @@ const STAT_CARDS = [
     description: 'Delivered dress orders',
     Icon: CheckCircle2Icon,
     color: colors.info,
-    iconClass: 'bg-info/15',
-    accentBarClass: 'bg-info',
+    iconBgClass: 'bg-info',
+    glowClass: 'bg-info/10',
+    borderClass: 'border-info/20',
+    pillBgClass: 'bg-info/10',
+    pillTextClass: 'text-info',
+    dotClass: 'bg-info',
     route: 'Orders',
   },
   {
@@ -118,8 +146,12 @@ const STAT_CARDS = [
     description: 'At or below 10 units',
     Icon: TriangleAlertIcon,
     color: colors.danger,
-    iconClass: 'bg-danger/15',
-    accentBarClass: 'bg-danger',
+    iconBgClass: 'bg-danger',
+    glowClass: 'bg-danger/10',
+    borderClass: 'border-danger/25',
+    pillBgClass: 'bg-danger/10',
+    pillTextClass: 'text-danger',
+    dotClass: 'bg-danger',
     route: 'Products',
   },
 ];
@@ -328,6 +360,24 @@ export default function Home({ onNavigate }) {
     <View className="mt-4 w-full gap-5 pb-6">
       {/* Editorial Boutique Hero Card */}
       <View className="overflow-hidden rounded-3xl bg-primary-dark p-5 shadow-md">
+        <Image
+          source={require('../../Images/welcome.png')}
+          resizeMode="cover"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: '100%',
+            height: '100%',
+          }}
+          accessible={false}
+        />
+        <View
+          pointerEvents="none"
+          className="absolute inset-0 bg-primary-dark/70"
+        />
         <View className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-primary/45" />
         <View className="absolute -bottom-20 -right-10 h-56 w-56 rounded-full border-[26px] border-secondary/15" />
 
@@ -466,37 +516,77 @@ export default function Home({ onNavigate }) {
                 key={card.id}
                 accessibilityRole="button"
                 onPress={() => onNavigate?.(card.route)}
-                className={`overflow-hidden rounded-2xl border border-border bg-surface shadow-sm active:opacity-80 ${statWidthClass}`}
+                className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm active:scale-[0.98] active:opacity-85 ${statWidthClass} ${
+                  isLowStockAlert ? 'border-danger/45' : card.borderClass
+                }`}
               >
-                <View className={`h-[3px] w-full ${card.accentBarClass}`} />
-                <View className="p-3.5">
-                  <View className="flex-row items-center justify-between">
-                    <View className={`h-10 w-10 items-center justify-center rounded-xl ${card.iconClass}`}>
-                      <Icon color={card.color} size={19} />
-                    </View>
-                    <View className="h-7 w-7 items-center justify-center rounded-full bg-background">
-                      <ChevronRightIcon color={colors.muted} size={15} />
-                    </View>
-                  </View>
+                <View
+                  pointerEvents="none"
+                  className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${
+                    isLowStockAlert ? 'bg-danger/15' : card.glowClass
+                  }`}
+                />
+                <View
+                  pointerEvents="none"
+                  className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${
+                    isLowStockAlert ? 'bg-danger/10' : card.glowClass
+                  }`}
+                />
 
+                <View className="z-10 flex-row items-center justify-between">
+                  <View
+                    className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${
+                      isLowStockAlert ? 'bg-danger' : card.iconBgClass
+                    }`}
+                  >
+                    <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                  </View>
+                  <View
+                    className={`h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90 ${
+                      isLowStockAlert ? 'border-danger/30' : ''
+                    }`}
+                  >
+                    <ChevronRightIcon
+                      color={isLowStockAlert ? colors.danger : card.color}
+                      size={15}
+                      strokeWidth={2.4}
+                    />
+                  </View>
+                </View>
+
+                <View className="z-10 mt-3.5">
                   <Text
                     numberOfLines={1}
-                    className="mt-3 text-xs font-semibold text-muted"
+                    className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted"
                   >
                     {liveStat?.label || card.label}
                   </Text>
                   <Text
                     numberOfLines={1}
-                    className={`mt-1 text-[22px] font-black tracking-tight ${
-                      isLowStockAlert ? 'text-danger' : 'text-text'
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    className={`mt-1 text-[24px] font-black tracking-tight ${
+                      isLowStockAlert ? 'text-danger' : 'text-primary-dark'
                     }`}
                   >
                     {displayValue}
                   </Text>
+                </View>
+
+                <View
+                  className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${
+                    isLowStockAlert ? 'bg-danger/15' : card.pillBgClass
+                  }`}
+                >
+                  <View
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      isLowStockAlert ? 'bg-danger' : card.dotClass
+                    }`}
+                  />
                   <Text
                     numberOfLines={1}
-                    className={`mt-1 text-[11px] font-medium ${
-                      isLowStockAlert ? 'text-danger' : 'text-muted'
+                    className={`shrink text-[10px] font-bold ${
+                      isLowStockAlert ? 'text-danger' : card.pillTextClass
                     }`}
                   >
                     {liveStat?.trend || card.description}
