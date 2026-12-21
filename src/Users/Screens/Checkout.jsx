@@ -35,8 +35,8 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import ConfirmDialog from '../Components/ConfirmDialog';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 import { showToast } from '../Components/Toast';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
 import {
@@ -239,6 +239,7 @@ export default function Checkout({
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponBusy, setCouponBusy] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
   const [couponError, setCouponError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Razorpay');
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -866,8 +867,35 @@ export default function Checkout({
     );
   }
 
+  const handleConfirmRemove = () => {
+    const target = removeTarget;
+    setRemoveTarget(null);
+    if (!target) return;
+
+    if (target.type === 'item') {
+      onRemoveItem(target.item);
+      return;
+    }
+
+    if (target.type === 'coupon') {
+      setAppliedCoupon(null);
+      setCouponCode('');
+      setCouponError('');
+      showToast({
+        type: 'info',
+        title: 'Coupon removed',
+        message: `${target.code} removed from this order.`,
+      });
+    }
+  };
+
+  const isCouponRemoval = removeTarget?.type === 'coupon';
+  const removeItemName =
+    String(removeTarget?.item?.product?.name || '').trim() || 'this item';
+
   return (
-    <ScrollView
+    <>
+      <ScrollView
       className="flex-1"
       contentContainerClassName="pb-10"
       keyboardShouldPersistTaps="handled"
@@ -880,8 +908,6 @@ export default function Checkout({
         />
       }
     >
-      <PageHeader title="Secure Checkout" />
-
       <PageContainer className="pt-4">
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
@@ -1224,7 +1250,7 @@ export default function Checkout({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${item.product.name}`}
-                      onPress={() => onRemoveItem(item)}
+                      onPress={() => setRemoveTarget({ type: 'item', item })}
                       className="ml-auto px-2 py-2"
                     >
                       <Text className="text-[10px] font-bold text-danger">
@@ -1290,17 +1316,9 @@ export default function Checkout({
               {activeCoupon.code}
               {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
               <Text
-                onPress={() => {
-                  const removedCode = activeCoupon.code;
-                  setAppliedCoupon(null);
-                  setCouponCode('');
-                  setCouponError('');
-                  showToast({
-                    type: 'info',
-                    title: 'Coupon removed',
-                    message: `${removedCode} removed from this order.`,
-                  });
-                }}
+                onPress={() =>
+                  setRemoveTarget({ type: 'coupon', code: activeCoupon.code })
+                }
                 className="font-bold text-primary"
               >
                 {' '}Remove
@@ -1483,6 +1501,20 @@ export default function Checkout({
       </Text>
       </PageContainer>
     </ScrollView>
+      <ConfirmDialog
+        visible={Boolean(removeTarget)}
+        title={isCouponRemoval ? 'Remove coupon?' : 'Remove item from checkout?'}
+        description={
+          isCouponRemoval
+            ? `Remove coupon ${removeTarget?.code} from this order?`
+            : `Remove "${removeItemName}" from your bag and checkout?`
+        }
+        cancelLabel={isCouponRemoval ? 'Keep coupon' : 'Keep item'}
+        confirmLabel="Remove"
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={handleConfirmRemove}
+      />
+    </>
   );
 }
 

@@ -24,6 +24,7 @@ const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
 export default function Login({
   onLogin,
+  onContinueAsGuest,
   storageError,
   onRegister,
   notice,
@@ -320,6 +321,18 @@ export default function Login({
                     <Text className="text-xs font-bold text-primary">Create account</Text>
                   </Pressable>
                 </View>
+              ) : null}
+              {onContinueAsGuest ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue as guest"
+                  onPress={onContinueAsGuest}
+                  className="mt-4 min-h-11 items-center justify-center rounded-xl border border-primary/30 bg-surface px-4 active:bg-primary/5"
+                >
+                  <Text className="text-sm font-bold text-primary">
+                    Continue as guest
+                  </Text>
+                </Pressable>
               ) : null}
               <Text className="mt-5 text-center text-[11px] leading-4 text-muted">
                 Secure sign-in for Fashion Hub customers and administrators.

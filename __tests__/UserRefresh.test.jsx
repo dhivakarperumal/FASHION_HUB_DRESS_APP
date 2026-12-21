@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { RefreshControl } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import api from '../src/api';
 import useProducts from '../src/Users/hooks/useProducts';
 import Home from '../src/Users/Home/Home';
@@ -53,9 +54,17 @@ test('pulling to refresh reloads home content and product data', async () => {
 test('pulling to refresh reloads the cart from its backend callback', async () => {
   const onRetry = jest.fn().mockResolvedValue([]);
   let screen;
-
   await act(() => {
-    screen = ReactTestRenderer.create(<Cart items={[]} onRetry={onRetry} />);
+    screen = ReactTestRenderer.create(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: 800 },
+          insets: { top: 24, right: 0, bottom: 24, left: 0 },
+        }}
+      >
+        <Cart items={[]} onRetry={onRetry} />
+      </SafeAreaProvider>,
+    );
   });
 
   await act(async () => {
@@ -82,7 +91,16 @@ test('pulling to refresh reloads wishlist items and indicators', async () => {
 
   let screen;
   await act(async () => {
-    screen = ReactTestRenderer.create(<WishlistHarness />);
+    screen = ReactTestRenderer.create(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: 800 },
+          insets: { top: 24, right: 0, bottom: 24, left: 0 },
+        }}
+      >
+        <WishlistHarness />
+      </SafeAreaProvider>,
+    );
   });
 
   expect(api.get).toHaveBeenCalledTimes(1);

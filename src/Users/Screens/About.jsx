@@ -8,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 
 const REASONS = [
   ['Premium Quality', 'Only the finest for you.'],
@@ -43,8 +42,6 @@ export default function About({ onNavigate }) {
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
-      <PageHeader title="About Us" />
-
       <PageContainer className="pt-4">
       <View className="overflow-hidden rounded-2xl border border-secondary bg-surface">
         <Image

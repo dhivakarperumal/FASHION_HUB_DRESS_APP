@@ -166,7 +166,13 @@ const INNER_HEADER_META = {
   },
 };
 
-export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
+export default function UserApp({
+  user,
+  onLogout,
+  onUserUpdate,
+  onOpenAdmin,
+  onRequireLogin,
+}) {
   const [route, setRoute] = useState('Home');
   const [accountInitialSection, setAccountInitialSection] = useState('profile');
   const [routeHistory, setRouteHistory] = useState([]);
@@ -177,6 +183,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [checkoutNavigationLocked, setCheckoutNavigationLocked] =
     useState(false);
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
+  const [loginPromptVisible, setLoginPromptVisible] = useState(false);
   const [shopFilters, setShopFilters] = useState({
     category: '',
     gender: '',
@@ -186,7 +193,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
   const [wishlistActionError, setWishlistActionError] = useState('');
   const userId = user?.user_id ?? user?.id;
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartCount = cartItems.length;
   const cartFetchVersion = React.useRef(0);
 
   const fetchCart = React.useCallback(async () => {
@@ -253,6 +260,13 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
 
   const navigate = (destination, params) => {
     const target = destination === 'Orders' ? 'Account' : destination;
+    if (
+      userId == null &&
+      ['Cart', 'Wishlist', 'Account', 'Checkout'].includes(target)
+    ) {
+      setLoginPromptVisible(true);
+      return;
+    }
     if (route === 'Checkout' && checkoutNavigationLocked && target !== 'Checkout') {
       return;
     }
@@ -336,7 +350,18 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     setRoute('ProductDetails');
   };
 
-  const addToCart = async (product, variant, size, requestedQuantity = 1) => {
+  const addToCart = async (
+    product,
+    variant,
+    size,
+    requestedQuantity = 1,
+    options = {},
+  ) => {
+    const { silent = false } = options;
+    if (userId == null) {
+      setLoginPromptVisible(true);
+      return false;
+    }
     const productId = Number(getProductId(product));
     const quantity = Math.max(1, Math.floor(Number(requestedQuantity) || 1));
     const selectedSize = String(size || '').trim();
@@ -344,13 +369,17 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     if (!Number.isSafeInteger(productId) || productId < 1 || !variant || !color || !selectedSize) {
       const message = 'Choose a valid product color and size before adding it.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cannot add to cart', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cannot add to cart', message });
+      }
       return false;
     }
     if (quantity > 999) {
       const message = 'The selected quantity exceeds the maximum allowed.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cannot add to cart', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cannot add to cart', message });
+      }
       return false;
     }
 
@@ -366,7 +395,9 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
           ? 'This selected color and size is out of stock.'
           : `Only ${stock} item${stock === 1 ? '' : 's'} available in this option.`;
       setCartActionError(message);
-      showToast({ type: 'warning', title: 'Stock limit', message });
+      if (!silent) {
+        showToast({ type: 'warning', title: 'Stock limit', message });
+      }
       return false;
     }
 
@@ -408,7 +439,7 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         await api.post('/cart', body);
       }
       const updated = Boolean(await fetchCart());
-      if (updated) {
+      if (updated && !silent) {
         showToast({
           type: 'success',
           title: 'Added to cart',
@@ -422,7 +453,9 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       const message =
         error?.message || 'Could not add this item to your cart. Please retry.';
       setCartActionError(message);
-      showToast({ type: 'error', title: 'Cart update failed', message });
+      if (!silent) {
+        showToast({ type: 'error', title: 'Cart update failed', message });
+      }
       return false;
     }
   };
@@ -482,6 +515,10 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   };
 
   const toggleWishlist = async product => {
+    if (userId == null) {
+      setLoginPromptVisible(true);
+      return;
+    }
     const rawProductId = getProductId(product);
     const productId = Number(rawProductId);
     if (!Number.isSafeInteger(productId) || productId < 1 || userId == null) {
@@ -756,6 +793,63 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       ) : null}
 
       <Modal
+        visible={loginPromptVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setLoginPromptVisible(false)}
+      >
+        <View style={styles.loginPromptOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel login prompt"
+            onPress={() => setLoginPromptVisible(false)}
+            style={styles.loginPromptBackdrop}
+          />
+          <View
+            accessibilityRole="alertdialog"
+            accessibilityLabel="Login required"
+            style={styles.loginPromptDialog}
+          >
+            <View style={styles.loginPromptBody}>
+              <View style={styles.loginPromptIconBox}>
+                <ShoppingCartIcon
+                  color={themeColors.primary}
+                  size={22}
+                  strokeWidth={2}
+                />
+              </View>
+              <Text style={styles.loginPromptTitle}>Please log in to continue</Text>
+              <Text style={styles.loginPromptDescription}>
+                Sign in to view your cart, wishlist, and account, or to save items.
+              </Text>
+            </View>
+            <View style={styles.loginPromptActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                onPress={() => setLoginPromptVisible(false)}
+                style={styles.loginPromptCancelBtn}
+              >
+                <Text style={styles.loginPromptCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Log in"
+                onPress={() => {
+                  setLoginPromptVisible(false);
+                  onRequireLogin?.();
+                }}
+                style={styles.loginPromptConfirmBtn}
+              >
+                <Text style={styles.loginPromptConfirmText}>Log in</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
         visible={exitConfirmVisible}
         transparent
         animationType="fade"
@@ -812,6 +906,100 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
 }
 
 const styles = StyleSheet.create({
+  loginPromptOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  loginPromptBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(44, 15, 32, 0.55)',
+  },
+  loginPromptDialog: {
+    width: '100%',
+    maxWidth: 360,
+    overflow: 'hidden',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.15)',
+    backgroundColor: '#FFFFFF',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C0F20',
+        shadowOffset: { width: 0, height: 18 },
+        shadowOpacity: 0.25,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 16,
+      },
+    }),
+  },
+  loginPromptBody: {
+    paddingHorizontal: 22,
+    paddingVertical: 22,
+    backgroundColor: '#FCF8FA',
+  },
+  loginPromptIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(122, 40, 78, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  loginPromptTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#4A1730',
+  },
+  loginPromptDescription: {
+    marginTop: 6,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: themeColors.muted,
+  },
+  loginPromptActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(122, 40, 78, 0.1)',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  loginPromptCancelBtn: {
+    minHeight: 42,
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(122, 40, 78, 0.25)',
+    paddingHorizontal: 16,
+  },
+  loginPromptCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#4A1730',
+  },
+  loginPromptConfirmBtn: {
+    minHeight: 42,
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: themeColors.primary,
+    paddingHorizontal: 18,
+  },
+  loginPromptConfirmText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
   exitOverlay: {
     flex: 1,
     justifyContent: 'center',

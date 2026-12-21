@@ -6,15 +6,21 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import BadgeCheckIcon from 'lucide-react-native/icons/badge-check';
 import BoxIcon from 'lucide-react-native/icons/box';
+import CalendarDaysIcon from 'lucide-react-native/icons/calendar-days';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import CircleXIcon from 'lucide-react-native/icons/circle-x';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
+import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import PackageCheckIcon from 'lucide-react-native/icons/package-check';
+import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import TruckIcon from 'lucide-react-native/icons/truck';
+import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import XIcon from 'lucide-react-native/icons/x';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../../theme/colors';
 import { formatCheckoutCurrency } from '../../utils/checkoutPricing';
 import { getProductImageUri } from '../../utils/catalog';
@@ -40,7 +46,11 @@ const STATUS_ICONS = {
 };
 
 function getDisplayStatus(value) {
-  switch (String(value || '').trim().toLowerCase()) {
+  switch (
+    String(value || '')
+      .trim()
+      .toLowerCase()
+  ) {
     case 'pending':
     case 'new':
     case 'order placed':
@@ -79,112 +89,367 @@ function formatOrderDate(value) {
       });
 }
 
+function addBusinessDays(value, businessDays) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  date.setHours(0, 0, 0, 0);
+  let remainingDays = businessDays;
+  while (remainingDays > 0) {
+    date.setDate(date.getDate() + 1);
+    if (date.getDay() !== 0 && date.getDay() !== 6) remainingDays -= 1;
+  }
+  return date;
+}
+
+function formatDeliveryWindow(value) {
+  const earliest = addBusinessDays(value, 3);
+  const latest = addBusinessDays(value, 5);
+  if (!earliest || !latest) return '';
+
+  const options = {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  };
+  return `${earliest.toLocaleDateString(
+    undefined,
+    options,
+  )} – ${latest.toLocaleDateString(undefined, options)}`;
+}
+
 function OrderDetail({ order }) {
   const items = Array.isArray(order.items) ? order.items : [];
   const address = Array.isArray(order.customers) ? order.customers[0] : null;
   const displayStatus = getDisplayStatus(order.status || order.order_status);
   const step = TRACKING_STEPS.indexOf(displayStatus);
+  const itemCount = items.reduce(
+    (total, item) => total + Number(item.quantity || 0),
+    0,
+  );
+  const itemHeading = `Items (${itemCount})`;
+  const subtotal =
+    order.sub_total == null
+      ? items.reduce(
+          (total, item) =>
+            total + Number(item.price || 0) * Number(item.quantity || 0),
+          0,
+        )
+      : Number(order.sub_total);
+  const discount = Number(order.discount_amount || 0);
+  const deliveryCharge = Number(order.delivery_charge || 0);
+  const deliveryDistance =
+    order.delivery_distance_km == null
+      ? null
+      : Number(order.delivery_distance_km);
+  const taxIncluded = order.tax_mode === 'Tax Inclusive';
+  const deliveryWindow =
+    displayStatus === 'Delivered' || displayStatus === 'Cancelled'
+      ? ''
+      : formatDeliveryWindow(order.created_at);
+  const deliveryAddress = address
+    ? [
+        address.address || address.street,
+        address.city,
+        address.district,
+        address.state,
+        address.pincode || address.pinCode,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
 
   return (
-    <View>
-      {displayStatus !== 'Cancelled' ? (
-        <View className="mb-4 rounded-xl bg-background px-3 py-4">
-          <View className="flex-row items-center">
-            {TRACKING_STEPS.map((label, index) => {
-              const complete = step >= index;
-              return (
-                <View
-                  key={label}
-                  accessibilityLabel={`${label}${complete ? ', complete' : ', pending'}`}
-                  className="flex-1 flex-row items-center"
-                >
-                  <View
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      complete ? 'bg-primary' : 'bg-border'
-                    }`}
-                  />
-                  {index < TRACKING_STEPS.length - 1 ? (
-                    <View
-                      className={`h-[2px] flex-1 ${
-                        step > index ? 'bg-primary' : 'bg-border'
-                      }`}
-                    />
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-          <View className="mt-2 flex-row justify-between">
-            {TRACKING_STEPS.map((label, index) => (
-              <Text
-                key={label}
-                numberOfLines={1}
-                className={`w-[16.6%] text-center text-[8px] ${
-                  index <= step ? 'font-bold text-primary' : 'text-muted'
-                }`}
-              >
-                {label}
-              </Text>
-            ))}
+    <View className="gap-4">
+      <View className="rounded-xl border border-border bg-[#FFF4EF] p-3">
+        <DetailRow
+          icon={CalendarDaysIcon}
+          label="Placed on"
+          value={formatOrderDate(order.created_at)}
+        />
+        <View className="my-2 border-t border-border" />
+        <DetailRow
+          icon={CreditCardIcon}
+          label="Payment method"
+          value={`${order.payment_method || 'Not specified'} · ${
+            order.payment_status || 'Pending'
+          }`}
+        />
+      </View>
+
+      {deliveryWindow ? (
+        <View className="flex-row rounded-xl border border-secondary/40 bg-[#FFFAF2] p-3">
+          <TruckIcon color={colors.primary} size={19} />
+          <View className="ml-3 flex-1">
+            <Text className="text-[10px] font-semibold text-muted">
+              Estimated delivery
+            </Text>
+            <Text className="mt-0.5 text-xs font-bold text-primary-dark">
+              {deliveryWindow}
+            </Text>
+            <Text className="mt-1 text-[10px] leading-4 text-muted">
+              Usually within 3–5 working days. Delivery timing may vary by
+              courier.
+            </Text>
           </View>
         </View>
-      ) : (
-        <Text className="mb-3 text-xs font-semibold text-danger">
-          This order was cancelled.
-        </Text>
-      )}
+      ) : null}
 
-      <View className="gap-2">
-        <DetailRow
-          label="Payment"
-          value={`${order.payment_method || 'Payment'} · ${order.payment_status || 'Pending'}`}
-        />
-        {Number(order.discount_amount) > 0 ? (
-          <DetailRow
-            label={`Coupon${order.coupon_code ? ` (${order.coupon_code})` : ''}`}
-            value={`−${formatCheckoutCurrency(order.discount_amount)}`}
-          />
-        ) : null}
-        <DetailRow
-          label="GST"
-          value={formatCheckoutCurrency(order.gst_amount || 0)}
-        />
-        <DetailRow
-          label="Delivery"
-          value={formatCheckoutCurrency(order.delivery_charge || 0)}
-        />
-        <DetailRow
-          label="Order total"
-          value={formatCheckoutCurrency(order.total_amount || 0)}
-        />
-        {order.delivery_distance_km != null ? (
-          <DetailRow
-            label="Delivery distance"
-            value={`${Number(order.delivery_distance_km).toFixed(1)} km`}
-          />
-        ) : null}
-        {order.courier_name ? (
-          <DetailRow
-            label="Courier"
-            value={`${order.courier_name}${order.courier_number ? ` · ${order.courier_number}` : ''}`}
-          />
+      <View className="rounded-xl border border-border bg-background px-3 py-4">
+        <View className="mb-3 flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center">
+            <TruckIcon color={colors['primary-dark']} size={16} />
+            <Text className="ml-2 text-sm font-bold text-primary-dark">
+              Order Tracking
+            </Text>
+          </View>
+          <Text className="rounded-full bg-primary/10 px-2.5 py-1 text-[9px] font-bold text-primary-dark">
+            Current: {displayStatus}
+          </Text>
+        </View>
+        {displayStatus !== 'Cancelled' ? (
+          <>
+            <View className="flex-row items-center">
+              {TRACKING_STEPS.map((label, index) => {
+                const complete = step >= index;
+                return (
+                  <View
+                    key={label}
+                    accessibilityLabel={`${label}${
+                      complete ? ', complete' : ', pending'
+                    }`}
+                    className="flex-1 flex-row items-center"
+                  >
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-full border ${
+                        complete
+                          ? 'border-primary bg-primary'
+                          : 'border-primary/40 bg-surface'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[9px] font-bold ${
+                          complete ? 'text-surface' : 'text-primary'
+                        }`}
+                      >
+                        {index + 1}
+                      </Text>
+                    </View>
+                    {index < TRACKING_STEPS.length - 1 ? (
+                      <View
+                        className={`h-[2px] flex-1 ${
+                          step > index ? 'bg-primary' : 'bg-border'
+                        }`}
+                      />
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+            <View className="mt-2 flex-row justify-between">
+              {TRACKING_STEPS.map((label, index) => (
+                <Text
+                  key={label}
+                  numberOfLines={1}
+                  className={`w-[16.6%] text-center text-[8px] ${
+                    index <= step ? 'font-bold text-primary' : 'text-muted'
+                  }`}
+                >
+                  {label}
+                </Text>
+              ))}
+            </View>
+          </>
+        ) : (
+          <Text className="text-xs font-semibold text-danger">
+            This order was cancelled.
+          </Text>
+        )}
+        {order.cancellation_reason || order.cancellation_notes ? (
+          <Text className="mt-2 text-xs leading-4 text-muted">
+            {order.cancellation_reason || order.cancellation_notes}
+          </Text>
         ) : null}
       </View>
 
-      {items.length ? (
-        <View className="mt-4 gap-3">
-          <Text className="text-xs font-extrabold uppercase tracking-wide text-primary-dark">
-            Items in this order
+      <View className="rounded-xl border border-border bg-surface p-3">
+        <View className="mb-3 flex-row items-center">
+          <UserRoundIcon color={colors['primary-dark']} size={16} />
+          <Text className="ml-2 text-sm font-bold text-primary-dark">
+            Customer Details
           </Text>
+        </View>
+        <View className="gap-2">
+          <DetailRow
+            label="Full name"
+            value={address?.name || order.customer_name || 'Not provided'}
+          />
+          <DetailRow
+            label="Email address"
+            value={address?.email || 'Not provided'}
+          />
+          <DetailRow
+            label="Phone number"
+            value={address?.phone || order.customer_phone || 'Not provided'}
+          />
+        </View>
+      </View>
+
+      <View className="rounded-xl border border-border bg-surface p-3">
+        <View className="mb-2 flex-row items-center">
+          <MapPinIcon color={colors['primary-dark']} size={16} />
+          <Text className="ml-2 text-sm font-bold text-primary-dark">
+            Delivery Address
+          </Text>
+        </View>
+        <Text className="text-xs leading-5 text-text">
+          {deliveryAddress || 'No delivery address is available.'}
+        </Text>
+      </View>
+
+      <View className="rounded-xl border border-border bg-surface p-3">
+        <View className="mb-2 flex-row items-center">
+          <TruckIcon color={colors['primary-dark']} size={16} />
+          <Text className="ml-2 text-sm font-bold text-primary-dark">
+            Shipment Details
+          </Text>
+        </View>
+        <View className="gap-2">
+          <DetailRow label="Order status" value={displayStatus} />
+          {order.courier_name ? (
+            <DetailRow label="Courier name" value={order.courier_name} />
+          ) : null}
+          {order.courier_number ? (
+            <DetailRow label="Tracking ID" value={order.courier_number} />
+          ) : null}
+          {deliveryDistance != null && Number.isFinite(deliveryDistance) ? (
+            <DetailRow
+              label="Delivery distance"
+              value={`${deliveryDistance.toFixed(2)} km`}
+            />
+          ) : null}
+          {!order.courier_name && !order.courier_number ? (
+            <Text className="text-xs text-muted">
+              Tracking details will appear here when available.
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <View className="rounded-xl border border-border bg-surface p-3">
+        <View className="mb-3 flex-row items-center">
+          <CreditCardIcon color={colors['primary-dark']} size={16} />
+          <Text className="ml-2 text-sm font-bold text-primary-dark">
+            Payment Summary
+          </Text>
+        </View>
+        <View className="gap-2">
+          <DetailRow
+            label="Subtotal"
+            value={formatCheckoutCurrency(subtotal)}
+          />
+          <DetailRow
+            label="Coupon applied"
+            value={
+              order.coupon_code ||
+              order.coupon_name ||
+              (order.coupon_id
+                ? 'Applied'
+                : discount > 0
+                ? 'Discount applied'
+                : 'None')
+            }
+          />
+          {discount > 0 ? (
+            <DetailRow
+              label="Coupon discount"
+              value={`−${formatCheckoutCurrency(discount)}`}
+            />
+          ) : null}
+          <DetailRow
+            label="Subtotal after coupon"
+            value={formatCheckoutCurrency(Math.max(0, subtotal - discount))}
+          />
+          <DetailRow
+            label={`GST (${Number(order.gst_rate || 0)}%, ${
+              taxIncluded ? 'Tax Inclusive' : 'Tax Exclusive'
+            })`}
+            value={formatCheckoutCurrency(order.gst_amount || 0)}
+          />
+          {order.delivery_base_charge != null ? (
+            <DetailRow
+              label="Base delivery"
+              value={
+                order.free_delivery && Number(order.delivery_base_charge) === 0
+                  ? 'Waived'
+                  : formatCheckoutCurrency(order.delivery_base_charge)
+              }
+            />
+          ) : null}
+          {order.delivery_distance_charge != null ? (
+            <DetailRow
+              label={
+                deliveryDistance != null
+                  ? `Distance charge (${deliveryDistance.toFixed(2)} km)`
+                  : 'Distance charge'
+              }
+              value={
+                order.free_delivery &&
+                Number(order.delivery_distance_charge) === 0
+                  ? 'Waived'
+                  : formatCheckoutCurrency(order.delivery_distance_charge)
+              }
+            />
+          ) : null}
+          {order.delivery_express_charge != null || order.express_delivery ? (
+            <DetailRow
+              label="Express delivery"
+              value={
+                order.free_delivery &&
+                Number(order.delivery_express_charge || 0) === 0
+                  ? 'Waived'
+                  : formatCheckoutCurrency(order.delivery_express_charge || 0)
+              }
+            />
+          ) : null}
+          <DetailRow
+            label="Delivery total"
+            value={
+              deliveryCharge === 0
+                ? 'Free'
+                : formatCheckoutCurrency(deliveryCharge)
+            }
+          />
+          <View className="rounded-lg bg-primary/10 px-2.5 py-2">
+            <DetailRow
+              label="Order total"
+              value={formatCheckoutCurrency(order.total_amount || 0)}
+              emphasized
+            />
+          </View>
+        </View>
+      </View>
+
+      {items.length ? (
+        <View className="gap-3">
+          <View className="flex-row items-center">
+            <ShoppingBagIcon color={colors['primary-dark']} size={16} />
+            <Text className="ml-2 text-sm font-bold text-primary-dark">
+              {itemHeading}
+            </Text>
+          </View>
           {items.map((item, index) => {
             const imageUri = getProductImageUri({
               image: item.images?.[0],
               images: item.images,
             });
+            const quantity = Number(item.quantity || 0);
+            const unitPrice = Number(item.price || 0);
             return (
               <View
                 key={`${item.product_id || item.product_name}-${index}`}
-                className="flex-row items-center rounded-xl bg-background p-2.5"
+                className="flex-row items-center rounded-xl border border-border bg-background p-2.5"
               >
                 {imageUri ? (
                   <Image
@@ -207,48 +472,57 @@ function OrderDetail({ order }) {
                   </Text>
                   <Text className="mt-1 text-[10px] text-muted">
                     {[item.color, item.size].filter(Boolean).join(' · ')}
-                    {` · Qty ${Number(item.quantity || 0)}`}
+                    {` · Qty ${quantity}`}
+                  </Text>
+                  <Text className="mt-1 text-[10px] text-muted">
+                    {quantity} × {formatCheckoutCurrency(unitPrice)} ={' '}
+                    {formatCheckoutCurrency(quantity * unitPrice)}
                   </Text>
                 </View>
-                <Text className="ml-2 text-xs font-bold text-primary">
-                  {formatCheckoutCurrency(
-                    Number(item.price || 0) * Number(item.quantity || 0),
-                  )}
+                <Text className="ml-2 text-xs font-extrabold text-primary-dark">
+                  {formatCheckoutCurrency(quantity * unitPrice)}
                 </Text>
               </View>
             );
           })}
         </View>
-      ) : null}
-
-      {address ? (
-        <View className="mt-4 rounded-xl border border-border p-3">
-          <Text className="text-xs font-bold text-primary-dark">
-            Delivery address
-          </Text>
-          <Text className="mt-1 text-xs leading-5 text-muted">
-            {[
-              address.name,
-              address.street || address.address,
-              address.city,
-              address.state,
-              address.country,
-              address.pincode || address.pinCode,
-            ]
-              .filter(Boolean)
-              .join(', ')}
+      ) : (
+        <View className="rounded-xl border border-border bg-surface p-3">
+          <View className="mb-2 flex-row items-center">
+            <ShoppingBagIcon color={colors['primary-dark']} size={16} />
+            <Text className="ml-2 text-sm font-bold text-primary-dark">
+              Items (0)
+            </Text>
+          </View>
+          <Text className="text-xs text-muted">
+            No item details are available for this order.
           </Text>
         </View>
-      ) : null}
+      )}
     </View>
   );
 }
 
-function DetailRow({ label, value }) {
+function DetailRow({ icon: Icon, label, value, emphasized = false }) {
   return (
-    <View className="flex-row justify-between gap-3">
-      <Text className="text-xs text-muted">{label}</Text>
-      <Text className="flex-1 text-right text-xs font-semibold text-text">
+    <View className="flex-row items-start justify-between gap-3">
+      <View className="flex-row items-center">
+        {Icon ? <Icon color={colors.primary} size={15} /> : null}
+        <Text
+          className={`${Icon ? 'ml-2' : ''} text-xs ${
+            emphasized ? 'font-bold text-primary-dark' : 'text-muted'
+          }`}
+        >
+          {label}
+        </Text>
+      </View>
+      <Text
+        className={`min-w-0 flex-1 text-right text-xs ${
+          emphasized
+            ? 'font-extrabold text-primary-dark'
+            : 'font-semibold text-text'
+        }`}
+      >
         {value}
       </Text>
     </View>
@@ -264,19 +538,21 @@ export default function ProfileOrders({
   selectedOrderId,
   onSelectOrder,
 }) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetHeight = Math.max(
+    0,
+    Math.min(
+      windowHeight * 0.92,
+      windowHeight - insets.top - insets.bottom - 24,
+    ),
+  );
   const selectedOrderEntry = orders.find(
     (order, index) =>
       String(order.id ?? order.order_no ?? index) === selectedOrderId,
   );
-  const selectedOrderNumber = selectedOrderEntry
-    ? selectedOrderEntry.order_no ||
-      `Order ${selectedOrderEntry.id ?? orders.indexOf(selectedOrderEntry) + 1}`
-    : '';
-
   if (loading) {
-    return (
-      <ItemListSkeleton count={4} className="mt-4" />
-    );
+    return <ItemListSkeleton count={2} className="mt-4" />;
   }
 
   if (error) {
@@ -322,7 +598,8 @@ export default function ProfileOrders({
       <View className="mt-4 gap-3">
         {orders.map((order, index) => {
           const orderId = String(order.id ?? order.order_no ?? index);
-          const orderNumber = order.order_no || `Order ${order.id ?? index + 1}`;
+          const orderNumber =
+            order.order_no || `Order ${order.id ?? index + 1}`;
           const status = getDisplayStatus(order.status || order.order_status);
           const StatusIcon = STATUS_ICONS[status] || PackageCheckIcon;
           const itemCount = Array.isArray(order.items)
@@ -355,7 +632,9 @@ export default function ProfileOrders({
                   </Text>
                   <Text className="mt-1 text-[10px] text-muted">
                     {formatOrderDate(order.created_at)}
-                    {itemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}
+                    {itemCount
+                      ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
+                      : ''}
                   </Text>
                 </View>
                 <View className="ml-2 items-end">
@@ -364,8 +643,8 @@ export default function ProfileOrders({
                       status === 'Delivered'
                         ? 'bg-success/10 text-success'
                         : status === 'Cancelled'
-                          ? 'bg-danger/10 text-danger'
-                          : 'bg-primary/10 text-primary'
+                        ? 'bg-danger/10 text-danger'
+                        : 'bg-primary/10 text-primary'
                     }`}
                   >
                     {status}
@@ -390,35 +669,56 @@ export default function ProfileOrders({
         statusBarTranslucent
         onRequestClose={() => onSelectOrder('')}
       >
-        <View className="flex-1 justify-end bg-primary-dark/55">
-          <View className="max-h-[92%] overflow-hidden rounded-t-2xl bg-surface">
-            <View className="flex-row items-start justify-between border-b border-border px-4 py-4">
-              <View className="min-w-0 flex-1">
-                <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-primary">
-                  Order details
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  className="mt-1 font-serif text-xl font-extrabold text-primary-dark"
-                >
-                  {selectedOrderNumber}
-                </Text>
+        <View
+          className="flex-1 justify-end bg-primary-dark/55"
+          style={{
+            paddingTop: insets.top + 12,
+            paddingBottom: insets.bottom + 12,
+          }}
+        >
+          <View
+            style={{ height: sheetHeight }}
+            className="w-full overflow-hidden rounded-t-2xl bg-surface"
+          >
+            <View className="flex-row items-center justify-between border-b border-secondary/30 bg-primary-dark px-4 py-4">
+              <View className="min-w-0 flex-1 flex-row items-center">
+                <View className="h-10 w-10 items-center justify-center rounded-full border border-surface/30 bg-surface/10">
+                  <ShoppingBagIcon color="#FFFFFF" size={18} />
+                </View>
+                <View className="ml-3 min-w-0 flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="text-[9px] font-extrabold uppercase tracking-[1.2px] text-surface/75"
+                  >
+                    Order #
+                    {selectedOrderEntry?.order_no || selectedOrderEntry?.id}
+                  </Text>
+                  <Text className="font-serif text-lg font-extrabold text-surface">
+                    Order Details
+                  </Text>
+                </View>
+              </View>
+              <View className="ml-2 flex-row items-center">
                 {selectedOrderEntry ? (
-                  <Text className="mt-1 text-xs text-muted">
-                    {formatOrderDate(selectedOrderEntry.created_at)}
+                  <Text className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-bold text-primary">
+                    {getDisplayStatus(
+                      selectedOrderEntry.status ||
+                        selectedOrderEntry.order_status,
+                    )}
                   </Text>
                 ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close order details"
+                  onPress={() => onSelectOrder('')}
+                  className="ml-2 h-9 w-9 items-center justify-center rounded-full active:bg-surface/10"
+                >
+                  <XIcon color="#FFFFFF" size={19} />
+                </Pressable>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close order details"
-                onPress={() => onSelectOrder('')}
-                className="ml-3 h-9 w-9 items-center justify-center rounded-full bg-background"
-              >
-                <XIcon color={colors.muted} size={18} />
-              </Pressable>
             </View>
             <ScrollView
+              className="flex-1"
               contentContainerClassName="px-4 py-4"
               showsVerticalScrollIndicator={false}
             >
@@ -434,4 +734,3 @@ export default function ProfileOrders({
 }
 
 export { getDisplayStatus };
-

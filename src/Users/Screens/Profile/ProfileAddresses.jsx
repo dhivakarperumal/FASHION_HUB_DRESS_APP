@@ -6,13 +6,16 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import PencilIcon from 'lucide-react-native/icons/pencil';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import XIcon from 'lucide-react-native/icons/x';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../../api';
 import { colors } from '../../../theme/colors';
 import { SkeletonBlock } from '../../Components/Skeleton';
@@ -46,18 +49,69 @@ const ADDRESS_FIELDS = [
   ['pinCode', 'PIN code', '6-digit PIN code', 'postal-code'],
 ];
 
+const INDIAN_STATES_AND_TERRITORIES = [
+  'Andaman and Nicobar Islands',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
 export default function ProfileAddresses({
   profile,
   refreshToken = 0,
   onRefreshComplete,
 }) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetHeight = Math.max(
+    0,
+    Math.min(
+      windowHeight * 0.92,
+      windowHeight - insets.top - insets.bottom - 24,
+    ),
+  );
   const cacheKey = addressesCacheKey(profile?.user_id ?? profile?.id);
-  const [addresses, setAddresses] = useState(() => getCachedData(cacheKey) || []);
+  const [addresses, setAddresses] = useState(
+    () => getCachedData(cacheKey) || [],
+  );
   const [loading, setLoading] = useState(() => !hasCachedData(cacheKey));
   const [loadError, setLoadError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_ADDRESS);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -103,6 +157,7 @@ export default function ProfileAddresses({
 
   const startAdd = () => {
     setEditingId(null);
+    setStateDropdownOpen(false);
     setDraft({
       ...EMPTY_ADDRESS,
       name: profile.name || '',
@@ -115,6 +170,7 @@ export default function ProfileAddresses({
 
   const startEdit = address => {
     setEditingId(address.id);
+    setStateDropdownOpen(false);
     setDraft({
       ...EMPTY_ADDRESS,
       ...address,
@@ -150,7 +206,11 @@ export default function ProfileAddresses({
     const validationError = validateAddress();
     if (validationError) {
       setFormError(validationError);
-      showToast({ type: 'error', title: 'Check address', message: validationError });
+      showToast({
+        type: 'error',
+        title: 'Check address',
+        message: validationError,
+      });
       return;
     }
     const isEditing = Boolean(editingId);
@@ -170,6 +230,7 @@ export default function ProfileAddresses({
       setAddresses(data.addresses);
       setEditorVisible(false);
       setEditingId(null);
+      setStateDropdownOpen(false);
       showToast({
         type: 'success',
         title: isEditing ? 'Address updated' : 'Address added',
@@ -267,73 +328,78 @@ export default function ProfileAddresses({
         ) : addresses.length ? (
           <>
             {loadError ? (
-              <Text accessibilityRole="alert" className="mt-4 text-xs text-danger">
+              <Text
+                accessibilityRole="alert"
+                className="mt-4 text-xs text-danger"
+              >
                 {loadError}
               </Text>
             ) : null}
             <View className="mt-4 gap-3">
-            {addresses.map(address => (
-              <View
-                key={address.id}
-                className="rounded-2xl border border-border bg-surface p-4"
-              >
-                <View className="flex-row items-start">
-                  <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/5">
-                    <MapPinIcon color={colors.primary} size={17} />
-                  </View>
-                  <View className="ml-3 min-w-0 flex-1">
-                    <View className="flex-row flex-wrap items-center gap-2">
-                      <Text className="text-sm font-extrabold text-primary-dark">
-                        {address.name}
-                      </Text>
-                      {address.isDefault ? (
-                        <Text className="rounded-full bg-success/10 px-2 py-1 text-[9px] font-bold text-success">
-                          Default
-                        </Text>
-                      ) : null}
+              {addresses.map(address => (
+                <View
+                  key={address.id}
+                  className="rounded-2xl border border-border bg-surface p-4"
+                >
+                  <View className="flex-row items-start">
+                    <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/5">
+                      <MapPinIcon color={colors.primary} size={17} />
                     </View>
-                    <Text className="mt-2 text-xs leading-5 text-text">
-                      {[
-                        address.street,
-                        address.city,
-                        address.state,
-                        address.country,
-                        address.pinCode || address.pincode,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                    </Text>
-                    <Text className="mt-2 text-[10px] text-muted">
-                      {[address.phone, address.email].filter(Boolean).join(' · ')}
-                    </Text>
+                    <View className="ml-3 min-w-0 flex-1">
+                      <View className="flex-row flex-wrap items-center gap-2">
+                        <Text className="text-sm font-extrabold text-primary-dark">
+                          {address.name}
+                        </Text>
+                        {address.isDefault ? (
+                          <Text className="rounded-full bg-success/10 px-2 py-1 text-[9px] font-bold text-success">
+                            Default
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text className="mt-2 text-xs leading-5 text-text">
+                        {[
+                          address.street,
+                          address.city,
+                          address.state,
+                          address.country,
+                          address.pinCode || address.pincode,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </Text>
+                      <Text className="mt-2 text-[10px] text-muted">
+                        {[address.phone, address.email]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                  </View>
+                  <View className="mt-3 flex-row justify-end gap-2 border-t border-border pt-3">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit address for ${address.name}`}
+                      onPress={() => startEdit(address)}
+                      className="min-h-9 flex-row items-center rounded-lg bg-primary/5 px-3"
+                    >
+                      <PencilIcon color={colors.primary} size={14} />
+                      <Text className="ml-1.5 text-[10px] font-bold text-primary">
+                        Edit
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete address for ${address.name}`}
+                      onPress={() => setAddressToDelete(address)}
+                      className="min-h-9 flex-row items-center rounded-lg border border-danger/20 px-3"
+                    >
+                      <Trash2Icon color={colors.danger} size={14} />
+                      <Text className="ml-1.5 text-[10px] font-bold text-danger">
+                        Delete
+                      </Text>
+                    </Pressable>
                   </View>
                 </View>
-                <View className="mt-3 flex-row justify-end gap-2 border-t border-border pt-3">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Edit address for ${address.name}`}
-                    onPress={() => startEdit(address)}
-                    className="min-h-9 flex-row items-center rounded-lg bg-primary/5 px-3"
-                  >
-                    <PencilIcon color={colors.primary} size={14} />
-                    <Text className="ml-1.5 text-[10px] font-bold text-primary">
-                      Edit
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Delete address for ${address.name}`}
-                    onPress={() => setAddressToDelete(address)}
-                    className="min-h-9 flex-row items-center rounded-lg border border-danger/20 px-3"
-                  >
-                    <Trash2Icon color={colors.danger} size={14} />
-                    <Text className="ml-1.5 text-[10px] font-bold text-danger">
-                      Delete
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ))}
+              ))}
             </View>
           </>
         ) : (
@@ -347,6 +413,7 @@ export default function ProfileAddresses({
             </Text>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Add your first address"
               onPress={startAdd}
               className="mt-4 min-h-10 items-center justify-center rounded-lg bg-primary px-4"
             >
@@ -367,14 +434,23 @@ export default function ProfileAddresses({
           if (!saving) setEditorVisible(false);
         }}
       >
-        <View className="flex-1 justify-end bg-primary-dark/55">
-          <View className="max-h-[92%] overflow-hidden rounded-t-2xl bg-surface">
-            <View className="flex-row items-start justify-between border-b border-border px-4 py-4">
+        <View
+          className="flex-1 justify-end bg-primary-dark/55"
+          style={{
+            paddingTop: insets.top + 12,
+            paddingBottom: insets.bottom + 12,
+          }}
+        >
+          <View
+            style={{ height: sheetHeight }}
+            className="w-full overflow-hidden rounded-t-2xl bg-surface"
+          >
+            <View className="flex-row items-center justify-between border-b border-secondary/30 bg-primary-dark px-4 py-4">
               <View className="flex-1">
-                <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-primary">
+                <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-secondary">
                   Delivery details
                 </Text>
-                <Text className="mt-1 font-serif text-xl font-extrabold text-primary-dark">
+                <Text className="mt-1 font-serif text-xl font-extrabold text-surface">
                   {editingId ? 'Edit address' : 'Add new address'}
                 </Text>
               </View>
@@ -382,85 +458,163 @@ export default function ProfileAddresses({
                 accessibilityRole="button"
                 accessibilityLabel="Close address form"
                 disabled={saving}
-                onPress={() => setEditorVisible(false)}
-                className="h-9 w-9 items-center justify-center rounded-full bg-background"
+                onPress={() => {
+                  setStateDropdownOpen(false);
+                  setEditorVisible(false);
+                }}
+                className="h-9 w-9 items-center justify-center rounded-full active:bg-surface/10"
               >
-                <XIcon color={colors.muted} size={18} />
+                <XIcon color="#FFFFFF" size={18} />
               </Pressable>
             </View>
             <ScrollView
+              className="flex-1"
               keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-3 px-4 py-4"
+              contentContainerClassName="gap-3 px-4 py-4 pb-5"
               showsVerticalScrollIndicator={false}
             >
-              {ADDRESS_FIELDS.map(([field, label, placeholder, autoComplete]) => (
-                <View key={field}>
-                  <Text className="text-xs font-bold text-primary-dark">
-                    {label} *
-                  </Text>
-                  <TextInput
-                    accessibilityLabel={label}
-                    value={String(draft[field] || '')}
-                    onChangeText={value => {
-                      setDraft(current => ({ ...current, [field]: value }));
-                      setFormError('');
-                    }}
-                    placeholder={placeholder}
-                    placeholderTextColor={colors.muted}
-                    autoComplete={autoComplete}
-                    autoCapitalize={
-                      field === 'email' || field === 'pinCode'
-                        ? 'none'
-                        : 'words'
-                    }
-                    autoCorrect={field !== 'email'}
-                    keyboardType={
-                      field === 'email'
-                        ? 'email-address'
-                        : field === 'phone'
-                          ? 'phone-pad'
-                          : field === 'pinCode'
+              {ADDRESS_FIELDS.map(
+                ([field, label, placeholder, autoComplete]) => (
+                  <View key={field}>
+                    <Text className="text-xs font-bold text-primary-dark">
+                      {label} *
+                    </Text>
+                    {field === 'state' ? (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Select state"
+                          accessibilityState={{ expanded: stateDropdownOpen }}
+                          onPress={() =>
+                            setStateDropdownOpen(current => !current)
+                          }
+                          className="mt-1 min-h-11 flex-row items-center justify-between rounded-xl border border-border bg-surface px-3"
+                        >
+                          <Text
+                            className={`text-sm ${
+                              draft.state ? 'text-text' : 'text-muted'
+                            }`}
+                          >
+                            {draft.state || 'Select your state'}
+                          </Text>
+                          <ChevronDownIcon
+                            color={colors.primary}
+                            size={18}
+                            strokeWidth={2}
+                          />
+                        </Pressable>
+                        {stateDropdownOpen ? (
+                          <View className="mt-2 overflow-hidden rounded-xl border border-border bg-surface">
+                            <ScrollView
+                              className="max-h-52"
+                              nestedScrollEnabled
+                              keyboardShouldPersistTaps="handled"
+                              showsVerticalScrollIndicator
+                            >
+                              {INDIAN_STATES_AND_TERRITORIES.map(state => (
+                                <Pressable
+                                  key={state}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`State option: ${state}`}
+                                  accessibilityState={{
+                                    selected: draft.state === state,
+                                  }}
+                                  onPress={() => {
+                                    setDraft(current => ({
+                                      ...current,
+                                      state,
+                                    }));
+                                    setStateDropdownOpen(false);
+                                    setFormError('');
+                                  }}
+                                  className={`min-h-11 justify-center border-b border-border px-3 ${
+                                    draft.state === state ? 'bg-primary/10' : ''
+                                  }`}
+                                >
+                                  <Text
+                                    className={`text-sm ${
+                                      draft.state === state
+                                        ? 'font-bold text-primary'
+                                        : 'text-text'
+                                    }`}
+                                  >
+                                    {state}
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </ScrollView>
+                          </View>
+                        ) : null}
+                      </>
+                    ) : (
+                      <TextInput
+                        accessibilityLabel={label}
+                        value={String(draft[field] || '')}
+                        onChangeText={value => {
+                          setDraft(current => ({ ...current, [field]: value }));
+                          setFormError('');
+                        }}
+                        placeholder={placeholder}
+                        placeholderTextColor={colors.muted}
+                        autoComplete={autoComplete}
+                        autoCapitalize={
+                          field === 'email' || field === 'pinCode'
+                            ? 'none'
+                            : 'words'
+                        }
+                        autoCorrect={field !== 'email'}
+                        keyboardType={
+                          field === 'email'
+                            ? 'email-address'
+                            : field === 'phone'
+                            ? 'phone-pad'
+                            : field === 'pinCode'
                             ? 'number-pad'
                             : 'default'
-                    }
-                    maxLength={field === 'pinCode' ? 6 : undefined}
-                    className="mt-1 min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text"
-                  />
-                </View>
-              ))}
+                        }
+                        maxLength={field === 'pinCode' ? 6 : undefined}
+                        className="mt-1 min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-text"
+                      />
+                    )}
+                  </View>
+                ),
+              )}
               {formError ? (
                 <Text accessibilityRole="alert" className="text-xs text-danger">
                   {formError}
                 </Text>
               ) : null}
-              <View className="flex-row gap-2 pb-2 pt-1">
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={saving}
-                  onPress={() => setEditorVisible(false)}
-                  className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border"
-                >
-                  <Text className="text-xs font-bold text-primary-dark">
-                    Cancel
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: saving }}
-                  disabled={saving}
-                  onPress={saveAddress}
-                  className="min-h-11 flex-1 flex-row items-center justify-center rounded-xl bg-primary"
-                >
-                  {saving ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text className="text-xs font-bold text-surface">
-                      {editingId ? 'Save changes' : 'Save address'}
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
             </ScrollView>
+            <View className="flex-row gap-2 border-t border-border bg-surface px-4 py-3">
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={() => {
+                  setStateDropdownOpen(false);
+                  setEditorVisible(false);
+                }}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border"
+              >
+                <Text className="text-xs font-bold text-primary-dark">
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: saving }}
+                disabled={saving}
+                onPress={saveAddress}
+                className="min-h-11 flex-1 flex-row items-center justify-center rounded-xl bg-primary"
+              >
+                {saving ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text className="text-xs font-bold text-surface">
+                    {editingId ? 'Save changes' : 'Save address'}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>

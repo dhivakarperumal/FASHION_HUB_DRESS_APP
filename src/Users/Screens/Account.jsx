@@ -21,7 +21,6 @@ import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
-import PageHeader from '../Components/PageHeader';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductImageUri } from '../utils/catalog';
 import {
@@ -275,8 +274,6 @@ export default function Account({
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
-        <PageHeader title="My Account" />
-
         <PageContainer className="pt-4">
         <Pressable
           accessibilityRole="button"

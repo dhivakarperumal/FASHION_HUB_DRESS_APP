@@ -43,7 +43,12 @@ import VideoMnagement from './src/Admin/Marketings/VideoMnagement';
 import Report from './src/Admin/Reports/Report';
 import Review from './src/Admin/Review/Review';
 import Profile from './src/Admin/Profiles/Profile';
-import ImagePageHeader from './src/Admin/Commencomponents/ImagePageHeader';
+import AdminSettings from './src/Admin/Settings/AdminSettings';
+import HomeSectionSettingsScreen from './src/Admin/Settings/HomeSectionSettings';
+import TaxSettingsScreen from './src/Admin/Settings/TaxSettings';
+import ReceiptSettingsScreen from './src/Admin/Settings/ReceiptSettings';
+import DeliverySettingsScreen from './src/Admin/Settings/DeliverySettings';
+import CodeSettingsScreen from './src/Admin/Settings/CodeSettings';
 import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
 import { isAdminRole } from './src/Auth/authRoles';
@@ -164,7 +169,27 @@ const ROUTES = {
   },
   Settings: {
     title: 'Settings',
-    subtitle: 'Manage your admin preferences.',
+    subtitle: 'Store preferences and checkout configuration.',
+  },
+  HomeSectionSettings: {
+    title: 'Home Page Sections',
+    subtitle: 'Choose which sections appear on the homepage.',
+  },
+  TaxSettings: {
+    title: 'Tax Settings',
+    subtitle: 'Configure GST for checkout.',
+  },
+  ReceiptSettings: {
+    title: 'Receipt Settings',
+    subtitle: 'Configure details shown on printed bills.',
+  },
+  DeliverySettings: {
+    title: 'Delivery Charges',
+    subtitle: 'Configure delivery pricing and service area.',
+  },
+  CodeSettings: {
+    title: 'Code Generation',
+    subtitle: 'Configure prefixes and record number sequences.',
   },
   More: {
     title: 'More',
@@ -266,6 +291,13 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   AddOrder: 'Order',
   OrderDetails: 'Order',
   More: 'More',
+  Settings: 'More',
+  HomeSectionSettings: 'More',
+  TaxSettings: 'More',
+  ReceiptSettings: 'More',
+  DeliverySettings: 'More',
+  CodeSettings: 'More',
+  Coupons: 'More',
 };
 
 function isRoute(destination: string): destination is Route {
@@ -277,7 +309,7 @@ function App() {
     <SafeAreaProvider>
       <SkeletonProvider>
         <ToastProvider>
-          <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
+            <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
           <AdminApp />
         </ToastProvider>
       </SkeletonProvider>
@@ -289,6 +321,7 @@ function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
   const [previousRoute, setPreviousRoute] = useState<Route>('More');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Record<string, unknown> | null>(null);
@@ -328,7 +361,12 @@ function AdminApp() {
     || route === 'Reports'
     || route === 'Reviews'
     || route === 'Settings'
-    || route === 'Profile';
+    || route === 'Profile'
+    || route === 'HomeSectionSettings'
+    || route === 'TaxSettings'
+    || route === 'ReceiptSettings'
+    || route === 'DeliverySettings'
+    || route === 'CodeSettings';
   const isAddProductRoute = route === 'AddProduct';
   const isProductDetailsRoute = route === 'ProductDetails';
   const isOrderDetailsRoute = route === 'OrderDetails';
@@ -518,6 +556,7 @@ function AdminApp() {
     clearScreenCache();
     setTokenCache(token);
     setUser(authenticatedUser);
+    setGuestMode(false);
     setSessionError('');
     setAuthNotice('');
     setAuthIdentifier('');
@@ -532,6 +571,19 @@ function AdminApp() {
         : 'Welcome back to Fashion Hub!',
     });
     navigate('Dashboard');
+  };
+
+  const handleContinueAsGuest = () => {
+    setGuestMode(true);
+    setAuthScreen('login');
+    setSessionError('');
+  };
+
+  const handleRequireLogin = () => {
+    setGuestMode(false);
+    setAuthScreen('login');
+    setAuthNotice('');
+    setRouteAndCache('Login');
   };
 
   const handleRegistrationComplete = (identifier: string) => {
@@ -549,6 +601,7 @@ function AdminApp() {
     clearScreenCache();
     clearTokenCache();
     setUser(null);
+    setGuestMode(false);
     let logoutError = '';
     try {
       await Promise.all([
@@ -590,7 +643,12 @@ function AdminApp() {
       || cachedRoute === 'Coupons'
       || cachedRoute === 'VideoManagement'
       || cachedRoute === 'Reports'
-      || cachedRoute === 'Reviews';
+      || cachedRoute === 'Reviews'
+      || cachedRoute === 'HomeSectionSettings'
+      || cachedRoute === 'TaxSettings'
+      || cachedRoute === 'ReceiptSettings'
+      || cachedRoute === 'DeliverySettings'
+      || cachedRoute === 'CodeSettings';
     const routePage = cachedRoute === 'AddProduct' && editingProduct
       ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
       : ROUTES[cachedRoute] || ROUTES.Dashboard;
@@ -704,6 +762,41 @@ function AdminApp() {
         </View>
       );
     }
+    if (cachedRoute === 'HomeSectionSettings') {
+      return (
+        <View style={styles.content}>
+          <HomeSectionSettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'TaxSettings') {
+      return (
+        <View style={styles.content}>
+          <TaxSettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'ReceiptSettings') {
+      return (
+        <View style={styles.content}>
+          <ReceiptSettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'DeliverySettings') {
+      return (
+        <View style={styles.content}>
+          <DeliverySettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
+    if (cachedRoute === 'CodeSettings') {
+      return (
+        <View style={styles.content}>
+          <CodeSettingsScreen onBack={() => navigate('Settings')} />
+        </View>
+      );
+    }
     if (cachedRoute === 'Profile') {
       return (
         <View style={styles.content}>
@@ -734,15 +827,10 @@ function AdminApp() {
     if (cachedRoute === 'Settings') {
       return (
         <View style={styles.content}>
-          <ImagePageHeader
-            title={ROUTES.Settings.title}
-            subtitle={ROUTES.Settings.subtitle}
-            backLabel="Back to More"
+          <AdminSettings
+            onNavigate={navigate}
             onBack={() => navigate('More')}
           />
-          <View className="flex-1 px-4">
-            <ModulePlaceholder title={ROUTES.Settings.title} />
-          </View>
         </View>
       );
     }
@@ -862,7 +950,7 @@ function AdminApp() {
     );
   }
 
-  if (!user || route === 'Login') {
+  if ((!user && !guestMode) || (user && route === 'Login')) {
     if (authScreen === 'register') {
       return (
         <Register
@@ -875,6 +963,7 @@ function AdminApp() {
     return (
       <Login
         onLogin={handleLogin}
+        onContinueAsGuest={handleContinueAsGuest}
         onRegister={() => {
           setAuthNotice('');
           setAuthIdentifier('');
@@ -887,12 +976,13 @@ function AdminApp() {
     );
   }
 
-  if (!isAdminRole(user.role)) {
+  if (!user || !isAdminRole(user.role)) {
     return (
       <UserApp
         user={user}
         onLogout={handleLogout}
         onUserUpdate={handleUserUpdate}
+        onRequireLogin={handleRequireLogin}
       />
     );
   }

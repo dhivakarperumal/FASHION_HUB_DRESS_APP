@@ -7,6 +7,12 @@ import {
   Text,
   View,
 } from 'react-native';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
+import InfoIcon from 'lucide-react-native/icons/info';
+import LogOutIcon from 'lucide-react-native/icons/log-out';
+import MailIcon from 'lucide-react-native/icons/mail';
+import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
+import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import api from '../../api';
 
 export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
@@ -41,26 +47,34 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
-        <Text className="text-2xl font-extrabold text-primary">More</Text>
-        <Text className="mt-1 text-sm text-muted">Your account and app options.</Text>
-
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Open account profile"
           onPress={() => onNavigate('Account')}
-          className="mt-5 flex-row items-center rounded-2xl bg-primary p-4"
+          className="flex-row items-center rounded-3xl border border-secondary/50 bg-primary-dark p-5 shadow-md"
         >
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-secondary">
-            <Text className="text-lg font-extrabold text-text">
+          <View className="h-14 w-14 items-center justify-center rounded-2xl border border-secondary/50 bg-secondary/15">
+            <Text className="text-xl font-extrabold text-secondary">
               {displayName.trim().charAt(0).toUpperCase() || 'U'}
             </Text>
           </View>
-          <View className="ml-3 flex-1">
-            <Text className="text-sm font-bold text-surface">{displayName}</Text>
-            <Text className="mt-1 text-xs text-surface/80">
-              {user?.email || 'View account details'}
+          <View className="ml-4 min-w-0 flex-1">
+            <Text className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-secondary">
+              Your account
             </Text>
+            <Text numberOfLines={1} className="mt-1 text-base font-extrabold text-surface">
+              {displayName}
+            </Text>
+            <View className="mt-1 flex-row items-center">
+              <MailIcon color="#E3CB93" size={13} strokeWidth={2} />
+              <Text numberOfLines={1} className="ml-1.5 flex-1 text-xs text-surface/80">
+                {user?.email || 'View account details'}
+              </Text>
+            </View>
           </View>
-          <Text className="text-xl font-bold text-surface">›</Text>
+          <View className="ml-2 h-9 w-9 items-center justify-center rounded-full border border-secondary/40 bg-surface/10">
+            <ChevronRightIcon color="#E3CB93" size={19} strokeWidth={2} />
+          </View>
         </Pressable>
 
         {refreshError ? (
@@ -73,21 +87,33 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
           <MoreLink
             title="My Account"
             description="Profile information and account details."
+            Icon={UserRoundIcon}
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('Account')}
           />
           <MoreLink
             title="About Us"
             description="Learn about our story, values, and team."
+            Icon={InfoIcon}
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('About')}
           />
           <MoreLink
             title="Contact Us"
             description="Get in touch with Fashion Hub & Dress Studio."
+            Icon={MailIcon}
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('Contact')}
           />
           <MoreLink
             title="Privacy Policy"
             description="Read how we handle your information."
+            Icon={ShieldCheckIcon}
+            iconColor="#7A284E"
+            iconBackground="bg-primary/10"
             onPress={() => onNavigate('Privacy')}
           />
         </View>
@@ -95,9 +121,10 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
         <Pressable
           accessibilityRole="button"
           onPress={() => setConfirmLogout(true)}
-          className="mt-6 min-h-12 items-center justify-center rounded-xl border border-danger/30 bg-surface"
+          className="mt-6 min-h-12 flex-row items-center justify-center rounded-2xl border border-primary/20 bg-primary/5"
         >
-          <Text className="text-sm font-bold text-danger">Sign out</Text>
+          <LogOutIcon color="#7A284E" size={17} strokeWidth={2} />
+          <Text className="ml-2 text-sm font-bold text-primary">Sign out</Text>
         </Pressable>
       </ScrollView>
 
@@ -136,18 +163,28 @@ export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
   );
 }
 
-function MoreLink({ title, description, onPress }) {
+function MoreLink({
+  title,
+  description,
+  Icon,
+  iconColor,
+  iconBackground,
+  onPress,
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="min-h-16 flex-row items-center rounded-2xl border border-border bg-surface px-4 py-3"
+      className="min-h-[76px] flex-row items-center rounded-2xl border border-border bg-surface px-4 py-3 shadow-sm active:bg-background"
     >
-      <View className="flex-1">
-        <Text className="text-sm font-bold text-text">{title}</Text>
-        <Text className="mt-1 text-xs text-muted">{description}</Text>
+      <View className={`h-11 w-11 items-center justify-center rounded-xl ${iconBackground}`}>
+        <Icon color={iconColor} size={20} strokeWidth={2} />
       </View>
-      <Text className="ml-3 text-xl font-bold text-primary">›</Text>
+      <View className="flex-1">
+        <Text className="ml-3 text-sm font-extrabold text-text">{title}</Text>
+        <Text className="ml-3 mt-1 text-xs leading-4 text-muted">{description}</Text>
+      </View>
+      <ChevronRightIcon color="#806F76" size={19} strokeWidth={2} />
     </Pressable>
   );
 }

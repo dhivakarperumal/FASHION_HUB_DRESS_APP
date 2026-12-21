@@ -298,11 +298,7 @@ export default function UserHeader({
   const handleToggleAccount = () => {
     if (!user) {
       closeAllMenus();
-      if (onLogout) {
-        onLogout();
-      } else {
-        onNavigate('Account');
-      }
+      onNavigate('Account');
       return;
     }
     closeSearch();
