@@ -277,10 +277,10 @@ function App() {
     <SafeAreaProvider>
       <SkeletonProvider>
         <ToastProvider>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
+          <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
           <AdminApp />
+        </ToastProvider>
       </SkeletonProvider>
-      </ToastProvider>
     </SafeAreaProvider>
   );
 }
