@@ -16,35 +16,30 @@ const SETTINGS_ITEMS = [
     title: 'Home Page Sections',
     description: 'Choose which sections appear on the homepage and set their order.',
     route: 'HomeSectionSettings',
-    label: 'Configure home sections',
     Icon: HouseIcon,
   },
   {
     title: 'Tax Settings',
     description: 'Set GST status, percentage, and inclusive or exclusive calculation.',
     route: 'TaxSettings',
-    label: 'Configure tax',
     Icon: PercentIcon,
   },
   {
     title: 'Receipt Settings',
     description: 'Manage the logo, studio details, and footer printed on receipts.',
     route: 'ReceiptSettings',
-    label: 'Configure receipt',
     Icon: ReceiptTextIcon,
   },
   {
     title: 'Delivery Charges',
     description: 'Set delivery pricing, service area, and estimated arrival time.',
     route: 'DeliverySettings',
-    label: 'Configure delivery',
     Icon: TruckIcon,
   },
   {
     title: 'Code Generation',
     description: 'Set prefixes, separators, and sequence length for new record codes.',
     route: 'CodeSettings',
-    label: 'Configure code generation',
     Icon: HashIcon,
   },
 ];
@@ -79,7 +74,7 @@ export default function AdminSettings({ onNavigate, onBack }) {
             </View>
           </View>
         </View>
-        {SETTINGS_ITEMS.map(({ title, description, route, label, Icon }) => (
+        {SETTINGS_ITEMS.map(({ title, description, route, Icon }) => (
           <Pressable
             key={route}
             accessibilityRole="button"
@@ -94,7 +89,6 @@ export default function AdminSettings({ onNavigate, onBack }) {
             <View className="ml-3 min-w-0 flex-1">
               <Text className="text-sm font-extrabold text-text">{title}</Text>
               <Text className="mt-1 text-xs leading-4 text-muted">{description}</Text>
-              <Text className="mt-2 text-[11px] font-bold text-primary">{label}</Text>
             </View>
             <ChevronRightIcon color={colors.primary} size={18} />
           </Pressable>
