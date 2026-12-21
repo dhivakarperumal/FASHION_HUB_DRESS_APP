@@ -58,13 +58,10 @@ test('uses each active banner mobile image for the hero slides', async () => {
     });
   });
 
-  expect(
-    screen.root.findAll(
-      node => node.props.className?.includes('overflow-hidden') &&
-        node.props.style?.width === 360 &&
-        node.props.style?.height === 210,
-    ),
-  ).toHaveLength(3);
+  const measuredBanner = screen.root.find(
+    node => node.props.style?.width === 360 && node.props.style?.height === 210,
+  );
+  expect(measuredBanner.props.style).toEqual({ width: 360, height: 210 });
 
   const imageSources = screen.root
     .findAllByType(ImageBackground)

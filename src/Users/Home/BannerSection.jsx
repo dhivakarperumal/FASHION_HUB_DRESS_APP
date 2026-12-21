@@ -21,7 +21,6 @@ export default function BannerSection({ onNavigate }) {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
   const [failedImages, setFailedImages] = useState({});
   const [retryKey, setRetryKey] = useState(0);
 
@@ -41,7 +40,6 @@ export default function BannerSection({ onNavigate }) {
         );
         if (active) {
           setBanners(availableBanners);
-          setActiveIndex(0);
           setFailedImages({});
         }
       } catch (requestError) {
@@ -58,11 +56,6 @@ export default function BannerSection({ onNavigate }) {
       active = false;
     };
   }, [retryKey]);
-
-  const showBanner = (index) => {
-    setActiveIndex(index);
-    bannerTrack.current?.scrollTo({ x: index * bannerWidth, animated: true });
-  };
 
   return (
     <View
@@ -103,12 +96,6 @@ export default function BannerSection({ onNavigate }) {
             snapToInterval={bannerWidth}
             decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(event) => {
-              const nextIndex = Math.round(
-                event.nativeEvent.contentOffset.x / bannerWidth,
-              );
-              setActiveIndex(nextIndex);
-            }}
           >
             {banners.map((banner, index) => {
               const image = getHomeImageUri(banner.mobile_image || banner.image);
@@ -144,24 +131,6 @@ export default function BannerSection({ onNavigate }) {
               );
             })}
           </ScrollView>
-          {banners.length > 1 ? (
-            <View className="mt-3 flex-row justify-center gap-2">
-              {banners.map((banner, index) => (
-                <Pressable
-                  key={banner.id ?? `banner-dot-${index}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show featured banner ${index + 1}`}
-                  accessibilityState={{ selected: activeIndex === index }}
-                  onPress={() => showBanner(index)}
-                  className={`rounded-full ${
-                    activeIndex === index
-                      ? 'h-2.5 w-9 bg-[#D79A00]'
-                      : 'h-2.5 w-2.5 bg-[#DFC3C5]'
-                  }`}
-                />
-              ))}
-            </View>
-          ) : null}
         </>
       ) : null}
     </View>
