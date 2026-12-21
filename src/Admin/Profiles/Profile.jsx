@@ -17,6 +17,7 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SaveIcon from 'lucide-react-native/icons/save';
 import ShieldCheckIcon from 'lucide-react-native/icons/shield-check';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 
@@ -69,6 +70,7 @@ function ProfileField({
 }
 
 export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpdate }) {
+  const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState(() => getProfile(user));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -143,26 +145,31 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
     || 'U';
 
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View className="w-full max-w-[760px] self-center px-4">
-        <View className="mb-5 flex-row items-center">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
-            className="mr-3 h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface active:opacity-70"
-          >
-            <ArrowLeftIcon color={colors.primary} size={20} />
-          </Pressable>
-          <View className="flex-1">
-            <Text className="text-xl font-extrabold text-primary-dark">My Profile</Text>
-            <Text className="mt-0.5 text-xs text-muted">Manage your account information</Text>
+    <View className="flex-1">
+      <View
+        className="mb-5 w-full border-b border-border bg-surface shadow-sm"
+        style={{ paddingTop: insets.top }}
+      >
+        <View className="min-h-[56px] w-full max-w-[1080px] flex-row items-center justify-between gap-3 self-center px-4 py-2">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={() => (onBack ? onBack() : onNavigate?.('More'))}
+              className="h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background active:opacity-75"
+            >
+              <ArrowLeftIcon color={colors.primary} size={20} />
+            </Pressable>
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="text-[18px] font-extrabold tracking-tight text-primary-dark">
+                My Profile
+              </Text>
+              <Text numberOfLines={1} className="mt-0.5 text-xs text-muted">
+                Manage your account information
+              </Text>
+            </View>
           </View>
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Refresh profile"
@@ -180,11 +187,20 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
                 .catch((requestError) => setError(requestError?.message || 'Could not refresh your profile information.'))
                 .finally(() => setLoading(false));
             }}
-            className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface active:opacity-70"
+            className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary active:opacity-80"
           >
-            <RefreshIcon color={colors.primary} size={18} />
+            <RefreshIcon color="#FFFFFF" size={18} />
           </Pressable>
         </View>
+      </View>
+
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-28 pt-5"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="w-full max-w-[760px] self-center px-4">
 
         <View className="mb-4 overflow-hidden rounded-2xl border border-primary/20 bg-primary p-5">
           <View className="flex-row items-center">
@@ -327,6 +343,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
           <Text className="ml-2 text-sm font-bold text-danger">Log out</Text>
         </Pressable>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
