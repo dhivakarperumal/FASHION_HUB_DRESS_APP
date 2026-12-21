@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -248,17 +248,18 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                   className="overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
                 >
                   {hasImage ? (
-                    <ImageBackground
-                      source={{ uri: image }}
-                      resizeMode="cover"
-                      className="flex-1"
-                      onError={() => {
-                        setFailedImages(current => ({
-                          ...current,
-                          [sourceIndex]: true,
-                        }));
-                      }}
-                    >
+                    <View accessibilityIgnoresInvertColors className="flex-1">
+                      <Image
+                        source={{ uri: image }}
+                        resizeMode="cover"
+                        style={styles.bannerImage}
+                        onError={() => {
+                          setFailedImages(current => ({
+                            ...current,
+                            [sourceIndex]: true,
+                          }));
+                        }}
+                      />
                       <View
                         pointerEvents="none"
                         className="absolute inset-0 overflow-hidden rounded-[17px]"
@@ -295,7 +296,7 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                         </Svg>
                       </View>
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
-                    </ImageBackground>
+                    </View>
                   ) : (
                     <View className="flex-1">
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
@@ -364,3 +365,11 @@ function BannerCopy({ banner, onNavigate }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bannerImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+});

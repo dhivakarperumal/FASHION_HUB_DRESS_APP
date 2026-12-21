@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
-  ImageBackground,
   Modal,
   Platform,
   Pressable,
@@ -336,13 +335,17 @@ export default function UserHeader({
 
   return (
     <>
-      <ImageBackground
-        source={require('../../Images/mobilebg.png')}
-        resizeMode="cover"
-        accessible={false}
+      <View
+        accessibilityIgnoresInvertColors
         style={{ height: insets.top + 64, marginTop: -insets.top }}
-        className="border-b border-[#D8A940]"
+        className="overflow-hidden border-b border-[#D8A940]"
       >
+        <Image
+          source={require('../../Images/mobilebg.png')}
+          resizeMode="cover"
+          accessible={false}
+          style={styles.headerBgImage}
+        />
         <PageContainer
           style={{ paddingTop: insets.top }}
           className="min-h-[64px] flex-1 flex-row items-center"
@@ -411,7 +414,7 @@ export default function UserHeader({
             </HeaderAction>
           </View>
         </PageContainer>
-      </ImageBackground>
+      </View>
 
       <Modal
         visible={searchOpen}
@@ -770,6 +773,11 @@ export default function UserHeader({
 }
 
 const styles = StyleSheet.create({
+  headerBgImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',

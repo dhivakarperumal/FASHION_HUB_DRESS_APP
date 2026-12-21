@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -105,14 +105,14 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
       ) : null}
       <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
         {image ? (
-          <ImageBackground
-            source={{ uri: image }}
-            resizeMode="cover"
-            className="flex-1"
-            imageStyle={styles.offerImage}
-          >
+          <View accessibilityIgnoresInvertColors className="flex-1">
+            <Image
+              source={{ uri: image }}
+              resizeMode="cover"
+              style={styles.offerImage}
+            />
             <OfferCopy banner={banner} onNavigate={onNavigate} />
-          </ImageBackground>
+          </View>
         ) : (
           <OfferCopy banner={banner} onNavigate={onNavigate} />
         )}
@@ -151,6 +151,9 @@ function OfferCopy({ banner, onNavigate }) {
 
 const styles = StyleSheet.create({
   offerImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
     opacity: 0.45,
   },
 });
