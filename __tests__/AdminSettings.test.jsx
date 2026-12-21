@@ -78,7 +78,6 @@ test('settings hub opens each requested separate settings page', () => {
     ['Tax Settings', 'TaxSettings'],
     ['Receipt Settings', 'ReceiptSettings'],
     ['Delivery Charges', 'DeliverySettings'],
-    ['Coupon Management', 'Coupons'],
   ]) {
     act(() => {
       screen.root.find(node => node.props.accessibilityLabel === label).props.onPress();

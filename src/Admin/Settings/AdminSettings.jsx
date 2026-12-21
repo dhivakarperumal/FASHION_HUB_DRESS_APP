@@ -5,7 +5,6 @@ import HouseIcon from 'lucide-react-native/icons/house';
 import PercentIcon from 'lucide-react-native/icons/percent';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import SettingsIcon from 'lucide-react-native/icons/settings-2';
-import TicketIcon from 'lucide-react-native/icons/ticket';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
@@ -39,13 +38,6 @@ const SETTINGS_ITEMS = [
     route: 'DeliverySettings',
     label: 'Configure delivery',
     Icon: TruckIcon,
-  },
-  {
-    title: 'Coupon Management',
-    description: 'Create and manage discount codes, validity, and eligibility.',
-    route: 'Coupons',
-    label: 'Manage coupons',
-    Icon: TicketIcon,
   },
 ];
 
