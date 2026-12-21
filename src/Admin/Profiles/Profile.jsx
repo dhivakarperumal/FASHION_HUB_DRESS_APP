@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   Pressable,
   ScrollView,
   Text,
@@ -78,6 +78,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -155,10 +156,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
   };
 
   const confirmLogout = () => {
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => onLogout?.() },
-    ]);
+    setLogoutConfirmOpen(true);
   };
 
   const initial = profile.name.trim().charAt(0).toUpperCase()
@@ -205,7 +203,10 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-28 pt-5"
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 8) + 96,
+          paddingTop: 20,
+        }}
         refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -346,14 +347,62 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
 
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Open logout confirmation"
           onPress={confirmLogout}
-          className="h-12 flex-row items-center justify-center rounded-xl border border-danger/30 bg-surface active:bg-danger/5"
+          className="mb-4 h-12 flex-row items-center justify-center rounded-xl border border-danger/30 bg-surface active:bg-danger/5"
         >
           <LogOutIcon color={colors.danger} size={18} />
           <Text className="ml-2 text-sm font-bold text-danger">Log out</Text>
         </Pressable>
       </View>
       </ScrollView>
+
+      <Modal
+        visible={logoutConfirmOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setLogoutConfirmOpen(false)}
+      >
+        <View className="flex-1 items-center justify-center bg-black/50 px-6">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss logout confirmation"
+            onPress={() => setLogoutConfirmOpen(false)}
+            className="absolute inset-0"
+          />
+          <View className="w-full max-w-[380px] items-center rounded-3xl border border-border bg-surface p-6 shadow-2xl">
+            <View className="h-14 w-14 items-center justify-center rounded-full bg-danger/10">
+              <LogOutIcon color={colors.danger} size={24} />
+            </View>
+            <Text className="mt-4 text-center text-xl font-black text-text">Log out?</Text>
+            <Text className="mt-2 text-center text-sm leading-6 text-muted">
+              Are you sure you want to log out of your account?
+            </Text>
+            <View className="mt-6 w-full flex-row gap-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancel logout"
+                onPress={() => setLogoutConfirmOpen(false)}
+                className="h-12 flex-1 items-center justify-center rounded-xl border border-border bg-surface active:opacity-75"
+              >
+                <Text className="text-sm font-bold text-text">Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Confirm logout"
+                onPress={() => {
+                  setLogoutConfirmOpen(false);
+                  onLogout?.();
+                }}
+                className="h-12 flex-1 items-center justify-center rounded-xl bg-danger active:opacity-80"
+              >
+                <Text className="text-sm font-extrabold text-surface">Log out</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

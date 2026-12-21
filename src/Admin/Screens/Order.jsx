@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -20,8 +19,8 @@ import ListIcon from 'lucide-react-native/icons/list';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
-import XIcon from 'lucide-react-native/icons/x';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
+import OrderStatusDialog from '../Orders/OrderStatusDialog';
 import { SkeletonList } from '../../Components/Skeleton';
 import api from '../../api';
 import { colors } from '../../theme/colors';
@@ -132,6 +131,7 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [statusSheet, setStatusSheet] = useState(null);
+  const [statusDialog, setStatusDialog] = useState(null);
   const [courierName, setCourierName] = useState('');
   const [courierNumber, setCourierNumber] = useState('');
   const [cancellationReason, setCancellationReason] = useState('');
@@ -210,12 +210,18 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
   ).length;
 
   const openStatusSheet = (order) => {
+    setStatusDialog(null);
     setSelectedOrder(order);
     setCourierName(order.courierName || '');
     setCourierNumber(order.courierNumber || '');
     setCancellationReason('');
     setCancellationNotes('');
     setStatusSheet(true);
+  };
+
+  const closeStatusSheet = () => {
+    setStatusSheet(false);
+    setSelectedOrder(null);
   };
 
   const updateStatus = async (status, details = {}) => {
@@ -241,9 +247,17 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
       )));
       setStatusSheet(false);
       setSelectedOrder(null);
-      Alert.alert('Order updated', `Status changed to ${status}.`);
+      setStatusDialog({
+        title: 'Order updated',
+        message: `Status changed to ${status}.`,
+        tone: 'success',
+      });
     } catch (error) {
-      Alert.alert('Could not update order', error?.message || 'Please try again.');
+      setStatusDialog({
+        title: 'Could not update order',
+        message: error?.message || 'Please try again.',
+        tone: 'error',
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -512,52 +526,18 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
         </View>
       )}
 
-      <Modal visible={Boolean(selectedOrder && !statusSheet)} transparent animationType="slide" onRequestClose={() => setSelectedOrder(null)} statusBarTranslucent>
-        {selectedOrder ? (
-          <View className="flex-1 justify-end">
-            <Pressable onPress={() => setSelectedOrder(null)} className="absolute inset-0 bg-black/50" />
-            <View className="rounded-t-[26px] bg-surface pb-4" style={{ maxHeight: height - insets.top - 12, marginTop: insets.top + 12 }}>
-              <View className="mt-2 h-1 w-[38px] self-center rounded-full bg-border" />
-              <View className="flex-row items-start justify-between px-5 py-4">
-                <View>
-                  <Text className="text-[10px] font-bold uppercase text-primary">Order Details</Text>
-                  <Text className="mt-1 text-xl font-black text-text">#{selectedOrder.orderNo}</Text>
-                </View>
-                <Pressable onPress={() => setSelectedOrder(null)} className="h-9 w-9 items-center justify-center rounded-full bg-background">
-                  <XIcon color={colors.muted} size={18} />
-                </Pressable>
-              </View>
-              <ScrollView className="px-5 pb-4">
-                {[
-                  ['Customer', selectedOrder.customerName],
-                  ['Phone', selectedOrder.customerPhone || '—'],
-                  ['Email', selectedOrder.customerEmail || '—'],
-                  ['Order type', selectedOrder.orderType],
-                  ['Status', selectedOrder.status],
-                  ['Payment', `${selectedOrder.paymentStatus} · ${selectedOrder.paymentMethod}`],
-                  ['Total', formatCurrency(selectedOrder.totalAmount)],
-                  ['Paid', formatCurrency(selectedOrder.paidAmount)],
-                  ['Balance due', formatCurrency(selectedOrder.balanceDue)],
-                  ['Date', formatDate(selectedOrder.createdAt)],
-                ].map(([label, value]) => (
-                  <View key={label} className="mb-3 rounded-xl border border-border bg-background p-3">
-                    <Text className="text-[10px] font-bold uppercase text-muted">{label}</Text>
-                    <Text className="mt-1 text-sm font-semibold text-text">{value}</Text>
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-        ) : null}
-      </Modal>
-
-      <Modal visible={Boolean(statusSheet)} transparent animationType="slide" onRequestClose={() => setStatusSheet(false)} statusBarTranslucent>
+      <Modal visible={Boolean(statusSheet)} transparent animationType="slide" onRequestClose={closeStatusSheet} statusBarTranslucent>
         {selectedOrder ? (
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             className="flex-1 justify-end"
           >
-            <Pressable onPress={() => setStatusSheet(false)} className="absolute inset-0 bg-black/50" />
+            <Pressable
+              accessibilityLabel="Dismiss status update"
+              accessibilityRole="button"
+              onPress={closeStatusSheet}
+              className="absolute inset-0 bg-black/50"
+            />
             <View
               className="rounded-t-[26px] bg-surface"
               style={{
@@ -590,7 +570,6 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
                         setStatusSheet('Cancelled');
                         return;
                       }
-                      setStatusSheet(false);
                       updateStatus(status);
                     }}
                     className="mb-2 h-12 items-center justify-center rounded-xl border border-border bg-background"
@@ -608,7 +587,11 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
                     <Pressable
                       onPress={() => {
                         if (!courierName.trim() || !courierNumber.trim()) {
-                          Alert.alert('Required', 'Enter courier name and tracking number.');
+                          setStatusDialog({
+                            title: 'Required',
+                            message: 'Enter courier name and tracking number.',
+                            tone: 'error',
+                          });
                           return;
                         }
                         updateStatus('Shipped', { courierName: courierName.trim(), courierNumber: courierNumber.trim() });
@@ -632,7 +615,11 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
                     <Pressable
                       onPress={() => {
                         if (!cancellationReason) {
-                          Alert.alert('Required', 'Select a cancellation reason.');
+                          setStatusDialog({
+                            title: 'Required',
+                            message: 'Select a cancellation reason.',
+                            tone: 'error',
+                          });
                           return;
                         }
                         updateStatus('Cancelled', { cancellationReason, cancellationNotes: cancellationNotes.trim() });
@@ -646,7 +633,12 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
               </ScrollView>
               {statusSheet === true ? (
                 <View className="border-t border-border px-5 py-4">
-                  <Pressable onPress={() => setStatusSheet(false)} className="h-11 items-center justify-center rounded-xl border border-border">
+                  <Pressable
+                    accessibilityLabel="Close status update"
+                    accessibilityRole="button"
+                    onPress={closeStatusSheet}
+                    className="h-11 items-center justify-center rounded-xl border border-border"
+                  >
                     <Text className="text-sm font-bold text-text">Close</Text>
                   </Pressable>
                 </View>
@@ -655,6 +647,7 @@ export default function Order({ onViewOrder, refreshRequest = 0, onRefreshComple
           </KeyboardAvoidingView>
         ) : null}
       </Modal>
+      <OrderStatusDialog dialog={statusDialog} onClose={() => setStatusDialog(null)} />
     </View>
   );
 }

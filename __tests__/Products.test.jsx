@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Image, Text } from 'react-native';
+import { Image, Modal, Text } from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import api from '../src/api';
@@ -107,6 +107,28 @@ test('loads products and opens product details', async () => {
     expect(renderer.root.findAllByProps({ accessibilityLabel: 'Edit product' }).length).toBeGreaterThan(0);
     expect(renderer.root.findAllByProps({ accessibilityLabel: 'Stock Update product' }).length).toBeGreaterThan(0);
     expect(renderer.root.findAllByProps({ accessibilityLabel: 'Delete product' }).length).toBeGreaterThan(0);
+    ReactTestRenderer.act(() => {
+      renderer.root.findAllByProps({ accessibilityLabel: 'Stock Update product' })[0].props.onPress();
+    });
+    expect(renderer.root.findByProps({ accessibilityLabel: 'New stock level' }).props.value).toBe('8');
+    ReactTestRenderer.act(() => {
+      renderer.root.findByProps({ accessibilityLabel: 'Decrease stock' }).props.onPress();
+    });
+    expect(renderer.root.findByProps({ accessibilityLabel: 'New stock level' }).props.value).toBe('7');
+    ReactTestRenderer.act(() => {
+      renderer.root.findByProps({ accessibilityLabel: 'Increase stock' }).props.onPress();
+    });
+    expect(renderer.root.findByProps({ accessibilityLabel: 'New stock level' }).props.value).toBe('8');
+    ReactTestRenderer.act(() => {
+      renderer.root.findByProps({ accessibilityLabel: 'New stock level' }).props.onChangeText('0');
+    });
+    expect(renderer.root.findByProps({ accessibilityLabel: 'Decrease stock' }).props.disabled).toBe(true);
+    ReactTestRenderer.act(() => {
+      renderer.root.findAllByType(Modal)
+        .find((modal) => modal.props.visible)
+        .props.onRequestClose();
+    });
+
     ReactTestRenderer.act(() => viewButton.props.onPress());
     expect(onViewProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 'product-1' }));
 

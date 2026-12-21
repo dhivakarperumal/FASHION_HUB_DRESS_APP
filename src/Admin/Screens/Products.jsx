@@ -17,7 +17,9 @@ import Edit2Icon from 'lucide-react-native/icons/square-pen';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import Grid2X2Icon from 'lucide-react-native/icons/grid-2x2';
 import ListIcon from 'lucide-react-native/icons/list';
+import MinusIcon from 'lucide-react-native/icons/minus';
 import PackageIcon from 'lucide-react-native/icons/package';
+import PlusIcon from 'lucide-react-native/icons/plus';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import GlobalSearchFilter from '../Components/GlobalSearchFilter/GlobalSearchFilter';
 import { SkeletonList } from '../../Components/Skeleton';
@@ -372,6 +374,14 @@ export default function Products({
     }
   };
 
+  const adjustStock = (delta) => {
+    setNewStock((current) => {
+      const value = Number(current);
+      const stock = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+      return String(Math.max(0, stock + delta));
+    });
+  };
+
   const refreshPrices = () => {
     Alert.alert(
       'Refresh product prices?',
@@ -405,6 +415,7 @@ export default function Products({
     setStockProduct(product);
     setNewStock(String(product.total_stock ?? 0));
   };
+  const canDecreaseStock = Number.isSafeInteger(Number(newStock)) && Number(newStock) > 0;
 
   return (
     <View className="w-full gap-4 pb-6">
@@ -637,12 +648,34 @@ export default function Products({
           <Text className="text-xs text-muted">
             {stockProduct?.name} · Current stock: {stockProduct?.total_stock ?? 0}
           </Text>
-          <FormField
-            label="New stock level"
-            value={newStock}
-            onChangeText={setNewStock}
-            keyboardType="number-pad"
-          />
+          <View className="flex-row items-end gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Decrease stock"
+              disabled={isUpdatingStock || !canDecreaseStock}
+              onPress={() => adjustStock(-1)}
+              className="mb-0.5 h-11 w-11 items-center justify-center rounded-xl border border-border bg-background disabled:opacity-40"
+            >
+              <MinusIcon color={colors.primary} size={17} />
+            </Pressable>
+            <View className="flex-1">
+              <FormField
+                label="New stock level"
+                value={newStock}
+                onChangeText={setNewStock}
+                keyboardType="number-pad"
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Increase stock"
+              disabled={isUpdatingStock}
+              onPress={() => adjustStock(1)}
+              className="mb-0.5 h-11 w-11 items-center justify-center rounded-xl border border-border bg-background disabled:opacity-40"
+            >
+              <PlusIcon color={colors.primary} size={17} />
+            </Pressable>
+          </View>
           <DialogActions
             primaryLabel={isUpdatingStock ? 'Updating…' : 'Save stock'}
             disabled={isUpdatingStock}

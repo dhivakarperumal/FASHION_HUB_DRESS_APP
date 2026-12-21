@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -20,9 +20,10 @@ import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import TruckIcon from 'lucide-react-native/icons/truck';
 import UserIcon from 'lucide-react-native/icons/user-round';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
+import OrderStatusDialog from './OrderStatusDialog';
 import useAdminRefresh from '../hooks/useAdminRefresh';
 import { SkeletonList } from '../../Components/Skeleton';
-import api from '../../api';
+import api, { API_BASE_URL } from '../../api';
 import { colors } from '../../theme/colors';
 
 const FORWARD_STATUSES = ['Order Placed', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Bill Completed'];
@@ -77,6 +78,93 @@ function parseArray(value) {
   }
 }
 
+function getOrderItemImage(item) {
+  const origin = API_BASE_URL.replace(/\/api\/?$/i, '');
+  const product = parseObject(item?.product || item?.product_details || item?.productDetails);
+  const source = item?.image_url
+    || item?.imageUrl
+    || item?.product_image_url
+    || item?.product_image
+    || item?.primary_image
+    || item?.image
+    || item?.image_path
+    || item?.thumbnail_url
+    || item?.thumbnail
+    || item?.product_images
+    || item?.images
+    || item?.photos
+    || product?.image_url
+    || product?.imageUrl
+    || product?.product_image_url
+    || product?.product_image
+    || product?.primary_image
+    || product?.image
+    || product?.image_path
+    || product?.thumbnail_url
+    || product?.thumbnail
+    || product?.product_images
+    || product?.images
+    || product?.photos;
+
+  const normalize = (value) => {
+    if (Array.isArray(value)) return value.map(normalize).find(Boolean) || null;
+    if (value && typeof value === 'object') {
+      return normalize(
+        value.url
+        || value.uri
+        || value.src
+        || value.secure_url
+        || value.image_url
+        || value.image
+        || value.path,
+      );
+    }
+    if (typeof value !== 'string' || !value.trim()) return null;
+    const image = value.trim();
+    if (image.startsWith('[') || image.startsWith('{')) {
+      try {
+        return normalize(JSON.parse(image));
+      } catch {
+        return null;
+      }
+    }
+    if (/^\/\//.test(image)) return `https:${image}`;
+    const appHostedImage = image.match(
+      /^https?:\/\/(?:localhost|127\.0\.0\.1|10\.0\.2\.2|qdress\.qtechx\.com)(?::\d+)?(\/.*)?$/i,
+    );
+    if (appHostedImage) return `${origin}${appHostedImage[1] || '/'}`;
+    if (/^(https?:|data:|file:|content:|ph:|asset:|blob:)/i.test(image)) {
+      return image.replace(/ /g, '%20');
+    }
+    return `${origin}/${image.replace(/^\/+/, '').replace(/ /g, '%20')}`;
+  };
+
+  return normalize(source);
+}
+
+function OrderItemImage({ item }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUri = getOrderItemImage(item);
+
+  if (imageUri && !imageFailed) {
+    return (
+      <Image
+        accessibilityLabel={`Image of ${item.product_name || 'product'}`}
+        onError={() => setImageFailed(true)}
+        resizeMode="cover"
+        source={{ uri: imageUri }}
+        className="h-12 w-12 rounded-xl bg-background"
+      />
+    );
+  }
+
+  return (
+    <View className="h-12 w-12 items-center justify-center rounded-xl bg-background">
+      <PackageIcon color={colors.primary} size={18} />
+    </View>
+  );
+}
+
 function getAvailableStatuses(status) {
   const normalized = String(status || 'Order Placed').toLowerCase();
   if (['cancelled', 'canceled', 'delivered', 'bill completed', 'completed'].includes(normalized)) return [];
@@ -95,6 +183,7 @@ export default function Orderdetails({ order, onNavigate }) {
   const [loadError, setLoadError] = useState('');
   const [updating, setUpdating] = useState(false);
   const [statusSheet, setStatusSheet] = useState(false);
+  const [statusDialog, setStatusDialog] = useState(null);
   const [courierName, setCourierName] = useState('');
   const [courierNumber, setCourierNumber] = useState('');
   const [cancellationReason, setCancellationReason] = useState('');
@@ -192,9 +281,17 @@ export default function Orderdetails({ order, onNavigate }) {
         cancellation_notes: extra.cancellationNotes ?? current.cancellation_notes,
       }));
       setStatusSheet(false);
-      Alert.alert('Order updated', `Status changed to ${status}.`);
+      setStatusDialog({
+        title: 'Order updated',
+        message: `Status changed to ${status}.`,
+        tone: 'success',
+      });
     } catch (error) {
-      Alert.alert('Could not update order', error?.message || 'Please try again.');
+      setStatusDialog({
+        title: 'Could not update order',
+        message: error?.message || 'Please try again.',
+        tone: 'error',
+      });
     } finally {
       setUpdating(false);
     }
@@ -262,7 +359,12 @@ export default function Orderdetails({ order, onNavigate }) {
                 <View className="mt-2 flex-row items-center justify-between gap-3">
                   <Text className="flex-1 text-xl font-black text-surface">Order #{details.orderNumber}</Text>
                   {availableStatuses.length > 0 ? (
-                    <Pressable onPress={() => setStatusSheet(true)} className="rounded-full border border-surface/20 bg-surface/10 px-3.5 py-2 active:opacity-80">
+                    <Pressable
+                      accessibilityLabel="Update order status"
+                      accessibilityRole="button"
+                      onPress={() => setStatusSheet(true)}
+                      className="rounded-full border border-surface/20 bg-surface/10 px-3.5 py-2 active:opacity-80"
+                    >
                       <Text className="text-[11px] font-bold text-surface">Update Status</Text>
                     </Pressable>
                   ) : null}
@@ -327,9 +429,7 @@ export default function Orderdetails({ order, onNavigate }) {
           const price = Number(item.price) || 0;
           return (
             <View key={`${item.product_id || item.product_name}-${index}`} className="mt-3 flex-row items-center border-t border-border pt-3">
-              <View className="h-12 w-12 items-center justify-center rounded-xl bg-background">
-                <PackageIcon color={colors.primary} size={18} />
-              </View>
+              <OrderItemImage item={item} />
               <View className="ml-3 flex-1">
                 <Text className="text-sm font-bold text-text">{item.product_name || 'Product'}</Text>
                 <Text className="mt-1 text-[10px] text-muted">
@@ -392,7 +492,7 @@ export default function Orderdetails({ order, onNavigate }) {
       </ScrollView>
 
       {details ? (
-        <Modal visible={statusSheet} transparent animationType="slide" onRequestClose={() => setStatusSheet(false)} statusBarTranslucent>
+        <Modal visible={Boolean(statusSheet)} transparent animationType="slide" onRequestClose={() => setStatusSheet(false)} statusBarTranslucent>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             className="flex-1 justify-end"
@@ -407,9 +507,26 @@ export default function Orderdetails({ order, onNavigate }) {
               }}
             >
               <View className="mt-2 h-1 w-[38px] self-center rounded-full bg-border" />
-              <View className="px-5 py-4">
-                <Text className="text-[10px] font-bold uppercase text-primary">Update Order Status</Text>
-                <Text className="mt-1 text-lg font-black text-text">#{details.orderNumber}</Text>
+              <View className="flex-row items-center justify-between border-b border-border px-5 py-4">
+                <View className="flex-1">
+                  <Text className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                    {statusSheet === 'Shipped'
+                      ? 'Shipment details'
+                      : statusSheet === 'Cancelled'
+                        ? 'Cancellation details'
+                        : 'Update order status'}
+                  </Text>
+                  <Text className="mt-1 text-lg font-black text-text">#{details.orderNumber}</Text>
+                  <Text className="mt-1 text-xs text-muted">Current status: {normalizedStatus}</Text>
+                </View>
+                <Pressable
+                  accessibilityLabel="Close status update"
+                  accessibilityRole="button"
+                  onPress={() => setStatusSheet(false)}
+                  className="ml-3 h-9 w-9 items-center justify-center rounded-full bg-background"
+                >
+                  <Text className="text-base font-bold text-muted">×</Text>
+                </Pressable>
               </View>
               <ScrollView
                 className="px-5"
@@ -417,32 +534,66 @@ export default function Orderdetails({ order, onNavigate }) {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                {availableStatuses.map((status) => (
+                {statusSheet === true ? availableStatuses.map((status) => (
                   <Pressable
+                    accessibilityLabel={`Select order status ${status}`}
+                    accessibilityRole="button"
                     key={status}
                     disabled={updating}
                     onPress={() => {
-                      if (status !== 'Shipped' && status !== 'Cancelled') {
-                        setStatusSheet(false);
-                        updateStatus(status);
+                      if (status === 'Shipped' || status === 'Cancelled') {
+                        setStatusSheet(status);
+                        return;
                       }
+                      setStatusSheet(false);
+                      updateStatus(status);
                     }}
-                    className="mb-2 h-12 items-center justify-center rounded-xl border border-border bg-background"
+                    className={`mb-2 rounded-xl border p-4 active:opacity-75 ${
+                      status === 'Cancelled'
+                        ? 'border-danger/20 bg-danger/5'
+                        : 'border-border bg-background'
+                    }`}
                   >
-                    <Text className="text-sm font-bold text-primary">{status}</Text>
+                    <Text className={`text-sm font-bold ${
+                      status === 'Cancelled' ? 'text-danger' : 'text-primary'
+                    }`}>{status}</Text>
+                    <Text className="mt-1 text-xs leading-5 text-muted">
+                      {status === 'Shipped'
+                        ? 'Add courier and tracking information.'
+                        : status === 'Cancelled'
+                          ? 'Choose a reason and add optional notes.'
+                          : `Change this order to ${status.toLowerCase()}.`}
+                    </Text>
                   </Pressable>
-                ))}
-                {availableStatuses.includes('Shipped') ? (
-                  <View className="mt-2">
+                )) : null}
+                {statusSheet === 'Shipped' && availableStatuses.includes('Shipped') ? (
+                  <View className="py-4">
+                    <Text className="mb-4 text-xs leading-5 text-muted">
+                      Add the delivery provider and tracking number to mark this order as shipped.
+                    </Text>
                     <Text className="mb-1.5 text-xs font-bold text-text">Courier Name *</Text>
-                    <TextInput value={courierName} onChangeText={setCourierName} placeholder="Courier name" placeholderTextColor={colors.muted} className="mb-3 h-12 rounded-xl border border-border px-4 text-sm text-text" />
+                    <TextInput accessibilityLabel="Courier name" value={courierName} onChangeText={setCourierName} placeholder="Courier name" placeholderTextColor={colors.muted} className="mb-3 h-12 rounded-xl border border-border bg-background px-4 text-sm text-text" />
                     <Text className="mb-1.5 text-xs font-bold text-text">Tracking Number *</Text>
-                    <TextInput value={courierNumber} onChangeText={setCourierNumber} placeholder="Tracking number" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border px-4 text-sm text-text" />
+                    <TextInput accessibilityLabel="Tracking number" value={courierNumber} onChangeText={setCourierNumber} placeholder="Tracking number" placeholderTextColor={colors.muted} className="h-12 rounded-xl border border-border bg-background px-4 text-sm text-text" />
                     <Pressable
+                      accessibilityLabel="Back to status options"
+                      accessibilityRole="button"
+                      onPress={() => setStatusSheet(true)}
+                      className="mt-4 h-11 items-center justify-center rounded-xl border border-border"
+                    >
+                      <Text className="text-sm font-bold text-text">Back to statuses</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityLabel="Mark order as shipped"
+                      accessibilityRole="button"
                       disabled={updating}
                       onPress={() => {
                         if (!courierName.trim() || !courierNumber.trim()) {
-                          Alert.alert('Required', 'Enter courier name and tracking number.');
+                          setStatusDialog({
+                            title: 'Required',
+                            message: 'Enter courier name and tracking number.',
+                            tone: 'error',
+                          });
                           return;
                         }
                         updateStatus('Shipped', { courierName: courierName.trim(), courierNumber: courierNumber.trim() });
@@ -453,20 +604,35 @@ export default function Orderdetails({ order, onNavigate }) {
                     </Pressable>
                   </View>
                 ) : null}
-                {availableStatuses.includes('Cancelled') ? (
-                  <View className="mt-2">
+                {statusSheet === 'Cancelled' && availableStatuses.includes('Cancelled') ? (
+                  <View className="py-4">
+                    <Text className="mb-4 text-xs leading-5 text-muted">
+                      Select a cancellation reason before confirming this change.
+                    </Text>
                     <Text className="mb-1.5 text-xs font-bold text-text">Cancellation Reason *</Text>
                     {CANCELLATION_REASONS.map((reason) => (
-                      <Pressable key={reason} onPress={() => setCancellationReason(reason)} className={`mb-2 h-10 justify-center rounded-lg border px-3 ${cancellationReason === reason ? 'border-danger bg-danger' : 'border-border bg-surface'}`}>
-                        <Text className={`text-xs font-bold ${cancellationReason === reason ? 'text-surface' : 'text-muted'}`}>{reason}</Text>
+                      <Pressable key={reason} onPress={() => setCancellationReason(reason)} className={`mb-2 h-11 justify-center rounded-xl border px-3 ${cancellationReason === reason ? 'border-danger bg-danger/10' : 'border-border bg-background'}`}>
+                        <Text className={`text-xs font-bold ${cancellationReason === reason ? 'text-danger' : 'text-muted'}`}>{reason}</Text>
                       </Pressable>
                     ))}
-                    <TextInput value={cancellationNotes} onChangeText={setCancellationNotes} placeholder="Notes (optional)" placeholderTextColor={colors.muted} multiline textAlignVertical="top" className="mt-2 min-h-20 rounded-xl border border-border px-4 py-3 text-sm text-text" />
+                    <TextInput value={cancellationNotes} onChangeText={setCancellationNotes} placeholder="Notes (optional)" placeholderTextColor={colors.muted} multiline textAlignVertical="top" className="mt-2 min-h-20 rounded-xl border border-border bg-background px-4 py-3 text-sm text-text" />
+                    <Pressable
+                      accessibilityLabel="Back to status options"
+                      accessibilityRole="button"
+                      onPress={() => setStatusSheet(true)}
+                      className="mt-4 h-11 items-center justify-center rounded-xl border border-border"
+                    >
+                      <Text className="text-sm font-bold text-text">Back to statuses</Text>
+                    </Pressable>
                     <Pressable
                       disabled={updating}
                       onPress={() => {
                         if (!cancellationReason) {
-                          Alert.alert('Required', 'Select a cancellation reason.');
+                          setStatusDialog({
+                            title: 'Required',
+                            message: 'Select a cancellation reason.',
+                            tone: 'error',
+                          });
                           return;
                         }
                         updateStatus('Cancelled', { cancellationReason, cancellationNotes: cancellationNotes.trim() });
@@ -482,6 +648,7 @@ export default function Orderdetails({ order, onNavigate }) {
           </KeyboardAvoidingView>
         </Modal>
       ) : null}
+      <OrderStatusDialog dialog={statusDialog} onClose={() => setStatusDialog(null)} />
     </View>
   );
 }

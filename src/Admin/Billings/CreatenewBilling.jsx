@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -19,6 +18,7 @@ import MinusIcon from 'lucide-react-native/icons/minus';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import PackageIcon from 'lucide-react-native/icons/package';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
+import SearchIcon from 'lucide-react-native/icons/search';
 import Trash2Icon from 'lucide-react-native/icons/trash-2';
 import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import XIcon from 'lucide-react-native/icons/x';
@@ -448,7 +448,15 @@ function ChoiceButton({ label, value, placeholder, onPress, disabled = false }) 
   );
 }
 
-function SelectionSheet({ visible, title, items, onClose, onSelect }) {
+function SelectionSheet({
+  visible,
+  title,
+  items,
+  onClose,
+  onSelect,
+  variant = 'default',
+}) {
+  const isCustomerPicker = variant === 'customer';
   const [query, setQuery] = useState('');
   const filteredItems = items.filter((item) => (
     `${item.label} ${item.detail || ''}`.toLowerCase().includes(query.trim().toLowerCase())
@@ -475,34 +483,140 @@ function SelectionSheet({ visible, title, items, onClose, onSelect }) {
         />
         <View className="max-h-[78%] rounded-t-[26px] bg-surface px-5 pb-8 pt-3">
           <View className="mb-4 h-1 w-[38px] self-center rounded-full bg-border" />
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-lg font-extrabold text-primary-dark">{title}</Text>
+          <View className="mb-4 flex-row items-center justify-between gap-3">
+            <View className="min-w-0 flex-1">
+              <Text className="text-lg font-extrabold text-primary-dark">{title}</Text>
+              {isCustomerPicker ? (
+                <Text className="mt-1 text-xs text-muted">
+                  {items.length} saved {items.length === 1 ? 'customer' : 'customers'}
+                </Text>
+              ) : null}
+            </View>
             <Pressable accessibilityLabel="Close" onPress={onClose} className="p-2">
               <XIcon color={colors.muted} size={20} />
             </Pressable>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {filteredItems.map((item) => (
-              <Pressable
-                accessibilityRole="button"
-                key={String(item.value)}
-                onPress={() => {
-                  onSelect(item);
-                  onClose();
-                }}
-                className="mb-2 flex-row items-center justify-between rounded-xl border border-border bg-background px-3.5 py-3.5"
-              >
-                <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="text-sm font-bold text-text">{item.label}</Text>
-                  {item.detail ? (
-                    <Text numberOfLines={1} className="mt-1 text-xs text-muted">{item.detail}</Text>
-                  ) : null}
-                </View>
-                {item.selected ? <CheckIcon color={colors.primary} size={18} /> : null}
-              </Pressable>
-            ))}
+          {isCustomerPicker ? (
+            <View className="mb-3 min-h-12 flex-row items-center gap-2 rounded-xl border border-border bg-background px-3">
+              <SearchIcon color={colors.muted} size={17} />
+              <TextInput
+                accessibilityLabel="Search saved customers"
+                autoCapitalize="none"
+                onChangeText={setQuery}
+                placeholder="Search name, phone, or email"
+                placeholderTextColor={colors.muted}
+                value={query}
+                className="min-w-0 flex-1 py-2.5 text-sm text-text"
+              />
+              {query ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear customer search"
+                  onPress={() => setQuery('')}
+                  className="h-8 w-8 items-center justify-center rounded-full"
+                >
+                  <XIcon color={colors.muted} size={15} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          <ScrollView
+            className="shrink"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {filteredItems.map((item) => {
+              if (!isCustomerPicker) {
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={String(item.value)}
+                    onPress={() => {
+                      onSelect(item);
+                      onClose();
+                    }}
+                    className="mb-2 flex-row items-center justify-between rounded-xl border border-border bg-background px-3.5 py-3.5"
+                  >
+                    <View className="min-w-0 flex-1">
+                      <Text numberOfLines={1} className="text-sm font-bold text-text">
+                        {item.label}
+                      </Text>
+                      {item.detail ? (
+                        <Text numberOfLines={1} className="mt-1 text-xs text-muted">
+                          {item.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {item.selected ? <CheckIcon color={colors.primary} size={18} /> : null}
+                  </Pressable>
+                );
+              }
+
+              const initials = String(item.label)
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part.charAt(0))
+                .join('')
+                .toUpperCase() || 'C';
+
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select customer ${item.label}`}
+                  accessibilityState={{ selected: Boolean(item.selected) }}
+                  key={String(item.value)}
+                  onPress={() => {
+                    onSelect(item);
+                    onClose();
+                  }}
+                  className={`mb-2 flex-row items-center gap-3 rounded-xl border px-3.5 py-3 ${
+                    item.selected
+                      ? 'border-primary/35 bg-primary/5'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  <View className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                    item.selected ? 'bg-primary' : 'bg-[#F4E9ED]'
+                  }`}>
+                    <Text className={`text-xs font-extrabold ${
+                      item.selected ? 'text-surface' : 'text-primary'
+                    }`}>
+                      {initials}
+                    </Text>
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    <Text numberOfLines={1} className="text-sm font-bold text-text">
+                      {item.label}
+                    </Text>
+                    {item.detail ? (
+                      <Text numberOfLines={1} className="mt-1 text-xs text-muted">
+                        {item.detail}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {item.selected ? (
+                    <View className="h-7 w-7 items-center justify-center rounded-full bg-primary">
+                      <CheckIcon color={colors.surface} size={15} strokeWidth={2.5} />
+                    </View>
+                  ) : (
+                    <View className="h-5 w-5 rounded-full border border-border" />
+                  )}
+                </Pressable>
+              );
+            })}
             {filteredItems.length === 0 ? (
-              <Text className="py-8 text-center text-sm text-muted">No matching options.</Text>
+              <View className="items-center rounded-xl bg-background px-4 py-8">
+                <UserRoundIcon color={colors.muted} size={23} />
+                <Text className="mt-2 text-sm font-bold text-text">
+                  {isCustomerPicker ? 'No customers found' : 'No matching options'}
+                </Text>
+                <Text className="mt-1 text-center text-xs text-muted">
+                  {isCustomerPicker
+                    ? 'Try another name, phone number, or email.'
+                    : 'Try a different search.'}
+                </Text>
+              </View>
             ) : null}
           </ScrollView>
         </View>
@@ -525,6 +639,70 @@ function Section({ title, subtitle, Icon, children }) {
       </View>
       <View className="gap-4 p-4">{children}</View>
     </View>
+  );
+}
+
+function BillCreatedDialog({ bill, onCancel, onViewBills }) {
+  const alreadyExists = Boolean(bill?.alreadyExists);
+
+  return (
+    <Modal
+      animationType="fade"
+      onRequestClose={onCancel}
+      statusBarTranslucent
+      transparent
+      visible={Boolean(bill)}
+    >
+      <View className="flex-1 items-center justify-center bg-black/55 px-6">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss bill confirmation"
+          className="absolute inset-0"
+          onPress={onCancel}
+        />
+        <View className="w-full max-w-[420px] rounded-3xl border border-border bg-surface p-6 shadow-2xl">
+          <View className="h-14 w-14 items-center justify-center self-center rounded-full bg-success/10">
+            <CheckIcon color={colors.success} size={27} strokeWidth={2.5} />
+          </View>
+          <Text className="mt-4 text-center text-xl font-black text-text">
+            {alreadyExists ? 'Bill already exists' : 'Bill created'}
+          </Text>
+          <Text className="mt-2 text-center text-sm leading-6 text-muted">
+            {alreadyExists
+              ? 'This take order already has a bill.'
+              : 'Your bill has been created successfully.'}
+          </Text>
+          {bill?.orderNo ? (
+            <View className="mt-4 rounded-xl border border-border bg-background px-4 py-3">
+              <Text className="text-center text-[10px] font-bold uppercase tracking-wider text-muted">
+                Bill number
+              </Text>
+              <Text className="mt-1 text-center text-base font-extrabold text-primary">
+                {bill.orderNo}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mt-6 flex-row gap-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel bill confirmation"
+              onPress={onCancel}
+              className="h-12 flex-1 items-center justify-center rounded-xl border border-border bg-surface active:opacity-75"
+            >
+              <Text className="text-sm font-bold text-text">Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="View bills"
+              onPress={onViewBills}
+              className="h-12 flex-1 items-center justify-center rounded-xl bg-primary active:opacity-80"
+            >
+              <Text className="text-sm font-extrabold text-surface">View Bills</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -557,6 +735,7 @@ export default function CreatenewBilling({ onNavigate }) {
   const [phoneLookupLoading, setPhoneLookupLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [billSuccess, setBillSuccess] = useState(null);
 
   useEffect(() => {
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
@@ -908,13 +1087,10 @@ export default function CreatenewBilling({ onNavigate }) {
       };
       const { data } = await api.post('/billings', payload);
       resetForm();
-      Alert.alert(
-        'Bill created',
-        data?.already_exists
-          ? 'This take order already has a bill.'
-          : `Bill created successfully${data?.order_no ? `: ${data.order_no}` : '.'}`,
-        [{ text: 'View Bills', onPress: () => onNavigate?.('Billing') }],
-      );
+      setBillSuccess({
+        alreadyExists: Boolean(data?.already_exists),
+        orderNo: data?.order_no || '',
+      });
     } catch (error) {
       setSaveError(error?.response?.data?.message || error?.message || 'Could not save the bill.');
     } finally {
@@ -1207,7 +1383,19 @@ export default function CreatenewBilling({ onNavigate }) {
       ) : null}
 
       {currentStep === 2 ? (
-        <Section title="Preview bill" subtitle="Review products and totals before adding customer details." Icon={ReceiptTextIcon}>
+        <View className="mb-4 gap-3">
+          <View className="flex-row items-center gap-3 px-1">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary">
+              <ReceiptTextIcon color={colors.surface} size={19} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="text-base font-extrabold text-text">Preview bill</Text>
+              <Text className="mt-1 text-xs text-muted">
+                Review products before adding customer details.
+              </Text>
+            </View>
+          </View>
+
           <View className="rounded-xl border border-border bg-background p-4">
             <Text className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Customer</Text>
             <Text className="mt-1 text-sm font-bold text-text">
@@ -1236,41 +1424,58 @@ export default function CreatenewBilling({ onNavigate }) {
                 <View className="min-w-0 flex-1">
                   <Text className="text-sm font-bold text-text">{product.product_name}</Text>
                   <Text className="mt-1 text-xs text-muted">
-                    Qty {product.quantity}
                     {[product.color && `Color: ${product.color}`, product.size && `Size: ${product.size}`]
                       .filter(Boolean).map((detail) => ` · ${detail}`).join('')}
                   </Text>
+                  <Text className="mt-1 text-[10px] font-semibold text-muted">
+                    {formatCurrency(product.price)} each
+                  </Text>
                 </View>
-                <Text className="text-sm font-bold text-text">
-                  {formatCurrency(product.price * product.quantity)}
-                </Text>
+                <View className="items-end gap-2">
+                  <View className="flex-row items-center gap-2">
+                    <Text className="text-sm font-bold text-text">
+                      {formatCurrency(product.price * product.quantity)}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${product.product_name}`}
+                      onPress={() => setCart((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                      className="h-7 w-7 items-center justify-center rounded-lg bg-danger/10"
+                    >
+                      <Trash2Icon color={colors.danger} size={14} />
+                    </Pressable>
+                  </View>
+                  <View className="flex-row items-center gap-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Decrease quantity for ${product.product_name}`}
+                      disabled={product.quantity <= 1}
+                      onPress={() => changeQuantity(index, -1)}
+                      className="h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-40"
+                    >
+                      <MinusIcon color={colors.primary} size={14} />
+                    </Pressable>
+                    <Text
+                      accessibilityLabel={`Quantity for ${product.product_name}`}
+                      className="min-w-4 text-center text-xs font-bold text-text"
+                    >
+                      {product.quantity}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Increase quantity for ${product.product_name}`}
+                      disabled={product.stock != null && product.quantity >= product.stock}
+                      onPress={() => changeQuantity(index, 1)}
+                      className="h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-40"
+                    >
+                      <PlusIcon color={colors.primary} size={14} />
+                    </Pressable>
+                  </View>
+                </View>
               </View>
             ))}
           </View>
-
-          <View className="gap-2 rounded-xl bg-background p-4">
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-muted">Subtotal</Text>
-              <Text className="text-sm font-semibold text-text">{formatCurrency(subtotal)}</Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-muted">Discount</Text>
-              <Text className="text-sm font-semibold text-text">−{formatCurrency(parsedDiscount)}</Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-muted">GST ({gstRate}%, {taxMode})</Text>
-              <Text className="text-sm font-semibold text-text">{formatCurrency(gst)}</Text>
-            </View>
-            <View className="mt-1 flex-row justify-between border-t border-border pt-3">
-              <Text className="text-base font-extrabold text-text">Total bill</Text>
-              <Text className="text-lg font-black text-primary">{formatCurrency(total)}</Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-muted">Collected now · {paymentMethod}</Text>
-              <Text className="text-sm font-semibold text-text">{formatCurrency(cashCollected)}</Text>
-            </View>
-          </View>
-        </Section>
+        </View>
       ) : null}
 
       {saveError ? (
@@ -1445,6 +1650,7 @@ export default function CreatenewBilling({ onNavigate }) {
         items={customerItems}
         onClose={() => setShowCustomerPicker(false)}
         onSelect={selectCustomer}
+        variant="customer"
       />
       <SelectionSheet
         visible={showPaymentPicker}
@@ -1460,11 +1666,20 @@ export default function CreatenewBilling({ onNavigate }) {
       </View>
       </ScrollView>
 
+      <BillCreatedDialog
+        bill={billSuccess}
+        onCancel={() => setBillSuccess(null)}
+        onViewBills={() => {
+          setBillSuccess(null);
+          onNavigate?.('Billing');
+        }}
+      />
+
       <View
         className="absolute bottom-0 left-0 right-0 z-20 border-t border-border bg-surface px-4 pt-3 shadow-lg"
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
-        <View className="w-full max-w-[1080px] self-center flex-row gap-3">
+        <View className={`w-full max-w-[1080px] self-center flex-row ${currentStep === 3 ? 'gap-2' : 'gap-3'}`}>
           {currentStep > 1 ? (
             <Pressable
               accessibilityRole="button"
@@ -1472,10 +1687,10 @@ export default function CreatenewBilling({ onNavigate }) {
                 setSaveError('');
                 setCurrentStep((step) => step - 1);
               }}
-              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface"
+              className={`h-12 ${currentStep === 3 ? 'flex-[0.85]' : 'flex-1'} flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface`}
             >
               <ArrowLeftIcon color={colors.primary} size={17} />
-              <Text className="text-sm font-bold text-primary">Back</Text>
+              <Text numberOfLines={1} className="text-xs font-bold text-primary">Back</Text>
             </Pressable>
           ) : null}
           {currentStep === 1 ? (
@@ -1506,9 +1721,9 @@ export default function CreatenewBilling({ onNavigate }) {
               accessibilityRole="button"
               accessibilityLabel="Continue to summary"
               onPress={continueToSummary}
-              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
+              className={`h-12 ${currentStep === 3 ? 'flex-[1.5]' : 'flex-1'} flex-row items-center justify-center gap-2 rounded-xl bg-primary`}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit className="text-sm font-bold text-surface">
+              <Text numberOfLines={1} adjustsFontSizeToFit className="text-[13px] font-bold text-surface">
                 Continue to summary
               </Text>
             </Pressable>
@@ -1516,6 +1731,7 @@ export default function CreatenewBilling({ onNavigate }) {
           {currentStep === 4 ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Save bill"
               disabled={saving}
               onPress={saveBill}
               className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"

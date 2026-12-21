@@ -1,0 +1,65 @@
+import React from 'react';
+import ReactTestRenderer, { act } from 'react-test-renderer';
+import { expect, jest, test } from '@jest/globals';
+import { Modal, Text } from 'react-native';
+import api from '../src/api';
+import Order from '../src/Admin/Screens/Order';
+
+jest.mock('../src/api', () => ({
+  __esModule: true,
+  default: { get: jest.fn(), put: jest.fn() },
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../src/Admin/Components/GlobalSearchFilter/GlobalSearchFilter', () => () => null);
+jest.mock('lucide-react-native/icons/calendar-days', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/check', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/chevron-right', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/circle-alert', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/clipboard-list', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/grid-2x2', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/list', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/receipt-text', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/refresh-cw', () => ({ __esModule: true, default: () => null }));
+jest.mock('lucide-react-native/icons/shopping-bag', () => ({ __esModule: true, default: () => null }));
+
+test('closing status update does not open an order details bottom sheet', async () => {
+  api.get.mockResolvedValue({
+    data: [{
+      id: 42,
+      order_no: 'FH-42',
+      order_status: 'Packed',
+      customer_name: 'Test Customer',
+      customer: { phone: '9876543210' },
+      total_amount: 1250,
+      paid_amount: 0,
+      created_at: '2026-01-01',
+    }],
+  });
+  const onViewOrder = jest.fn();
+  let renderer;
+
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <Order onViewOrder={onViewOrder} />,
+    );
+    await Promise.resolve();
+  });
+
+  act(() => {
+    renderer.root.findByProps({ accessibilityLabel: 'Update status for order FH-42' }).props.onPress();
+  });
+  expect(renderer.root.findAllByType(Modal).some((modal) => modal.props.visible)).toBe(true);
+
+  act(() => {
+    renderer.root.findByProps({ accessibilityLabel: 'Close status update' }).props.onPress();
+  });
+  expect(renderer.root.findAllByType(Modal).some((modal) => modal.props.visible)).toBe(false);
+  expect(renderer.root.findAllByType(Text).some((text) => text.props.children === 'Order Details')).toBe(false);
+
+  act(() => {
+    renderer.root.findByProps({ accessibilityLabel: 'View details for order FH-42' }).props.onPress();
+  });
+  expect(onViewOrder).toHaveBeenCalledWith(expect.objectContaining({ orderNo: 'FH-42' }));
+});
