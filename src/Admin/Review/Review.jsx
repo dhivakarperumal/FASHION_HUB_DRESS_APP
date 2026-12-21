@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import MessageIcon from 'lucide-react-native/icons/message-square';
 import RefreshIcon from 'lucide-react-native/icons/refresh-cw';
 import SearchIcon from 'lucide-react-native/icons/search';
@@ -209,9 +210,9 @@ export default function Review({ onNavigate, onBack }) {
   };
 
   const statsCards = [
-    { label: 'Total Reviews', value: stats?.total_reviews || 0, color: '#7A1F5C' },
-    { label: 'Avg Rating', value: stats?.average_rating || 0, color: '#B45309' },
-    { label: 'Pending', value: stats?.pending_count || 0, color: '#BE123C' },
+    { label: 'Total Reviews', value: stats?.total_reviews || 0, sub: 'All customer feedback', icon: MessageIcon, color: colors.primary, iconBgClass: 'bg-primary', glowClass: 'bg-primary/10', borderClass: 'border-primary/20', pillBgClass: 'bg-primary/10', pillTextClass: 'text-primary' },
+    { label: 'Avg Rating', value: stats?.average_rating || 0, sub: 'Average review score', icon: StarIcon, color: colors.warning, iconBgClass: 'bg-warning', glowClass: 'bg-warning/10', borderClass: 'border-warning/20', pillBgClass: 'bg-warning/10', pillTextClass: 'text-warning' },
+    { label: 'Pending', value: stats?.pending_count || 0, sub: 'Awaiting moderation', icon: MessageIcon, color: colors.danger, iconBgClass: 'bg-danger', glowClass: 'bg-danger/10', borderClass: 'border-danger/20', pillBgClass: 'bg-danger/10', pillTextClass: 'text-danger' },
   ];
 
   return (
@@ -254,13 +255,42 @@ export default function Review({ onNavigate, onBack }) {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-[1080px] self-center px-4">
-      <View className={width >= 700 ? 'flex-row gap-3' : 'gap-3'}>
-        {statsCards.map((card) => (
-          <View key={card.label} className={`${width >= 700 ? 'flex-1' : 'w-full'} min-h-24 justify-between rounded-2xl p-4`} style={{ backgroundColor: card.color }}>
-            <Text className="text-3xl font-black text-surface">{card.value}</Text>
-            <Text className="mt-3 text-xs font-bold uppercase tracking-wider text-surface">{card.label}</Text>
-          </View>
-        ))}
+      <View className="flex-row flex-wrap justify-between gap-y-3">
+        {statsCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <View
+              key={card.label}
+              className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm w-[48.5%] ${card.borderClass}`}
+            >
+              <View pointerEvents="none" className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${card.glowClass}`} />
+              <View pointerEvents="none" className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${card.glowClass}`} />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${card.iconBgClass}`}>
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90">
+                  <ChevronRightIcon color={card.color} size={15} strokeWidth={2.4} />
+                </View>
+              </View>
+
+              <View className="z-10 mt-3.5">
+                <Text numberOfLines={1} className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted">{card.label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="mt-1 text-[24px] font-black tracking-tight text-primary-dark">
+                  {card.value}
+                </Text>
+              </View>
+
+              <View className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${card.pillBgClass}`}>
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${card.iconBgClass}`} />
+                <Text numberOfLines={1} className={`shrink text-[10px] font-bold ${card.pillTextClass}`}>
+                  {card.sub}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <View className="mt-4 flex-row items-center gap-2">

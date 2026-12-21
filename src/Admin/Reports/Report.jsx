@@ -6,9 +6,9 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import ArrowLeftIcon from 'lucide-react-native/icons/arrow-left';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import AlertCircleIcon from 'lucide-react-native/icons/circle-alert';
 import BarChartIcon from 'lucide-react-native/icons/chart-bar';
 import CalendarIcon from 'lucide-react-native/icons/calendar-days';
@@ -125,7 +125,6 @@ function displayValue(row, column) {
 }
 
 export default function Report({ onNavigate, onBack }) {
-  const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState('orders');
   const [search, setSearch] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -290,15 +289,49 @@ export default function Report({ onNavigate, onBack }) {
         </View>
       </View>
 
-      <View className={width >= 700 ? 'mt-4 flex-row flex-wrap gap-3' : 'mt-4 gap-3'}>
-        {cards.map(([label, value, kind]) => (
-          <View key={label} className={`${width >= 700 ? 'w-[48%]' : 'w-full'} min-h-24 justify-between rounded-2xl border border-border bg-surface p-4`}>
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</Text>
-            <Text className="mt-2 text-xl font-black text-primary">
-              {kind === 'currency' ? formatCurrency(value) : Number(value || 0).toLocaleString('en-IN')}
-            </Text>
-          </View>
-        ))}
+      <View className="mt-4 flex-row flex-wrap justify-between gap-y-3">
+        {cards.map(([label, value, kind], index) => {
+          const palettes = [
+            { color: colors.primary, iconBgClass: 'bg-primary', glowClass: 'bg-primary/10', borderClass: 'border-primary/20', pillBgClass: 'bg-primary/10', pillTextClass: 'text-primary' },
+            { color: colors.success, iconBgClass: 'bg-success', glowClass: 'bg-success/10', borderClass: 'border-success/20', pillBgClass: 'bg-success/10', pillTextClass: 'text-success' },
+            { color: colors.info, iconBgClass: 'bg-info', glowClass: 'bg-info/10', borderClass: 'border-info/20', pillBgClass: 'bg-info/10', pillTextClass: 'text-info' },
+            { color: colors.warning, iconBgClass: 'bg-warning', glowClass: 'bg-warning/10', borderClass: 'border-warning/20', pillBgClass: 'bg-warning/10', pillTextClass: 'text-warning' },
+          ];
+          const palette = palettes[index % palettes.length];
+          const Icon = TABS.find((tab) => tab.id === activeTab)?.icon || BarChartIcon;
+          return (
+            <View
+              key={label}
+              className={`relative min-h-[144px] justify-between overflow-hidden rounded-[22px] border bg-surface p-3.5 shadow-sm w-[48.5%] ${palette.borderClass}`}
+            >
+              <View pointerEvents="none" className={`absolute -right-7 -top-7 h-24 w-24 rounded-full ${palette.glowClass}`} />
+              <View pointerEvents="none" className={`absolute -bottom-8 -right-4 h-16 w-16 rounded-full opacity-60 ${palette.glowClass}`} />
+
+              <View className="z-10 flex-row items-center justify-between">
+                <View className={`h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${palette.iconBgClass}`}>
+                  <Icon color={colors.surface} size={20} strokeWidth={2.2} />
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/90">
+                  <ChevronRightIcon color={palette.color} size={15} strokeWidth={2.4} />
+                </View>
+              </View>
+
+              <View className="z-10 mt-3.5">
+                <Text numberOfLines={1} className="text-[11px] font-bold uppercase tracking-[0.4px] text-muted">{label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className="mt-1 text-[24px] font-black tracking-tight text-primary-dark">
+                  {kind === 'currency' ? formatCurrency(value) : Number(value || 0).toLocaleString('en-IN')}
+                </Text>
+              </View>
+
+              <View className={`z-10 mt-2.5 max-w-full flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1 ${palette.pillBgClass}`}>
+                <View className={`h-1.5 w-1.5 shrink-0 rounded-full ${palette.iconBgClass}`} />
+                <Text numberOfLines={1} className={`shrink text-[10px] font-bold ${palette.pillTextClass}`}>
+                  {kind === 'currency' ? 'Report amount' : 'Report count'}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       {statusBreakdown.length > 0 ? (
