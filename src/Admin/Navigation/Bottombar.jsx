@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Image,
+  ImageBackground,
   Modal,
   Pressable,
   Text,
@@ -29,10 +30,8 @@ const TABS = [
 ];
 
 const QUICK_ACTIONS = [
-  { label: 'Add Product', destination: 'AddProduct', icon: 'products' },
-  { label: 'Create Bill', destination: 'Billing', icon: 'billing' },
-  { label: 'Add Order', destination: 'AddOrder', icon: 'orders' },
-  { label: 'Add Customer', destination: 'AddCustomer', icon: 'customer' },
+  { label: 'View All Bills', destination: 'Billing', icon: 'billing' },
+  { label: 'Create New Bill', destination: 'CreateBill', icon: 'billing' },
 ];
 
 const ACTIVE_TAB_BY_ROUTE = {
@@ -48,6 +47,7 @@ const ACTIVE_TAB_BY_ROUTE = {
   AddCustomer: 'More',
   Customers: 'More',
   Billing: 'More',
+  CreateBill: 'More',
   TopTagOffers: 'More',
   BannerManagement: 'More',
   Coupons: 'More',
@@ -112,21 +112,28 @@ function MenuSheet({ visible, title, subtitle, items, onClose, onSelect, insets 
               <Text className="text-2xl leading-[27px] text-muted">×</Text>
             </Pressable>
           </View>
-          <View className="gap-2">
+          <View className="flex-row gap-3">
             {items.map((item) => (
               <Pressable
                 key={item.destination}
                 accessibilityRole="button"
                 onPress={() => onSelect(item)}
-                className="min-h-14 flex-row items-center rounded-[14px] bg-background px-3 active:opacity-70"
+                className="min-h-24 flex-1 items-center justify-center overflow-hidden rounded-[14px] border border-secondary/30 px-2 py-3 active:opacity-70"
               >
-                <View className="mr-3 h-[38px] w-[38px] items-center justify-center rounded-xl bg-background">
-                  <NavigationIcon name={item.icon} color={colors.secondary} size={22} />
+                <ImageBackground
+                  source={require('../../Images/header.png')}
+                  resizeMode="cover"
+                  className="absolute inset-0"
+                  accessible={false}
+                >
+                  <View className="absolute inset-0 bg-primary-dark/70" />
+                </ImageBackground>
+                <View className="z-10 mb-2 h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15">
+                  <NavigationIcon name={item.icon} color={colors.surface} size={22} />
                 </View>
-                <Text className="flex-1 text-sm font-semibold text-primary">
+                <Text className="z-10 text-center text-xs font-semibold text-surface">
                   {item.label}
                 </Text>
-                <Text className="ml-2 text-[26px] leading-7 text-muted">›</Text>
               </Pressable>
             ))}
           </View>
@@ -167,6 +174,7 @@ export default function Bottombar({
     const activeKey = activeDestination === 'Orders' || activeDestination === 'AddOrder'
       ? 'Order'
       : activeDestination === 'Billing'
+        || activeDestination === 'CreateBill'
         ? 'More'
         : activeDestination;
     navigate(item.destination, activeKey);
@@ -209,7 +217,7 @@ export default function Bottombar({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open quick actions"
-              accessibilityHint="Add a product, create a bill, add an order, or add a customer"
+              accessibilityHint="View all bills or create a new bill"
               onPress={() => setOpenMenu('quick')}
               className="h-[76px] min-w-0 flex-1 -mt-[25px] items-center justify-start active:opacity-80 active:scale-95"
             >

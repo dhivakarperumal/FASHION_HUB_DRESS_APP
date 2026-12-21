@@ -4,10 +4,12 @@ import {
   AppState,
   Image,
   Pressable,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import ArrowUpRightIcon from 'lucide-react-native/icons/arrow-up-right';
 import CalendarDaysIcon from 'lucide-react-native/icons/calendar-days';
 import ChartNoAxesColumnIncreasingIcon from 'lucide-react-native/icons/chart-no-axes-column-increasing';
@@ -16,7 +18,6 @@ import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import ClipboardListIcon from 'lucide-react-native/icons/clipboard-list';
 import PackageIcon from 'lucide-react-native/icons/package';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
-import RefreshCwIcon from 'lucide-react-native/icons/refresh-cw';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingBagIcon from 'lucide-react-native/icons/shopping-bag';
 import SparklesIcon from 'lucide-react-native/icons/sparkles';
@@ -348,6 +349,8 @@ export default function Home({ onNavigate }) {
     1,
     ...revenueTrends.map((item) => Number(item.revenue) || 0),
   );
+  const heroWidth = Math.min(width - 32, 1080);
+  const heroHeight = Math.min(Math.max(Math.round(heroWidth / 2.83), 124), 190);
   const activeFilterLabel = FILTERS.find((f) => f.id === datePreset)?.label || 'All time';
   const dateLabel = new Intl.DateTimeFormat('en-IN', {
     weekday: 'short',
@@ -357,96 +360,83 @@ export default function Home({ onNavigate }) {
   }).format(new Date());
 
   return (
-    <View className="mt-4 w-full gap-5 pb-6">
-      {/* Editorial Boutique Hero Card */}
-      <View className="overflow-hidden rounded-3xl bg-primary-dark p-5 shadow-md">
+    <View className="mt-3.5 w-full gap-5 pb-6">
+      {/* Clear Photo Boutique Welcome Banner */}
+      <View
+        className="relative overflow-hidden rounded-3xl border border-secondary/35 bg-[#FFF7F0] shadow-md"
+        style={{ minHeight: heroHeight }}
+      >
         <Image
           source={require('../../Images/welcome.png')}
           resizeMode="cover"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: '100%',
-            height: '100%',
-          }}
+          style={styles.heroImage}
           accessible={false}
         />
-        <View
-          pointerEvents="none"
-          className="absolute inset-0 bg-primary-dark/70"
-        />
-        <View className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-primary/45" />
-        <View className="absolute -bottom-20 -right-10 h-56 w-56 rounded-full border-[26px] border-secondary/15" />
+        <View pointerEvents="none" style={styles.heroFade}>
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <Defs>
+              <LinearGradient id="heroCreamFade" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor="#FFF7F0" stopOpacity="0.94" />
+                <Stop offset="34%" stopColor="#FFF7F0" stopOpacity="0.82" />
+                <Stop offset="50%" stopColor="#FFF7F0" stopOpacity="0.28" />
+                <Stop offset="60%" stopColor="#FFF7F0" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100" height="100" fill="url(#heroCreamFade)" />
+          </Svg>
+        </View>
 
-        <View className="z-10 flex-row flex-wrap items-center justify-between gap-2">
-          <View className="flex-row items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
-            <SparklesIcon color={colors['secondary-light']} size={13} />
-            <Text className="text-[10px] font-extrabold tracking-[1.1px] text-secondary-light">
-              DRESS STUDIO ADMIN
+        <View className="z-10 w-[56%] flex-1 justify-between py-3 pl-3.5 pr-1">
+          <View>
+            <View className="flex-row items-center gap-1">
+              <SparklesIcon color={colors['secondary-dark']} size={10} />
+              <Text
+                numberOfLines={1}
+                className="text-[9px] font-extrabold tracking-[0.9px] text-secondary-dark"
+              >
+                DRESS STUDIO ADMIN
+              </Text>
+            </View>
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 text-[21px] font-extrabold leading-[25px] tracking-[-0.4px] text-primary-dark"
+            >
+              Fashion Hub
+            </Text>
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 text-[10.5px] font-medium leading-[14px] text-primary/75"
+            >
+              {dateLabel}
             </Text>
           </View>
 
-          <View className="flex-row items-center gap-2">
+          <View className="mt-2 flex-row items-center">
             <View
-              className={`flex-row items-center gap-1.5 rounded-full px-2.5 py-1.5 ${
-                hasError ? 'bg-danger' : 'border border-white/15 bg-white/10'
+              className={`min-h-[24px] flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${
+                hasError
+                  ? 'border-danger bg-danger'
+                  : 'border-secondary/35 bg-white/85'
               }`}
             >
               <View
-                className={`h-2 w-2 rounded-full ${
-                  hasError ? 'bg-white' : 'bg-[#6EE7B7]'
+                className={`h-1.5 w-1.5 rounded-full ${
+                  hasError ? 'bg-white' : 'bg-success'
                 }`}
               />
-              <Text className="text-[10px] font-bold text-surface">
-                {hasError ? 'Offline' : 'Live · 30s'}
+              <Text
+                className={`text-[9.5px] font-bold ${
+                  hasError ? 'text-white' : 'text-primary-dark'
+                }`}
+              >
+                {hasError ? 'Offline' : 'Live'}
               </Text>
             </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Refresh dashboard data"
-              disabled={isRefreshing}
-              onPress={refreshNow}
-              className="min-h-[30px] flex-row items-center justify-center gap-1.5 rounded-full border border-secondary/40 bg-secondary/20 px-3 py-1 active:opacity-75 disabled:opacity-60"
-            >
-              {isRefreshing ? (
-                <ActivityIndicator color={colors['secondary-light']} size="small" />
-              ) : (
-                <RefreshCwIcon color={colors['secondary-light']} size={13} />
-              )}
-              <Text className="text-[11px] font-bold text-secondary-light">Refresh</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View className="z-10 mt-5 flex-row items-center justify-between gap-3">
-          <View className="min-w-0 flex-1">
-            <Text className="text-xs font-semibold tracking-[0.3px] text-[#EAD2DC]">
-              Studio Pulse &amp; Overview
-            </Text>
-            <Text className="mt-1 text-[28px] font-extrabold leading-9 tracking-[-0.5px] text-white">
-              Fashion Hub
-            </Text>
-            <Text className="mt-1.5 max-w-[340px] text-[13px] leading-[19px] text-[#E6CCD6]">
-              Curate your dress catalog, monitor custom orders, and track boutique billing in real time.
-            </Text>
-          </View>
-
-          <View className="h-[68px] w-[68px] items-center justify-center rounded-2xl border border-white/15 bg-white/10">
-            <ShirtIcon color={colors['secondary-light']} size={36} strokeWidth={1.6} />
-          </View>
-        </View>
-
-        <View className="z-10 mt-5 flex-row flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5">
-          <Text className="text-[10px] font-extrabold tracking-[1.4px] text-secondary-light">
-            STYLE · CRAFT · ELEGANCE
-          </Text>
-          <View className="flex-row items-center gap-1.5">
-            <CalendarDaysIcon color="#EAD2DC" size={13} />
-            <Text className="text-[11px] font-semibold text-[#EAD2DC]">{dateLabel}</Text>
           </View>
         </View>
       </View>
@@ -1015,3 +1005,14 @@ function ProductRow({ product, onPress }) {
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  heroImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+  heroFade: {
+    ...StyleSheet.absoluteFill,
+  },
+});

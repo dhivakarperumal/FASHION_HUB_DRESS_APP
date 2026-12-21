@@ -23,6 +23,8 @@ import './global.css';
 import Bottombar from './src/Admin/Navigation/Bottombar';
 import Home from './src/Admin/Screens/Home';
 import Products from './src/Admin/Screens/Products';
+import Billing from './src/Admin/Screens/Billing';
+import CreatenewBilling from './src/Admin/Billings/CreatenewBilling';
 import AddProducts from './src/Admin/Products/AddProducts';
 import ProductsDetails from './src/Admin/Products/ProductsDetails';
 import Topheader from './src/Admin/Navigation/Topheader';
@@ -93,6 +95,10 @@ const ROUTES = {
   Billing: {
     title: 'Billing',
     subtitle: 'Manage bills and invoices.',
+  },
+  CreateBill: {
+    title: 'Create New Bill',
+    subtitle: 'Add customer and product details to a new invoice.',
   },
   Orders: {
     title: 'Orders',
@@ -201,6 +207,7 @@ const ACTIVE_TAB_BY_ROUTE: Partial<Record<Route, string>> = {
   AddProduct: 'Products',
   ProductDetails: 'Products',
   Billing: 'More',
+  CreateBill: 'More',
   Orders: 'Order',
   AddOrder: 'Order',
   OrderDetails: 'Order',
@@ -572,6 +579,7 @@ function AdminApp() {
         style={styles.content}
         contentContainerStyle={[
           styles.contentContainer,
+          cachedRoute === 'Dashboard' && styles.dashboardContentContainer,
           hideRouteHeading && styles.productFormContentContainer,
           cachedRoute === 'AddProduct' && {
             paddingBottom: insets.bottom + 24,
@@ -596,6 +604,10 @@ function AdminApp() {
               onEditProduct={editProduct}
               onViewProduct={showProductDetails}
             />
+          ) : cachedRoute === 'Billing' ? (
+            <Billing onNavigate={navigate} onViewOrder={showOrderDetails} />
+          ) : cachedRoute === 'CreateBill' ? (
+            <CreatenewBilling onNavigate={navigate} />
           ) : cachedRoute === 'AddProduct' ? (
             <AddProducts onNavigate={navigate} user={user} product={editingProduct} />
           ) : cachedRoute === 'More' ? (
@@ -916,6 +928,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 26,
     paddingBottom: 112,
+  },
+  dashboardContentContainer: {
+    paddingTop: 0,
   },
   productFormContentContainer: {
     paddingTop: 0,
