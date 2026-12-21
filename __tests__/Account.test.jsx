@@ -126,3 +126,29 @@ test('refreshes profile and orders when pulling on the Orders tab', async () => 
     api.get.mock.calls.filter(([path]) => path === '/orders/my'),
   ).toHaveLength(initialOrderRequests + 1);
 });
+
+test('does not apply a special visual style to the active account tab', async () => {
+  let renderer;
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <Account
+        user={{ id: 8, name: 'Customer' }}
+        initialSection="profile"
+      />,
+    );
+    await Promise.resolve();
+  });
+
+  const tabs = renderer.root.findAll(
+    node => node.props.accessibilityRole === 'tab',
+  );
+  const quickLinkTabs = tabs.slice(0, 4);
+  expect(quickLinkTabs[0].props.accessibilityState.selected).toBe(true);
+  quickLinkTabs.forEach(tab => {
+    expect(tab.props.className).toContain('border-secondary-light');
+    expect(tab.props.className).not.toContain('bg-secondary-light/25');
+    expect(tab.props.className).not.toContain('border-secondary ');
+  });
+
+  act(() => renderer.unmount());
+});
