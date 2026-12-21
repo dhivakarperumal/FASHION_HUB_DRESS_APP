@@ -6,6 +6,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
 
 const SECTIONS = [
   {
@@ -104,12 +106,15 @@ export default function PrivacyPolicy({ onNavigate }) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
+      <PageHeader title="Privacy Policy" />
+
+      <PageContainer className="pt-4">
       <View className="rounded-2xl bg-primary p-4">
         <Text className="text-lg font-extrabold text-surface">Your Privacy Matters</Text>
         <Text className="mt-2 text-sm leading-6 text-surface/90">
@@ -152,6 +157,7 @@ export default function PrivacyPolicy({ onNavigate }) {
       >
         <Text className="text-sm font-bold text-surface">Contact Us</Text>
       </Pressable>
+      </PageContainer>
     </ScrollView>
   );
 }

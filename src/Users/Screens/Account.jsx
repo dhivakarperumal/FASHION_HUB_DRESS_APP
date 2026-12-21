@@ -20,8 +20,17 @@ import PencilIcon from 'lucide-react-native/icons/pencil';
 import PhoneIcon from 'lucide-react-native/icons/phone';
 import api from '../../api';
 import { colors } from '../../theme/colors';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductImageUri } from '../utils/catalog';
+import {
+  getCachedData,
+  hasCachedData,
+  ordersMyCacheKey,
+  profileMeCacheKey,
+  setCachedData,
+} from '../utils/screenCache';
 import ProfileChangePassword from './Profile/ProfileChangePassword';
 import ProfileAddresses from './Profile/ProfileAddresses';
 import ProfileInformation from './Profile/ProfileInformation';
@@ -81,13 +90,23 @@ export default function Account({
   onUserUpdate,
   onSectionChange,
 }) {
-  const [profile, setProfile] = useState(user || {});
-  const [profileLoading, setProfileLoading] = useState(true);
+  const userId = user?.user_id ?? user?.id;
+  const profileKey = profileMeCacheKey(userId);
+  const ordersKey = ordersMyCacheKey(userId);
+  const [profile, setProfile] = useState(() => ({
+    ...(user || {}),
+    ...(getCachedData(profileKey) || {}),
+  }));
+  const [profileLoading, setProfileLoading] = useState(
+    () => !hasCachedData(profileKey),
+  );
   const [profileError, setProfileError] = useState('');
   const [profileRetryKey, setProfileRetryKey] = useState(0);
   const [activeSection, setActiveSection] = useState(initialSection);
-  const [orders, setOrders] = useState([]);
-  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [orders, setOrders] = useState(() => getCachedData(ordersKey) || []);
+  const [ordersLoading, setOrdersLoading] = useState(
+    () => !hasCachedData(ordersKey),
+  );
   const [ordersError, setOrdersError] = useState('');
   const [ordersRetryKey, setOrdersRetryKey] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState('');
@@ -130,6 +149,13 @@ export default function Account({
   };
 
   useEffect(() => {
+    const isInitialLoad = !profileRetryKey && !refreshToken;
+    if (isInitialLoad && hasCachedData(profileKey)) {
+      setProfile(current => ({ ...current, ...getCachedData(profileKey) }));
+      setProfileLoading(false);
+      return undefined;
+    }
+
     let active = true;
     setProfileLoading(true);
     setProfileError('');
@@ -139,6 +165,7 @@ export default function Account({
         if (!data?.user || typeof data.user !== 'object') {
           throw new TypeError('The profile response was invalid.');
         }
+        setCachedData(profileKey, data.user);
         if (active) setProfile(current => ({ ...current, ...data.user }));
       })
       .catch(error => {
@@ -156,10 +183,24 @@ export default function Account({
     return () => {
       active = false;
     };
-  }, [finishRefresh, profileRetryKey, refreshToken]);
+  }, [finishRefresh, profileKey, profileRetryKey, refreshToken]);
 
   useEffect(() => {
     if (!['orders', 'track'].includes(activeSection)) return undefined;
+    const isInitialLoad = !ordersRetryKey && !refreshToken;
+    if (isInitialLoad && hasCachedData(ordersKey)) {
+      const cachedOrders = getCachedData(ordersKey);
+      setOrders(cachedOrders);
+      if (activeSection === 'orders' && cachedOrders.length) {
+        const firstOrder = cachedOrders[0];
+        setSelectedOrderId(current =>
+          current || String(firstOrder.id ?? firstOrder.order_no ?? 0),
+        );
+      }
+      setOrdersLoading(false);
+      return undefined;
+    }
+
     let active = true;
     setOrdersLoading(true);
     setOrdersError('');
@@ -169,6 +210,7 @@ export default function Account({
         if (!Array.isArray(data)) {
           throw new TypeError('The orders response was invalid.');
         }
+        setCachedData(ordersKey, data);
         if (active) {
           setOrders(data);
           if (activeSection === 'orders' && data.length) {
@@ -194,10 +236,12 @@ export default function Account({
     return () => {
       active = false;
     };
-  }, [activeSection, finishRefresh, ordersRetryKey, refreshToken]);
+  }, [activeSection, finishRefresh, ordersKey, ordersRetryKey, refreshToken]);
 
   const handleProfileChange = async updatedProfile => {
-    setProfile(current => ({ ...current, ...updatedProfile }));
+    const mergedProfile = { ...profile, ...updatedProfile };
+    setCachedData(profileKey, mergedProfile);
+    setProfile(mergedProfile);
     await onUserUpdate?.(updatedProfile);
   };
 
@@ -224,13 +268,16 @@ export default function Account({
     <>
       <ScrollView
         className="flex-1"
-        contentContainerClassName="pb-10 pt-4"
+        contentContainerClassName="pb-10"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
         }
       >
+        <PageHeader title="My Account" />
+
+        <PageContainer className="pt-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
@@ -404,6 +451,7 @@ export default function Account({
             Sign out of your account
           </Text>
         </Pressable>
+        </PageContainer>
       </ScrollView>
 
       <Modal

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -9,14 +9,29 @@ import {
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 export default function OfferBanner({ onNavigate, refreshKey }) {
-  const [banner, setBanner] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_BANNERS_OFFER) ?? null,
+  );
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_BANNERS_OFFER),
+  );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_BANNERS_OFFER)) {
+      return undefined;
+    }
+
     let active = true;
     setError('');
 
@@ -28,7 +43,9 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
         const activeBanner = data.find(
           (item) => item?.active && item?.type === 'offer' && item?.image,
         );
-        if (active) setBanner(activeBanner || null);
+        const resolved = activeBanner || null;
+        setCachedData(CACHE_KEYS.HOME_BANNERS_OFFER, resolved);
+        if (active) setBanner(resolved);
       })
       .catch((requestError) => {
         if (active) setError(requestError?.message || 'Could not load the special offer.');
@@ -88,14 +105,14 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
       ) : null}
       <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
         {image ? (
-          <ImageBackground
-            source={{ uri: image }}
-            resizeMode="cover"
-            className="flex-1"
-            imageStyle={styles.offerImage}
-          >
+          <View accessibilityIgnoresInvertColors className="flex-1">
+            <Image
+              source={{ uri: image }}
+              resizeMode="cover"
+              style={styles.offerImage}
+            />
             <OfferCopy banner={banner} onNavigate={onNavigate} />
-          </ImageBackground>
+          </View>
         ) : (
           <OfferCopy banner={banner} onNavigate={onNavigate} />
         )}
@@ -134,6 +151,9 @@ function OfferCopy({ banner, onNavigate }) {
 
 const styles = StyleSheet.create({
   offerImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
     opacity: 0.45,
   },
 });

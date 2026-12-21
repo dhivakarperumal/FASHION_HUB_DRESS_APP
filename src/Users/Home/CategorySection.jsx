@@ -12,15 +12,25 @@ import useAutoScrollCarousel from '../hooks/useAutoScrollCarousel';
 import { getCategoryImage } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 import ShowcaseHeading from './ShowcaseHeading';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
 const AUTO_SCROLL_INTERVAL = 2500;
 export default function CategorySection({ onNavigate, refreshKey }) {
   const { width: screenWidth } = useWindowDimensions();
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_CATEGORIES) || [],
+  );
   const [carouselWidth, setCarouselWidth] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_CATEGORIES),
+  );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const effectiveWidth =
@@ -35,6 +45,11 @@ export default function CategorySection({ onNavigate, refreshKey }) {
       : categories;
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_CATEGORIES)) {
+      return undefined;
+    }
+
     let active = true;
 
     const loadCategories = async () => {
@@ -50,6 +65,7 @@ export default function CategorySection({ onNavigate, refreshKey }) {
             category?.name &&
             String(category.status || 'Active').toLowerCase() === 'active',
         );
+        setCachedData(CACHE_KEYS.HOME_CATEGORIES, availableCategories);
         if (active) setCategories(availableCategories);
       } catch (requestError) {
         if (active) {

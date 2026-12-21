@@ -3,6 +3,7 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import CategorySection from '../src/Users/Home/CategorySection';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -18,6 +19,7 @@ const categories = [
 ];
 
 beforeEach(() => {
+  clearScreenCache();
   jest.useFakeTimers();
   api.get.mockResolvedValue({ data: categories });
 });

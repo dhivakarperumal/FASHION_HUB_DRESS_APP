@@ -1,9 +1,14 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { expect, jest, test } from '@jest/globals';
-import { ImageBackground } from 'react-native';
+import { beforeEach, expect, jest, test } from '@jest/globals';
+import { Image } from 'react-native';
 import api from '../src/api';
 import BannerSection from '../src/Users/Home/BannerSection';
+import { clearScreenCache } from '../src/Users/utils/screenCache';
+
+beforeEach(() => {
+  clearScreenCache();
+});
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -64,7 +69,7 @@ test('uses each active banner mobile image for the hero slides', async () => {
   expect(measuredBanners.length).toBeGreaterThanOrEqual(3);
 
   const imageSources = screen.root
-    .findAllByType(ImageBackground)
+    .findAllByType(Image)
     .map(node => node.props.source);
 
   expect(imageSources.slice(0, 3)).toEqual([
@@ -101,7 +106,7 @@ test('does not render a static hero when the backend has no active banners', asy
     await Promise.resolve();
   });
 
-  expect(screen.root.findAllByType(ImageBackground)).toHaveLength(0);
+  expect(screen.root.findAllByType(Image)).toHaveLength(0);
   expect(
     screen.root.findAll(
       node => node.props.children === 'Grace, Glamour & Elegance',

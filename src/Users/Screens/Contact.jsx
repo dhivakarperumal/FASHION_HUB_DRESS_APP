@@ -9,6 +9,9 @@ import {
   View,
 } from 'react-native';
 import { colors } from '../../theme/colors';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
+import { showToast } from '../Components/Toast';
 
 const CONTACT_DETAILS = [
   {
@@ -68,13 +71,18 @@ export default function Contact() {
     try {
       await Linking.openURL(url);
     } catch (error) {
-      setFeedback(error?.message || 'Could not open this contact option on your device.');
+      const message =
+        error?.message || 'Could not open this contact option on your device.';
+      setFeedback(message);
+      showToast({ type: 'error', title: 'Unable to open', message });
     }
   };
 
   const sendMessage = async () => {
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-      setFeedback('Please enter your name, email, and message.');
+      const message = 'Please enter your name, email, and message.';
+      setFeedback(message);
+      showToast({ type: 'error', title: 'Check message', message });
       return;
     }
 
@@ -92,8 +100,16 @@ export default function Contact() {
     try {
       const mailto = `mailto:info@fashionhub.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       await Linking.openURL(mailto);
+      showToast({
+        type: 'info',
+        title: 'Opening email app',
+        message: 'Complete sending your message in your email app.',
+      });
     } catch (error) {
-      setFeedback(error?.message || 'Could not open an email app. Please use the contact details above.');
+      const message =
+        error?.message || 'Could not open an email app. Please use the contact details above.';
+      setFeedback(message);
+      showToast({ type: 'error', title: 'Email app unavailable', message });
     } finally {
       setIsOpeningEmail(false);
     }
@@ -107,13 +123,16 @@ export default function Contact() {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
+      <PageHeader title="Contact Us" />
+
+      <PageContainer className="pt-4">
       <View className="rounded-2xl border border-secondary/50 bg-surface p-4">
         <Text className="mb-3 text-lg font-extrabold text-primary">Our Contact Details</Text>
         <View className="gap-3">
@@ -257,6 +276,7 @@ export default function Contact() {
           );
         })}
       </View>
+      </PageContainer>
     </ScrollView>
   );
 }

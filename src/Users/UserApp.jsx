@@ -26,6 +26,7 @@ import Contact from './Screens/Contact';
 import PrivacyPolicy from './Screens/PrivacyPolicy';
 import Checkout from './Screens/Checkout';
 import PageContainer from './Components/PageContainer';
+import { showToast } from './Components/Toast';
 import UserHeader from './Navigation/UserHeader';
 import InnerHeader, { InnerHeaderAction } from './Navigation/InnerHeader';
 import UserBottomBar from './Navigation/UserBottomBar';
@@ -36,6 +37,11 @@ import {
   getProductPrice,
   getVariantAvailableStock,
 } from './utils/catalog';
+import {
+  deleteCachedData,
+  ordersMyCacheKey,
+  wishlistCacheKey,
+} from './utils/screenCache';
 
 function parseList(value) {
   if (Array.isArray(value)) return value;
@@ -104,6 +110,17 @@ function normalizeCartItem(item) {
     available_stock: availableStock,
   };
 }
+
+const FULL_BLEED_ROUTES = new Set([
+  'Shop',
+  'Cart',
+  'Wishlist',
+  'Account',
+  'About',
+  'Contact',
+  'Privacy',
+  'Checkout',
+]);
 
 const INNER_ROUTES = new Set([
   'ProductDetails',
@@ -325,11 +342,15 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     const selectedSize = String(size || '').trim();
     const color = String(variant?.colorName || variant?.color || '').trim();
     if (!Number.isSafeInteger(productId) || productId < 1 || !variant || !color || !selectedSize) {
-      setCartActionError('Choose a valid product color and size before adding it.');
+      const message = 'Choose a valid product color and size before adding it.';
+      setCartActionError(message);
+      showToast({ type: 'error', title: 'Cannot add to cart', message });
       return false;
     }
     if (quantity > 999) {
-      setCartActionError('The selected quantity exceeds the maximum allowed.');
+      const message = 'The selected quantity exceeds the maximum allowed.';
+      setCartActionError(message);
+      showToast({ type: 'error', title: 'Cannot add to cart', message });
       return false;
     }
 
@@ -340,11 +361,12 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     );
     const nextQuantity = (existing?.quantity || 0) + quantity;
     if (stock === 0 || (stock !== null && nextQuantity > stock)) {
-      setCartActionError(
+      const message =
         stock === 0
           ? 'This selected color and size is out of stock.'
-          : `Only ${stock} item${stock === 1 ? '' : 's'} available in this option.`,
-      );
+          : `Only ${stock} item${stock === 1 ? '' : 's'} available in this option.`;
+      setCartActionError(message);
+      showToast({ type: 'warning', title: 'Stock limit', message });
       return false;
     }
 
@@ -385,11 +407,22 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       } else {
         await api.post('/cart', body);
       }
-      return Boolean(await fetchCart());
+      const updated = Boolean(await fetchCart());
+      if (updated) {
+        showToast({
+          type: 'success',
+          title: 'Added to cart',
+          message: existing
+            ? `${product?.name || 'Item'} quantity updated in your bag.`
+            : `${product?.name || 'Item'} added to your bag.`,
+        });
+      }
+      return updated;
     } catch (error) {
-      setCartActionError(
-        error?.message || 'Could not add this item to your cart. Please retry.',
-      );
+      const message =
+        error?.message || 'Could not add this item to your cart. Please retry.';
+      setCartActionError(message);
+      showToast({ type: 'error', title: 'Cart update failed', message });
       return false;
     }
   };
@@ -408,11 +441,20 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
       await api.put(`/cart/${encodeURIComponent(cartItem.id)}`, {
         quantity: nextQuantity,
       });
-      return Boolean(await fetchCart());
+      const updated = Boolean(await fetchCart());
+      if (updated) {
+        showToast({
+          type: 'success',
+          title: 'Cart updated',
+          message: `${cartItem?.product?.name || 'Item'} quantity set to ${nextQuantity}.`,
+        });
+      }
+      return updated;
     } catch (error) {
-      setCartActionError(
-        error?.message || 'Could not update the cart quantity. Please retry.',
-      );
+      const message =
+        error?.message || 'Could not update the cart quantity. Please retry.';
+      setCartActionError(message);
+      showToast({ type: 'error', title: 'Cart update failed', message });
       return false;
     }
   };
@@ -421,11 +463,20 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     setCartActionError('');
     try {
       await api.delete(`/cart/${encodeURIComponent(cartItem.id)}`);
-      return Boolean(await fetchCart());
+      const updated = Boolean(await fetchCart());
+      if (updated) {
+        showToast({
+          type: 'info',
+          title: 'Removed from cart',
+          message: `${cartItem?.product?.name || 'Item'} removed from your bag.`,
+        });
+      }
+      return updated;
     } catch (error) {
-      setCartActionError(
-        error?.message || 'Could not remove this cart item. Please retry.',
-      );
+      const message =
+        error?.message || 'Could not remove this cart item. Please retry.';
+      setCartActionError(message);
+      showToast({ type: 'error', title: 'Remove failed', message });
       return false;
     }
   };
@@ -434,11 +485,14 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
     const rawProductId = getProductId(product);
     const productId = Number(rawProductId);
     if (!Number.isSafeInteger(productId) || productId < 1 || userId == null) {
-      setWishlistActionError('Unable to update this item in your wishlist.');
+      const message = 'Unable to update this item in your wishlist.';
+      setWishlistActionError(message);
+      showToast({ type: 'error', title: 'Wishlist failed', message });
       return;
     }
 
     setWishlistActionError('');
+    const itemName = product?.name || 'Item';
     try {
       if (wishlistIds.has(String(productId))) {
         await api.delete(
@@ -448,6 +502,11 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
           const next = new Set(current);
           next.delete(String(productId));
           return next;
+        });
+        showToast({
+          type: 'info',
+          title: 'Removed from wishlist',
+          message: `${itemName} removed from your wishlist.`,
         });
       } else {
         const variants = parseList(product.variants);
@@ -495,12 +554,19 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
           price,
         });
         setWishlistIds(current => new Set(current).add(String(productId)));
+        showToast({
+          type: 'success',
+          title: 'Added to wishlist',
+          message: `${itemName} saved to your wishlist.`,
+        });
       }
+      deleteCachedData(wishlistCacheKey(userId));
       setWishlistRefreshKey(current => current + 1);
     } catch (error) {
-      setWishlistActionError(
-        error?.message || 'Could not update your wishlist. Please try again.',
-      );
+      const message =
+        error?.message || 'Could not update your wishlist. Please try again.';
+      setWishlistActionError(message);
+      showToast({ type: 'error', title: 'Wishlist failed', message });
     }
   };
 
@@ -573,105 +639,112 @@ export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
         </View>
       ) : null}
 
-      <PageContainer className="flex-1">
-        {route === 'Shop' ? (
-          <Shop
-            key={`${shopFilters.category}-${shopFilters.gender}-${shopFilters.search}`}
-            initialCategory={shopFilters.category}
-            initialGender={shopFilters.gender}
-            initialSearch={shopFilters.search}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            wishlistIds={wishlistIds}
-          />
-        ) : route === 'Cart' ? (
-          <Cart
-            items={cartItems}
-            isLoading={cartLoading}
-            error={cartActionError}
-            onChangeQuantity={changeQuantity}
-            onRemoveItem={removeCartItem}
-            onContinueShopping={() => navigate('Shop')}
-            onContinueToCheckout={() => navigate('Checkout')}
-            onRetry={fetchCart}
-          />
-        ) : route === 'Checkout' ? (
-          <Checkout
-            items={cartItems}
-            isLoading={cartLoading}
-            cartError={cartActionError}
-            onRetryCart={fetchCart}
-            onChangeQuantity={changeQuantity}
-            onRemoveItem={removeCartItem}
-            user={user}
-            onNavigationLockChange={setCheckoutNavigationLocked}
-            onOrderComplete={() => {
-              setCheckoutNavigationLocked(false);
-              setAccountInitialSection('orders');
-              setRouteHistory(['Home']);
-              setRoute('Account');
-              fetchCart();
-            }}
-          />
-        ) : route === 'Wishlist' ? (
-          <Wishlist
-            userId={userId}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            onNavigate={navigate}
-            refreshKey={wishlistRefreshKey}
-            onRefreshIndicators={() =>
-              setWishlistRefreshKey(current => current + 1)
-            }
-          />
-        ) : route === 'Account' ? (
-          <Account
-            user={user}
-            initialSection={accountInitialSection}
-            onNavigate={navigate}
-            onLogout={onLogout}
-            onUserUpdate={onUserUpdate}
-            onSectionChange={setAccountInitialSection}
-          />
-        ) : route === 'More' ? (
-          <More
-            user={user}
-            onNavigate={navigate}
-            onLogout={onLogout}
-            onUserUpdate={onUserUpdate}
-          />
-        ) : route === 'About' ? (
-          <About onNavigate={navigate} />
-        ) : route === 'Contact' ? (
-          <Contact />
-        ) : route === 'Privacy' ? (
-          <PrivacyPolicy onNavigate={navigate} />
-        ) : route === 'ProductDetails' ? (
-          <ProductDetails
-            initialProduct={selectedProduct}
-            onBack={handleBack}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onToggleWishlist={toggleWishlist}
-            isWishlisted={wishlistIds.has(
-              String(getProductId(selectedProduct)),
-            )}
-          />
+      <View className="flex-1">
+        {FULL_BLEED_ROUTES.has(route) ? (
+          route === 'Shop' ? (
+            <Shop
+              key={`${shopFilters.category}-${shopFilters.gender}-${shopFilters.search}`}
+              initialCategory={shopFilters.category}
+              initialGender={shopFilters.gender}
+              initialSearch={shopFilters.search}
+              onAddToCart={addToCart}
+              onBuyNow={buyNow}
+              onOpenProduct={openProduct}
+              onToggleWishlist={toggleWishlist}
+              wishlistIds={wishlistIds}
+            />
+          ) : route === 'Cart' ? (
+            <Cart
+              items={cartItems}
+              isLoading={cartLoading}
+              error={cartActionError}
+              onChangeQuantity={changeQuantity}
+              onRemoveItem={removeCartItem}
+              onContinueShopping={() => navigate('Shop')}
+              onContinueToCheckout={() => navigate('Checkout')}
+              onRetry={fetchCart}
+            />
+          ) : route === 'Checkout' ? (
+            <Checkout
+              items={cartItems}
+              isLoading={cartLoading}
+              cartError={cartActionError}
+              onRetryCart={fetchCart}
+              onChangeQuantity={changeQuantity}
+              onRemoveItem={removeCartItem}
+              user={user}
+              onNavigationLockChange={setCheckoutNavigationLocked}
+              onOrderComplete={() => {
+                deleteCachedData(ordersMyCacheKey(userId));
+                setCheckoutNavigationLocked(false);
+                setAccountInitialSection('orders');
+                setRouteHistory(['Home']);
+                setRoute('Account');
+                fetchCart();
+              }}
+            />
+          ) : route === 'Wishlist' ? (
+            <Wishlist
+              userId={userId}
+              onAddToCart={addToCart}
+              onBuyNow={buyNow}
+              onOpenProduct={openProduct}
+              onToggleWishlist={toggleWishlist}
+              onNavigate={navigate}
+              refreshKey={wishlistRefreshKey}
+              onRefreshIndicators={() =>
+                setWishlistRefreshKey(current => current + 1)
+              }
+            />
+          ) : route === 'Account' ? (
+            <Account
+              user={user}
+              initialSection={accountInitialSection}
+              onNavigate={navigate}
+              onLogout={onLogout}
+              onUserUpdate={onUserUpdate}
+              onSectionChange={setAccountInitialSection}
+            />
+          ) : route === 'About' ? (
+            <About onNavigate={navigate} />
+          ) : route === 'Contact' ? (
+            <Contact />
+          ) : (
+            <PrivacyPolicy onNavigate={navigate} />
+          )
         ) : (
-          <Home
-            onNavigate={navigate}
-            onAddToCart={addToCart}
-            onBuyNow={buyNow}
-            onOpenProduct={openProduct}
-            onToggleWishlist={toggleWishlist}
-            wishlistIds={wishlistIds}
-          />
+          <PageContainer className="flex-1">
+            {route === 'More' ? (
+              <More
+                user={user}
+                onNavigate={navigate}
+                onLogout={onLogout}
+                onUserUpdate={onUserUpdate}
+              />
+            ) : route === 'ProductDetails' ? (
+              <ProductDetails
+                initialProduct={selectedProduct}
+                onBack={handleBack}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+                onToggleWishlist={toggleWishlist}
+                isWishlisted={wishlistIds.has(
+                  String(getProductId(selectedProduct)),
+                )}
+              />
+            ) : (
+              <Home
+                onNavigate={navigate}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+                onOpenProduct={openProduct}
+                onToggleWishlist={toggleWishlist}
+                wishlistIds={wishlistIds}
+              />
+            )}
+          </PageContainer>
         )}
-      </PageContainer>
+      </View>
 
       {!isInnerRoute ? (
         <UserBottomBar

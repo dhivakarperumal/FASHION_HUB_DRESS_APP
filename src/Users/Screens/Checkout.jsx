@@ -35,7 +35,17 @@ import {
   getProductImageUri,
   getProductPrice,
 } from '../utils/catalog';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
+import { showToast } from '../Components/Toast';
 import { ItemListSkeleton, SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  addressesCacheKey,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const INITIAL_PRICING = {
   tax: null,
@@ -191,12 +201,22 @@ export default function Checkout({
   onNavigationLockChange,
   onOrderComplete,
 }) {
-  const [pricing, setPricing] = useState(INITIAL_PRICING);
-  const [pricingLoading, setPricingLoading] = useState(true);
+  const userId = user?.user_id ?? user?.id;
+  const addressesKey = addressesCacheKey(userId);
+  const [pricing, setPricing] = useState(
+    () => getCachedData(CACHE_KEYS.CHECKOUT_PRICING) || INITIAL_PRICING,
+  );
+  const [pricingLoading, setPricingLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.CHECKOUT_PRICING),
+  );
   const [pricingError, setPricingError] = useState('');
   const [pricingRetryKey, setPricingRetryKey] = useState(0);
-  const [savedAddresses, setSavedAddresses] = useState([]);
-  const [addressesLoading, setAddressesLoading] = useState(true);
+  const [savedAddresses, setSavedAddresses] = useState(
+    () => getCachedData(addressesKey) || [],
+  );
+  const [addressesLoading, setAddressesLoading] = useState(
+    () => Boolean(userId) && !hasCachedData(addressesKey),
+  );
   const [addressesError, setAddressesError] = useState('');
   const [addressesRetryKey, setAddressesRetryKey] = useState(0);
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -263,8 +283,15 @@ export default function Checkout({
   );
 
   useEffect(() => {
-    let active = true;
     const refreshToken = refreshRequests.current.token;
+    if (!pricingRetryKey && hasCachedData(CACHE_KEYS.CHECKOUT_PRICING)) {
+      setPricing(getCachedData(CACHE_KEYS.CHECKOUT_PRICING));
+      setPricingLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'pricing');
+      return undefined;
+    }
+
+    let active = true;
     setPricingLoading(true);
     setPricingError('');
     Promise.all([
@@ -276,6 +303,7 @@ export default function Checkout({
           taxResponse.data,
           deliveryResponse.data,
         );
+        setCachedData(CACHE_KEYS.CHECKOUT_PRICING, settings);
         if (active) setPricing(settings);
       })
       .catch(error => {
@@ -299,18 +327,31 @@ export default function Checkout({
   }, [finishRefresh, pricingRetryKey]);
 
   useEffect(() => {
-    let active = true;
     const refreshToken = refreshRequests.current.token;
+    if (!userId) {
+      setSavedAddresses([]);
+      setAddressesLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'addresses');
+      return undefined;
+    }
+
+    if (!addressesRetryKey && hasCachedData(addressesKey)) {
+      setSavedAddresses(getCachedData(addressesKey));
+      setAddressesLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'addresses');
+      return undefined;
+    }
+
+    let active = true;
     setAddressesLoading(true);
     setAddressesError('');
-    const request = user?.user_id ?? user?.id
-      ? api.get('/auth/me/addresses')
-      : Promise.resolve({ data: { addresses: [] } });
-    request
+    api
+      .get('/auth/me/addresses')
       .then(({ data }) => {
         if (!Array.isArray(data?.addresses)) {
           throw new TypeError('The saved addresses response was invalid.');
         }
+        setCachedData(addressesKey, data.addresses);
         if (active) setSavedAddresses(data.addresses);
       })
       .catch(error => {
@@ -330,7 +371,7 @@ export default function Checkout({
     return () => {
       active = false;
     };
-  }, [addressesRetryKey, finishRefresh, user?.user_id, user?.id]);
+  }, [addressesKey, addressesRetryKey, finishRefresh, userId]);
 
   const subtotal = useMemo(
     () =>
@@ -454,18 +495,28 @@ export default function Checkout({
           pinCode: reverseAddress.pinCode || current.pinCode,
         }));
         if (!reverseAddress.street) {
-          setLocationError(
-            'Location found, but its street address was unavailable. Enter the address manually; distance still uses your current location.',
-          );
+          const message =
+            'Location found, but its street address was unavailable. Enter the address manually; distance still uses your current location.';
+          setLocationError(message);
+          showToast({ type: 'warning', title: 'Location found', message });
+        } else {
+          showToast({
+            type: 'success',
+            title: 'Location updated',
+            message: 'Delivery address updated from your current location.',
+          });
         }
       } catch (error) {
         console.error('[Checkout] Could not resolve the current address:', error);
-        setLocationError(
-          'Location found, but address lookup failed. Enter the address manually; distance still uses your current location.',
-        );
+        const message =
+          'Location found, but address lookup failed. Enter the address manually; distance still uses your current location.';
+        setLocationError(message);
+        showToast({ type: 'warning', title: 'Address lookup failed', message });
       }
     } catch (error) {
-      setLocationError(error?.message || 'Could not get your current location.');
+      const message = error?.message || 'Could not get your current location.';
+      setLocationError(message);
+      showToast({ type: 'error', title: 'Location failed', message });
     } finally {
       setLocationBusy(false);
     }
@@ -486,11 +537,15 @@ export default function Checkout({
       .filter(([field]) => !String(address[field] || '').trim())
       .map(([, label]) => label);
     if (missing.length) {
-      setAddressError(`Enter your ${missing.join(', ')} before calculating delivery.`);
+      const message = `Enter your ${missing.join(', ')} before calculating delivery.`;
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Incomplete address', message });
       return;
     }
     if (!/^\d{6}$/.test(String(address.pinCode).trim())) {
-      setAddressError('Enter a valid 6-digit PIN code.');
+      const message = 'Enter a valid 6-digit PIN code.';
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Invalid PIN code', message });
       return;
     }
 
@@ -498,9 +553,16 @@ export default function Checkout({
     try {
       const location = await geocodeAddress(address);
       setCustomerLocation(location);
+      showToast({
+        type: 'success',
+        title: 'Delivery calculated',
+        message: 'Delivery charges updated for this address.',
+      });
     } catch (error) {
       console.error('[Checkout] Could not locate the delivery address:', error);
-      setAddressError(error?.message || 'Could not find this address.');
+      const message = error?.message || 'Could not find this address.';
+      setAddressError(message);
+      showToast({ type: 'error', title: 'Address lookup failed', message });
     } finally {
       setAddressBusy(false);
     }
@@ -539,11 +601,18 @@ export default function Checkout({
         discountAmount: discount,
         cartSignature,
       });
-      setCouponCode(String(data.coupon.code).toUpperCase());
+      const code = String(data.coupon.code).toUpperCase();
+      setCouponCode(code);
+      showToast({
+        type: 'success',
+        title: 'Coupon applied',
+        message: `${code} applied — you saved ${formatCheckoutCurrency(discount)}.`,
+      });
     } catch (error) {
-      setCouponError(
-        error?.message || 'Could not apply this coupon. Please try again.',
-      );
+      const message =
+        error?.message || 'Could not apply this coupon. Please try again.';
+      setCouponError(message);
+      showToast({ type: 'error', title: 'Coupon failed', message });
     } finally {
       setCouponBusy(false);
     }
@@ -561,6 +630,13 @@ export default function Checkout({
         throw new Error('Payment was verified, but the order details are missing.');
       }
       setPendingPayment(null);
+      showToast({
+        type: 'success',
+        title: 'Order placed!',
+        message: data.order.order_no
+          ? `Order ${data.order.order_no} confirmed.`
+          : 'Your payment was verified and order is placed.',
+      });
       await onOrderComplete(data.order);
     } catch (error) {
       const errorData = error?.data;
@@ -570,15 +646,16 @@ export default function Checkout({
       } else {
         setPendingPayment(paymentDetails);
       }
-      setCheckoutError(
+      const message =
         [
           errorData?.message || error?.message,
           errorData?.paymentId ? `Payment ID: ${errorData.paymentId}` : '',
         ]
           .filter(Boolean)
           .join(' ') ||
-          'Payment confirmation failed. Retry confirmation before paying again.',
-      );
+        'Payment confirmation failed. Retry confirmation before paying again.';
+      setCheckoutError(message);
+      showToast({ type: 'error', title: 'Order failed', message });
     } finally {
       setCheckoutBusy(false);
     }
@@ -626,6 +703,13 @@ export default function Checkout({
     if (!order?.id && !order?.order_no) {
       throw new Error('The order was placed, but its details could not be loaded.');
     }
+    showToast({
+      type: 'success',
+      title: 'Order placed!',
+      message: order.order_no
+        ? `Order ${order.order_no} has been placed successfully.`
+        : 'Your order has been placed successfully.',
+    });
     await onOrderComplete(order);
   };
 
@@ -641,6 +725,7 @@ export default function Checkout({
     const validationError = validateCheckout();
     if (validationError) {
       setCheckoutError(validationError);
+      showToast({ type: 'error', title: 'Cannot place order', message: validationError });
       return;
     }
 
@@ -706,15 +791,17 @@ export default function Checkout({
       await verifyPayment(paymentDetails);
     } catch (error) {
       if (error?.code === 0 || error?.code === '0') {
-        setCheckoutError(
-          'Payment was cancelled. No payment was captured; you can try again.',
-        );
+        const message =
+          'Payment was cancelled. No payment was captured; you can try again.';
+        setCheckoutError(message);
+        showToast({ type: 'warning', title: 'Payment cancelled', message });
       } else {
-        setCheckoutError(
+        const message =
           error?.data?.message ||
-            error?.message ||
-            'Could not place your order. Please try again.',
-        );
+          error?.message ||
+          'Could not place your order. Please try again.';
+        setCheckoutError(message);
+        showToast({ type: 'error', title: 'Order failed', message });
       }
     } finally {
       setCheckoutBusy(false);
@@ -729,27 +816,29 @@ export default function Checkout({
 
   if (isLoading && !items.length) {
     return (
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading checkout"
-        className="flex-1 pt-5"
-      >
-        <SkeletonBlock className="h-7 w-40" />
-        <SkeletonBlock className="mt-2 h-4 w-56" />
-        <ItemListSkeleton count={4} className="mt-5" />
-        <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
-          <SkeletonBlock className="h-4 w-32" />
-          <SkeletonBlock className="mt-4 h-3 w-full" />
-          <SkeletonBlock className="mt-3 h-3 w-3/4" />
-          <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+      <PageContainer className="flex-1 pt-5">
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading checkout"
+          className="flex-1"
+        >
+          <SkeletonBlock className="h-7 w-40" />
+          <SkeletonBlock className="mt-2 h-4 w-56" />
+          <ItemListSkeleton count={2} className="mt-5" />
+          <View className="mt-5 rounded-2xl border border-border bg-surface p-4">
+            <SkeletonBlock className="h-4 w-32" />
+            <SkeletonBlock className="mt-4 h-3 w-full" />
+            <SkeletonBlock className="mt-3 h-3 w-3/4" />
+            <SkeletonBlock className="mt-5 h-11 w-full rounded-xl" />
+          </View>
         </View>
-      </View>
+      </PageContainer>
     );
   }
 
   if (cartError && !items.length) {
     return (
-      <View className="flex-1 justify-center">
+      <PageContainer className="flex-1 justify-center">
         <Text accessibilityRole="alert" className="text-sm text-danger">
           {cartError}
         </Text>
@@ -760,27 +849,27 @@ export default function Checkout({
         >
           <Text className="text-sm font-bold text-primary">Retry</Text>
         </Pressable>
-      </View>
+      </PageContainer>
     );
   }
 
   if (!items.length) {
     return (
-      <View className="flex-1 items-center justify-center">
+      <PageContainer className="flex-1 items-center justify-center">
         <Text className="text-lg font-extrabold text-primary-dark">
           Your cart is empty
         </Text>
         <Text className="mt-2 text-center text-sm text-muted">
           Add some styles before heading to checkout.
         </Text>
-      </View>
+      </PageContainer>
     );
   }
 
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -791,6 +880,9 @@ export default function Checkout({
         />
       }
     >
+      <PageHeader title="Secure Checkout" />
+
+      <PageContainer className="pt-4">
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -1199,9 +1291,15 @@ export default function Checkout({
               {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
               <Text
                 onPress={() => {
+                  const removedCode = activeCoupon.code;
                   setAppliedCoupon(null);
                   setCouponCode('');
                   setCouponError('');
+                  showToast({
+                    type: 'info',
+                    title: 'Coupon removed',
+                    message: `${removedCode} removed from this order.`,
+                  });
                 }}
                 className="font-bold text-primary"
               >
@@ -1383,6 +1481,7 @@ export default function Checkout({
           ? 'Stock is confirmed and reduced when the server places your order.'
           : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
       </Text>
+      </PageContainer>
     </ScrollView>
   );
 }

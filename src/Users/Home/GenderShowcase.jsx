@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageBackground, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import ShowcaseHeading from './ShowcaseHeading';
 
 const GENDERS = [
@@ -37,18 +37,27 @@ export default function GenderShowcase({ onNavigate }) {
             onPress={() => onNavigate('Shop', { gender: name })}
             className="w-[48.5%] overflow-hidden rounded-2xl border-2 border-secondary bg-surface"
           >
-            <ImageBackground
-              source={typeof image === 'number' ? image : { uri: image }}
-              resizeMode="cover"
-              className="h-40 justify-end"
-            >
+            <View accessibilityIgnoresInvertColors className="h-40 justify-end">
+              <Image
+                source={typeof image === 'number' ? image : { uri: image }}
+                resizeMode="cover"
+                style={styles.cardImage}
+              />
               <View className="bg-primary/75 px-3 py-2.5">
                 <Text className="text-center text-sm font-extrabold text-surface">{name}</Text>
               </View>
-            </ImageBackground>
+            </View>
           </Pressable>
         ))}
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  cardImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+});

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +13,12 @@ import ShirtIcon from 'lucide-react-native/icons/shirt';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const AUTO_SWIPE_INTERVAL_MS = 12000;
 const CLONE_SNAP_DELAY_MS = 550;
@@ -27,8 +33,12 @@ export default function BannerSection({ onNavigate, refreshKey }) {
   const isInteractingRef = useRef(false);
   const autoTimerRef = useRef(null);
   const snapTimerRef = useRef(null);
-  const [banners, setBanners] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [banners, setBanners] = useState(
+    () => getCachedData(CACHE_KEYS.HOME_BANNERS_HERO) || [],
+  );
+  const [loading, setLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.HOME_BANNERS_HERO),
+  );
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState({});
   const [retryKey, setRetryKey] = useState(0);
@@ -47,6 +57,11 @@ export default function BannerSection({ onNavigate, refreshKey }) {
   };
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(CACHE_KEYS.HOME_BANNERS_HERO)) {
+      return undefined;
+    }
+
     let active = true;
 
     const loadBanners = async () => {
@@ -60,6 +75,7 @@ export default function BannerSection({ onNavigate, refreshKey }) {
         const availableBanners = data.filter(
           banner => banner?.active && banner?.type === 'hero',
         );
+        setCachedData(CACHE_KEYS.HOME_BANNERS_HERO, availableBanners);
         if (active) {
           setBanners(availableBanners);
           setFailedImages({});
@@ -232,17 +248,18 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                   className="overflow-hidden rounded-[20px] border-[3px] border-[#D8A940] bg-[#4A0034] shadow-lg shadow-[#4A0034]/20"
                 >
                   {hasImage ? (
-                    <ImageBackground
-                      source={{ uri: image }}
-                      resizeMode="cover"
-                      className="flex-1"
-                      onError={() => {
-                        setFailedImages(current => ({
-                          ...current,
-                          [sourceIndex]: true,
-                        }));
-                      }}
-                    >
+                    <View accessibilityIgnoresInvertColors className="flex-1">
+                      <Image
+                        source={{ uri: image }}
+                        resizeMode="cover"
+                        style={styles.bannerImage}
+                        onError={() => {
+                          setFailedImages(current => ({
+                            ...current,
+                            [sourceIndex]: true,
+                          }));
+                        }}
+                      />
                       <View
                         pointerEvents="none"
                         className="absolute inset-0 overflow-hidden rounded-[17px]"
@@ -279,7 +296,7 @@ export default function BannerSection({ onNavigate, refreshKey }) {
                         </Svg>
                       </View>
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
-                    </ImageBackground>
+                    </View>
                   ) : (
                     <View className="flex-1">
                       <BannerCopy banner={banner} onNavigate={onNavigate} />
@@ -348,3 +365,11 @@ function BannerCopy({ banner, onNavigate }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  bannerImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
+});

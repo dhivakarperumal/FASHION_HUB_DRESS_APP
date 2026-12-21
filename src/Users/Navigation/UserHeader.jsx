@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
-  ImageBackground,
   Modal,
   Platform,
   Pressable,
@@ -37,6 +36,12 @@ import { colors } from '../../theme/colors';
 import PageContainer from '../Components/PageContainer';
 import { SkeletonBlock } from '../Components/Skeleton';
 import { getProductId, getProductImageUri } from '../utils/catalog';
+import {
+  CACHE_KEYS,
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+} from '../utils/screenCache';
 
 const HEADER_WHITE = '#FFFFFF';
 const ORB_SIZE = 38;
@@ -205,7 +210,18 @@ export default function UserHeader({
   }, [closeSearch]);
 
   useEffect(() => {
-    if (!searchOpen || (searchProductsLoaded && !searchProductsError)) {
+    if (!searchOpen) {
+      return undefined;
+    }
+
+    if (!retryKey && hasCachedData(CACHE_KEYS.PRODUCTS)) {
+      setSearchProducts(getCachedData(CACHE_KEYS.PRODUCTS));
+      setSearchProductsLoaded(true);
+      setSearchProductsError('');
+      return undefined;
+    }
+
+    if (searchProductsLoaded && !searchProductsError && !retryKey) {
       return undefined;
     }
 
@@ -218,6 +234,7 @@ export default function UserHeader({
         if (!Array.isArray(data?.products)) {
           throw new TypeError('The products response must contain a products array.');
         }
+        setCachedData(CACHE_KEYS.PRODUCTS, data.products);
         if (active) {
           setSearchProducts(data.products);
           setSearchProductsLoaded(true);
@@ -318,13 +335,17 @@ export default function UserHeader({
 
   return (
     <>
-      <ImageBackground
-        source={require('../../Images/mobilebg.png')}
-        resizeMode="cover"
-        accessible={false}
+      <View
+        accessibilityIgnoresInvertColors
         style={{ height: insets.top + 64, marginTop: -insets.top }}
-        className="border-b border-[#D8A940]"
+        className="overflow-hidden border-b border-[#D8A940]"
       >
+        <Image
+          source={require('../../Images/mobilebg.png')}
+          resizeMode="cover"
+          accessible={false}
+          style={styles.headerBgImage}
+        />
         <PageContainer
           style={{ paddingTop: insets.top }}
           className="min-h-[64px] flex-1 flex-row items-center"
@@ -393,7 +414,7 @@ export default function UserHeader({
             </HeaderAction>
           </View>
         </PageContainer>
-      </ImageBackground>
+      </View>
 
       <Modal
         visible={searchOpen}
@@ -752,6 +773,11 @@ export default function UserHeader({
 }
 
 const styles = StyleSheet.create({
+  headerBgImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
+  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',

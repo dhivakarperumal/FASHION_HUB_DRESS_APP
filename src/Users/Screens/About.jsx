@@ -7,6 +7,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
 
 const REASONS = [
   ['Premium Quality', 'Only the finest for you.'],
@@ -35,12 +37,15 @@ export default function About({ onNavigate }) {
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-10 pt-4"
+      contentContainerClassName="pb-10"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
       }
     >
+      <PageHeader title="About Us" />
+
+      <PageContainer className="pt-4">
       <View className="overflow-hidden rounded-2xl border border-secondary bg-surface">
         <Image
           source={{
@@ -145,6 +150,7 @@ export default function About({ onNavigate }) {
           Thank you for being part of our journey!
         </Text>
       </View>
+      </PageContainer>
     </ScrollView>
   );
 }

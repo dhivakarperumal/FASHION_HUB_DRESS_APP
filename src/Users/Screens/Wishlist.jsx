@@ -8,8 +8,16 @@ import {
   View,
 } from 'react-native';
 import api from '../../api';
+import PageContainer from '../Components/PageContainer';
+import PageHeader from '../Components/PageHeader';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
+import {
+  getCachedData,
+  hasCachedData,
+  setCachedData,
+  wishlistCacheKey,
+} from '../utils/screenCache';
 
 export default function Wishlist({
   userId,
@@ -21,13 +29,21 @@ export default function Wishlist({
   onRefreshIndicators,
   refreshKey,
 }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = wishlistCacheKey(userId);
+  const [items, setItems] = useState(() => getCachedData(cacheKey) || []);
+  const [loading, setLoading] = useState(() => !hasCachedData(cacheKey));
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    const isInitialLoad = !refreshKey && !retryKey;
+    if (isInitialLoad && hasCachedData(cacheKey)) {
+      setItems(getCachedData(cacheKey));
+      setLoading(false);
+      return undefined;
+    }
+
     let active = true;
     setLoading(true);
     setError('');
@@ -38,6 +54,7 @@ export default function Wishlist({
         if (!Array.isArray(data)) {
           throw new TypeError('The wishlist response must be a list.');
         }
+        setCachedData(cacheKey, data);
         if (active) setItems(data);
       })
       .catch(requestError => {
@@ -54,7 +71,7 @@ export default function Wishlist({
     return () => {
       active = false;
     };
-  }, [refreshKey, retryKey, userId]);
+  }, [cacheKey, refreshKey, retryKey, userId]);
 
   const refreshWishlist = () => {
     setRefreshing(true);
@@ -68,7 +85,7 @@ export default function Wishlist({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-28"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -77,11 +94,9 @@ export default function Wishlist({
         />
       }
     >
-      <Text className="text-2xl font-extrabold text-primary">My Wishlist</Text>
-      <Text className="mt-1 text-sm text-muted">
-        Your saved styles, all in one place.
-      </Text>
+      <PageHeader title="My Wishlist" />
 
+      <PageContainer className="pt-4">
       {loading ? (
         <ProductGridSkeleton className="mt-5" />
       ) : error && items.length === 0 ? (
@@ -152,6 +167,7 @@ export default function Wishlist({
           </Pressable>
         </View>
       )}
+      </PageContainer>
     </ScrollView>
   );
 }
