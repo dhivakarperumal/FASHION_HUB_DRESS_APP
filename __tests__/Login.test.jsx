@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Keyboard, ScrollView } from 'react-native';
+import { Image, Keyboard, ScrollView } from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
@@ -93,4 +93,22 @@ test('increases scroll padding when the keyboard opens', async () => {
 
   act(() => screen.unmount());
   addListenerSpy.mockRestore();
+});
+
+test('keeps the Fashion Hub logo at a compact explicit size', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const logo = screen.root.findByType(Image);
+  expect(logo.props.style).toEqual(
+    expect.objectContaining({ width: 108, height: 108 }),
+  );
+
+  act(() => screen.unmount());
 });
