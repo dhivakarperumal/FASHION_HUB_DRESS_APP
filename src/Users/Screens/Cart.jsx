@@ -7,6 +7,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import Trash2Icon from 'lucide-react-native/icons/trash-2';
+import { colors } from '../../theme/colors';
 import {
   formatPrice,
   getProductId,
@@ -93,10 +95,13 @@ export default function Cart({
                 size === 'Free Size' ? '' : size,
               ].filter(Boolean);
 
+              const unitPrice = getProductPrice(product);
+              const lineTotal = unitPrice * quantity;
+
               return (
                 <View
                   key={`${getProductId(product)}-${selectedColor}-${size}`}
-                  className="flex-row items-center rounded-2xl border border-border bg-surface p-3"
+                  className="flex-row items-stretch rounded-2xl border border-border bg-surface p-3"
                 >
                   {imageUri ? (
                     <Image
@@ -111,18 +116,20 @@ export default function Cart({
                       <Text className="text-[10px] font-semibold text-muted">Fashion Hub</Text>
                     </View>
                   )}
-                  <View className="ml-3 flex-1">
-                    <Text numberOfLines={2} className="text-sm font-bold text-text">
-                      {product.name}
-                    </Text>
-                    {selectedOptions.length ? (
-                      <Text className="mt-1 text-xs text-muted">
-                        {selectedOptions.join(' · ')}
+                  <View className="ml-3 min-w-0 flex-1 justify-between">
+                    <View>
+                      <Text numberOfLines={2} className="text-sm font-bold text-text">
+                        {product.name}
                       </Text>
-                    ) : null}
-                    <Text className="mt-1 text-sm font-extrabold text-primary">
-                      {formatPrice(getProductPrice(product) * quantity)}
-                    </Text>
+                      {selectedOptions.length ? (
+                        <Text className="mt-1 text-xs text-muted">
+                          {selectedOptions.join(' · ')}
+                        </Text>
+                      ) : null}
+                      <Text className="mt-1 text-xs text-muted">
+                        {formatPrice(unitPrice)} each
+                      </Text>
+                    </View>
                     <View className="mt-3 flex-row items-center">
                       <Pressable
                         accessibilityRole="button"
@@ -142,16 +149,29 @@ export default function Cart({
                         <Text className="text-base font-bold text-primary">+</Text>
                       </Pressable>
                     </View>
+                  </View>
+                  <View className="ml-2 items-end justify-between">
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${product.name} from cart`}
+                      hitSlop={8}
                       onPress={() => setItemToRemove(cartItem)}
-                      className="mt-2 self-start py-1"
+                      className="rounded-lg p-1.5 active:bg-danger/10"
                     >
-                      <Text className="text-xs font-semibold text-danger">
-                        Remove
-                      </Text>
+                      <Trash2Icon
+                        color={colors.danger}
+                        size={18}
+                        strokeWidth={2}
+                      />
                     </Pressable>
+                    <View className="items-end">
+                      <Text className="text-sm font-extrabold text-primary">
+                        {formatPrice(lineTotal)}
+                      </Text>
+                      <Text className="mt-0.5 text-[11px] font-medium text-muted">
+                        Qty: {quantity}
+                      </Text>
+                    </View>
                   </View>
                 </View>
               );
