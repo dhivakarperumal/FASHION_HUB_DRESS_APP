@@ -39,7 +39,7 @@ const ICONS = {
 
 export default function More({ onNavigate }) {
   return (
-    <View className="mt-6 gap-3">
+    <View className="mt-2 gap-3">
       {MORE_ITEMS.map((item) => {
         const Icon = ICONS[item.icon];
 
