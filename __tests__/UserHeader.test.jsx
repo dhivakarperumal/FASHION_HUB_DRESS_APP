@@ -206,6 +206,33 @@ test('account dropdown hides Admin Panel for non-admin users and confirms logout
   });
 });
 
+test('guest account action requests the protected account page instead of logging out', async () => {
+  const onNavigate = jest.fn();
+  const onLogout = jest.fn();
+  let screen;
+
+  await act(async () => {
+    screen = renderHeader({
+      user: null,
+      onNavigate,
+      onLogout,
+    });
+  });
+
+  act(() => {
+    screen.root
+      .find(node => node.props.accessibilityLabel === 'My account')
+      .props.onPress();
+  });
+
+  expect(onNavigate).toHaveBeenCalledWith('Account');
+  expect(onLogout).not.toHaveBeenCalled();
+
+  act(() => {
+    screen.unmount();
+  });
+});
+
 test('account dropdown shows Admin Panel only for admin/superadmin roles', async () => {
   const onOpenAdmin = jest.fn();
   let screen;

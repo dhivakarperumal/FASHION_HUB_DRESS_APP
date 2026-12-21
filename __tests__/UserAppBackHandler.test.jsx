@@ -96,7 +96,7 @@ afterEach(() => {
   exitAppSpy.mockRestore();
 });
 
-function renderUserApp() {
+function renderUserApp(user = { id: 1, name: 'Test User' }, onRequireLogin) {
   return ReactTestRenderer.create(
     <SafeAreaProvider
       initialMetrics={{
@@ -104,7 +104,11 @@ function renderUserApp() {
         insets: { top: 24, right: 0, bottom: 24, left: 0 },
       }}
     >
-      <UserApp user={{ id: 1, name: 'Test User' }} onLogout={jest.fn()} />
+      <UserApp
+        user={user}
+        onLogout={jest.fn()}
+        onRequireLogin={onRequireLogin}
+      />
     </SafeAreaProvider>,
   );
 }
@@ -205,6 +209,43 @@ test('steps back through navigation history and asks for exit confirmation on Ho
       .props.onPress();
   });
   expect(exitAppSpy).toHaveBeenCalledTimes(1);
+
+  act(() => {
+    screen.unmount();
+  });
+});
+
+test('guests can browse but must choose login before opening protected pages', async () => {
+  const onRequireLogin = jest.fn();
+  let screen;
+
+  await act(async () => {
+    screen = renderUserApp(null, onRequireLogin);
+  });
+
+  expect(getScreenText(screen)).toContain('HomeScreen');
+  act(() => {
+    mockNavigate('Wishlist');
+  });
+
+  expect(
+    screen.root.find(node => node.props.accessibilityLabel === 'Login required')
+      .props.accessibilityRole,
+  ).toBe('alertdialog');
+  expect(getScreenText(screen)).toContain('Please log in to continue');
+
+  act(() => {
+    screen.root.find(node => node.props.accessibilityLabel === 'Cancel').props.onPress();
+  });
+  expect(getScreenText(screen)).toContain('HomeScreen');
+
+  act(() => {
+    mockNavigate('Cart');
+  });
+  act(() => {
+    screen.root.find(node => node.props.accessibilityLabel === 'Log in').props.onPress();
+  });
+  expect(onRequireLogin).toHaveBeenCalledTimes(1);
 
   act(() => {
     screen.unmount();

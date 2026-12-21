@@ -289,6 +289,7 @@ function AdminApp() {
   const [route, setRoute] = useState<Route>('Login');
   const [previousRoute, setPreviousRoute] = useState<Route>('More');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Record<string, unknown> | null>(null);
@@ -517,6 +518,7 @@ function AdminApp() {
     clearScreenCache();
     setTokenCache(token);
     setUser(authenticatedUser);
+    setGuestMode(false);
     setSessionError('');
     setAuthNotice('');
     setAuthIdentifier('');
@@ -531,6 +533,19 @@ function AdminApp() {
         : 'Welcome back to Fashion Hub!',
     });
     navigate('Dashboard');
+  };
+
+  const handleContinueAsGuest = () => {
+    setGuestMode(true);
+    setAuthScreen('login');
+    setSessionError('');
+  };
+
+  const handleRequireLogin = () => {
+    setGuestMode(false);
+    setAuthScreen('login');
+    setAuthNotice('');
+    setRouteAndCache('Login');
   };
 
   const handleRegistrationComplete = (identifier: string) => {
@@ -548,6 +563,7 @@ function AdminApp() {
     clearScreenCache();
     clearTokenCache();
     setUser(null);
+    setGuestMode(false);
     let logoutError = '';
     try {
       await Promise.all([
@@ -861,7 +877,7 @@ function AdminApp() {
     );
   }
 
-  if (!user || route === 'Login') {
+  if ((!user && !guestMode) || (user && route === 'Login')) {
     if (authScreen === 'register') {
       return (
         <Register
@@ -874,6 +890,7 @@ function AdminApp() {
     return (
       <Login
         onLogin={handleLogin}
+        onContinueAsGuest={handleContinueAsGuest}
         onRegister={() => {
           setAuthNotice('');
           setAuthIdentifier('');
@@ -886,12 +903,13 @@ function AdminApp() {
     );
   }
 
-  if (!isAdminRole(user.role)) {
+  if (!user || !isAdminRole(user.role)) {
     return (
       <UserApp
         user={user}
         onLogout={handleLogout}
         onUserUpdate={handleUserUpdate}
+        onRequireLogin={handleRequireLogin}
       />
     );
   }
