@@ -780,7 +780,7 @@ export default function CreatenewBilling({ onNavigate }) {
     }));
   };
 
-  const continueToSummary = () => {
+  const continueToPreview = () => {
     if (cart.length === 0) {
       setSaveError('Select at least one product before continuing.');
       return;
@@ -794,29 +794,22 @@ export default function CreatenewBilling({ onNavigate }) {
       setSaveError('Add at least one product to the bill.');
       return;
     }
-    if (!validDiscount) {
-      setSaveError('Discount must be between zero and the product subtotal.');
-      return;
-    }
-    if (!validGstRate) {
-      setSaveError('Enter a valid GST percentage between 0 and 100.');
-      return;
-    }
-    if (!validCashCollected) {
-      setSaveError('Collected amount must be between zero and the bill total.');
-      return;
-    }
     setSaveError('');
     setCurrentStep(3);
   };
 
-  const continueToPreview = () => {
+  const continueToSummary = () => {
     if (!customer.name.trim() || !customer.phone.trim()) {
-      setSaveError('Enter the customer name and phone number before continuing.');
+      setSaveError('Enter the customer name and phone number before continuing to summary.');
       return;
     }
     setSaveError('');
     setCurrentStep(4);
+  };
+
+  const openBillPreview = () => {
+    setSaveError('');
+    setCurrentStep(2);
   };
 
   const saveBill = async () => {
@@ -888,16 +881,17 @@ export default function CreatenewBilling({ onNavigate }) {
     selected: String(customer.customer_id) === String(user.id),
   }));
   return (
-    <ScrollView
-      ref={scrollViewRef}
-      className="flex-1"
-      contentContainerStyle={{
-        paddingBottom: Math.max(insets.bottom + 24, 32),
-      }}
-      keyboardShouldPersistTaps="handled"
-      stickyHeaderIndices={[0]}
-      showsVerticalScrollIndicator={false}
-    >
+    <View className="flex-1">
+      <ScrollView
+        ref={scrollViewRef}
+        className="flex-1"
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 12) + 96,
+        }}
+        keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={[0]}
+        showsVerticalScrollIndicator={false}
+      >
       <ImagePageHeader
         title="Create New Bill"
         subtitle="Products, customer details & payment"
@@ -910,7 +904,7 @@ export default function CreatenewBilling({ onNavigate }) {
 
       <View className="w-full max-w-[1080px] self-center px-4">
       <View className="mb-4 flex-row gap-2">
-        {['Products', 'Summary', 'Customer', 'Preview'].map((label, index) => {
+        {['Products', 'Preview', 'Customer', 'Summary'].map((label, index) => {
           const step = index + 1;
           const active = currentStep === step;
           const complete = currentStep > step;
@@ -1032,7 +1026,7 @@ export default function CreatenewBilling({ onNavigate }) {
       </View>
       ) : null}
 
-      {currentStep === 2 ? (
+      {currentStep === 4 ? (
       <>
       <Section title="Invoice items" subtitle={`${cart.length} ${cart.length === 1 ? 'item' : 'items'} added`} Icon={ReceiptTextIcon}>
         {cart.length === 0 ? (
@@ -1156,12 +1150,16 @@ export default function CreatenewBilling({ onNavigate }) {
       </>
       ) : null}
 
-      {currentStep === 4 ? (
-        <Section title="Preview bill" subtitle="Check the details before saving this invoice." Icon={ReceiptTextIcon}>
+      {currentStep === 2 ? (
+        <Section title="Preview bill" subtitle="Review products and totals before adding customer details." Icon={ReceiptTextIcon}>
           <View className="rounded-xl border border-border bg-background p-4">
             <Text className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Customer</Text>
-            <Text className="mt-1 text-sm font-bold text-text">{customer.name}</Text>
-            <Text className="mt-1 text-xs text-muted">{customer.phone}</Text>
+            <Text className="mt-1 text-sm font-bold text-text">
+              {customer.name || 'Customer details not added yet'}
+            </Text>
+            <Text className="mt-1 text-xs text-muted">
+              {customer.phone || 'Phone number not added yet'}
+            </Text>
             {customer.email ? <Text className="mt-1 text-xs text-muted">{customer.email}</Text> : null}
             {[customer.address, customer.city, customer.district, customer.state, customer.pincode]
               .filter(Boolean).length > 0 ? (
@@ -1223,61 +1221,6 @@ export default function CreatenewBilling({ onNavigate }) {
           <Text className="text-sm font-semibold text-danger">{saveError}</Text>
         </View>
       ) : null}
-
-      <View className="mb-4 flex-row gap-3">
-        {currentStep > 1 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setSaveError('');
-              setCurrentStep((step) => step - 1);
-            }}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface"
-          >
-            <ArrowLeftIcon color={colors.primary} size={17} />
-            <Text className="text-sm font-bold text-primary">Back</Text>
-          </Pressable>
-        ) : null}
-        {currentStep === 1 ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={cart.length === 0}
-            onPress={continueToSummary}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
-          >
-            <Text className="text-sm font-bold text-surface">Continue to summary</Text>
-          </Pressable>
-        ) : null}
-        {currentStep === 2 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={continueToCustomer}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
-          >
-            <Text className="text-sm font-bold text-surface">Continue to customer</Text>
-          </Pressable>
-        ) : null}
-        {currentStep === 3 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={continueToPreview}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
-          >
-            <Text className="text-sm font-bold text-surface">Preview bill</Text>
-          </Pressable>
-        ) : null}
-        {currentStep === 4 ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={saving}
-            onPress={saveBill}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
-          >
-            {saving ? <ActivityIndicator color={colors.surface} size="small" /> : <CheckIcon color={colors.surface} size={18} />}
-            <Text className="text-sm font-extrabold text-surface">{saving ? 'Saving bill…' : 'Save bill'}</Text>
-          </Pressable>
-        ) : null}
-      </View>
 
       <Modal
         animationType="slide"
@@ -1423,6 +1366,85 @@ export default function CreatenewBilling({ onNavigate }) {
         onSelect={(item) => setPaymentMethod(item.value)}
       />
       </View>
-    </ScrollView>
+      </ScrollView>
+
+      <View
+        className="absolute bottom-0 left-0 right-0 z-20 border-t border-border bg-surface px-4 pt-3 shadow-lg"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+      >
+        <View className="w-full max-w-[1080px] self-center flex-row gap-3">
+          {currentStep > 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setSaveError('');
+                setCurrentStep((step) => step - 1);
+              }}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface"
+            >
+              <ArrowLeftIcon color={colors.primary} size={17} />
+              <Text className="text-sm font-bold text-primary">Back</Text>
+            </Pressable>
+          ) : null}
+          {currentStep === 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={cart.length === 0}
+              onPress={continueToPreview}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
+            >
+              <Text className="text-sm font-bold text-surface">Continue to preview</Text>
+            </Pressable>
+          ) : null}
+          {currentStep === 2 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={continueToCustomer}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit className="text-sm font-bold text-surface">
+                Continue to customer
+              </Text>
+            </Pressable>
+          ) : null}
+          {currentStep === 3 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={continueToSummary}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary"
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit className="text-sm font-bold text-surface">
+                Continue to summary
+              </Text>
+            </Pressable>
+          ) : null}
+          {currentStep === 4 ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={saving}
+              onPress={saveBill}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary disabled:opacity-50"
+            >
+              {saving ? <ActivityIndicator color={colors.surface} size="small" /> : <CheckIcon color={colors.surface} size={18} />}
+              <Text className="text-sm font-extrabold text-surface">{saving ? 'Saving bill…' : 'Save bill'}</Text>
+            </Pressable>
+          ) : null}
+          {currentStep === 3 || currentStep === 4 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Preview bill"
+              disabled={cart.length === 0}
+              onPress={openBillPreview}
+              className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-primary bg-surface disabled:opacity-50"
+            >
+              <ReceiptTextIcon color={colors.primary} size={17} />
+              <Text numberOfLines={1} className="text-sm font-bold text-primary">
+                Preview
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
 }
