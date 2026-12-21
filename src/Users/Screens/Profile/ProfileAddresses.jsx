@@ -39,7 +39,11 @@ const ADDRESS_FIELDS = [
   ['pinCode', 'PIN code', '6-digit PIN code', 'postal-code'],
 ];
 
-export default function ProfileAddresses({ profile }) {
+export default function ProfileAddresses({
+  profile,
+  refreshToken = 0,
+  onRefreshComplete,
+}) {
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -70,13 +74,16 @@ export default function ProfileAddresses({ profile }) {
         setLoadError(error?.message || 'Could not load your saved addresses.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          if (refreshToken) onRefreshComplete?.(refreshToken, 'addresses');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [onRefreshComplete, refreshToken, retryKey]);
 
   const startAdd = () => {
     setEditingId(null);
@@ -199,7 +206,7 @@ export default function ProfileAddresses({ profile }) {
           </Pressable>
         </View>
 
-        {loading ? (
+        {loading && !addresses.length ? (
           <View
             accessibilityRole="progressbar"
             accessibilityLabel="Loading saved addresses"
@@ -208,7 +215,7 @@ export default function ProfileAddresses({ profile }) {
             <SkeletonBlock className="h-24 w-full rounded-xl" />
             <SkeletonBlock className="h-24 w-full rounded-xl" />
           </View>
-        ) : loadError ? (
+        ) : loadError && !addresses.length ? (
           <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-4">
             <Text accessibilityRole="alert" className="text-xs text-danger">
               {loadError}
@@ -222,7 +229,13 @@ export default function ProfileAddresses({ profile }) {
             </Pressable>
           </View>
         ) : addresses.length ? (
-          <View className="mt-4 gap-3">
+          <>
+            {loadError ? (
+              <Text accessibilityRole="alert" className="mt-4 text-xs text-danger">
+                {loadError}
+              </Text>
+            ) : null}
+            <View className="mt-4 gap-3">
             {addresses.map(address => (
               <View
                 key={address.id}
@@ -285,7 +298,8 @@ export default function ProfileAddresses({ profile }) {
                 </View>
               </View>
             ))}
-          </View>
+            </View>
+          </>
         ) : (
           <View className="mt-4 items-center rounded-xl border border-dashed border-border bg-background px-5 py-8">
             <MapPinIcon color={colors.primary} size={26} />

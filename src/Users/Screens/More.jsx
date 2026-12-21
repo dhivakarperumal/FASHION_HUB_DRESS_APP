@@ -2,14 +2,34 @@ import React, { useState } from 'react';
 import {
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import api from '../../api';
 
-export default function More({ user, onNavigate, onLogout }) {
+export default function More({ user, onNavigate, onLogout, onUserUpdate }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
   const displayName = user?.name || user?.fullName || user?.username || 'Fashion Hub customer';
+
+  const refreshAccount = async () => {
+    setRefreshing(true);
+    setRefreshError('');
+    try {
+      const { data } = await api.get('/auth/me');
+      if (!data?.user || typeof data.user !== 'object') {
+        throw new TypeError('The profile response was invalid.');
+      }
+      await onUserUpdate?.(data.user);
+    } catch (error) {
+      setRefreshError(error?.message || 'Unable to refresh your account details.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <>
@@ -17,9 +37,12 @@ export default function More({ user, onNavigate, onLogout }) {
         className="flex-1"
         contentContainerClassName="pb-28 pt-5"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
+        }
       >
         <Text className="text-2xl font-extrabold text-primary">More</Text>
-        <Text className="mt-1 text-sm text-muted">Account, orders, and app options.</Text>
+        <Text className="mt-1 text-sm text-muted">Your account and app options.</Text>
 
         <Pressable
           accessibilityRole="button"
@@ -40,26 +63,17 @@ export default function More({ user, onNavigate, onLogout }) {
           <Text className="text-xl font-bold text-surface">›</Text>
         </Pressable>
 
+        {refreshError ? (
+          <Text accessibilityRole="alert" className="mt-3 text-sm text-danger">
+            {refreshError}
+          </Text>
+        ) : null}
+
         <View className="mt-5 gap-3">
           <MoreLink
             title="My Account"
             description="Profile information and account details."
             onPress={() => onNavigate('Account')}
-          />
-          <MoreLink
-            title="My Orders"
-            description="View purchases and order status."
-            onPress={() => onNavigate('Account', { section: 'orders' })}
-          />
-          <MoreLink
-            title="My Wishlist"
-            description="Return to your saved styles."
-            onPress={() => onNavigate('Wishlist')}
-          />
-          <MoreLink
-            title="Shop"
-            description="Browse the latest collections."
-            onPress={() => onNavigate('Shop')}
           />
           <MoreLink
             title="About Us"

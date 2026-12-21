@@ -92,7 +92,7 @@ function normalizeCartItem(item) {
   };
 }
 
-export default function UserApp({ user, onLogout, onUserUpdate }) {
+export default function UserApp({ user, onLogout, onUserUpdate, onOpenAdmin }) {
   const [route, setRoute] = useState('Home');
   const [accountInitialSection, setAccountInitialSection] = useState('profile');
   const [previousRoute, setPreviousRoute] = useState('Shop');
@@ -400,6 +400,8 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
         user={user}
         onNavigate={navigate}
         onOpenProduct={openProduct}
+        onLogout={onLogout}
+        onOpenAdmin={onOpenAdmin}
       />
       {wishlistActionError ? (
         <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
@@ -487,7 +489,12 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
             onSectionChange={setAccountInitialSection}
           />
         ) : route === 'More' ? (
-          <More user={user} onNavigate={navigate} onLogout={onLogout} />
+          <More
+            user={user}
+            onNavigate={navigate}
+            onLogout={onLogout}
+            onUserUpdate={onUserUpdate}
+          />
         ) : route === 'About' ? (
           <About onNavigate={navigate} />
         ) : route === 'Contact' ? (

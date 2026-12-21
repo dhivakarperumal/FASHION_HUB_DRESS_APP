@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { beforeEach, expect, jest, test } from '@jest/globals';
+import { RefreshControl } from 'react-native';
 import api from '../src/api';
 import Account from '../src/Users/Screens/Account';
 import ProfileOrders from '../src/Users/Screens/Profile/ProfileOrders';
@@ -88,4 +89,38 @@ test('opens the first order detail when entering the Orders section', async () =
   expect(latestProps.orders).toHaveLength(1);
   expect(latestProps.selectedOrderId).toBe('42');
   expect(latestProps.loading).toBe(false);
+});
+
+test('refreshes profile and orders when pulling on the Orders tab', async () => {
+  let renderer;
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <Account
+        user={{ id: 8, name: 'Customer' }}
+        initialSection="orders"
+      />,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  const initialProfileRequests = api.get.mock.calls.filter(
+    ([path]) => path === '/auth/me',
+  ).length;
+  const initialOrderRequests = api.get.mock.calls.filter(
+    ([path]) => path === '/orders/my',
+  ).length;
+
+  await act(async () => {
+    await renderer.root.findByType(RefreshControl).props.onRefresh();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(
+    api.get.mock.calls.filter(([path]) => path === '/auth/me'),
+  ).toHaveLength(initialProfileRequests + 1);
+  expect(
+    api.get.mock.calls.filter(([path]) => path === '/orders/my'),
+  ).toHaveLength(initialOrderRequests + 1);
 });

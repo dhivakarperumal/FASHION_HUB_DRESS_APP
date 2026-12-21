@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -91,6 +92,16 @@ export default function Account({
   const [ordersRetryKey, setOrdersRetryKey] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [logoutVisible, setLogoutVisible] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshRequests = useRef({ token: 0, pending: new Set() });
+
+  const finishRefresh = useCallback((token, section) => {
+    const request = refreshRequests.current;
+    if (request.token !== token || !request.pending.has(section)) return;
+    request.pending.delete(section);
+    if (request.pending.size === 0) setRefreshing(false);
+  }, []);
 
   useEffect(() => {
     if (SECTIONS.some(section => section.id === initialSection)) {
@@ -100,8 +111,22 @@ export default function Account({
   }, [initialSection, onSectionChange]);
 
   const selectSection = section => {
+    if (refreshing) {
+      refreshRequests.current.pending.clear();
+      setRefreshing(false);
+    }
     setActiveSection(section);
     onSectionChange?.(section);
+  };
+
+  const refreshAccount = () => {
+    const token = refreshRequests.current.token + 1;
+    const pending = new Set(['profile']);
+    if (['orders', 'track'].includes(activeSection)) pending.add('orders');
+    if (activeSection === 'address') pending.add('addresses');
+    refreshRequests.current = { token, pending };
+    setRefreshing(true);
+    setRefreshToken(token);
   };
 
   useEffect(() => {
@@ -122,13 +147,16 @@ export default function Account({
         setProfileError(error?.message || 'Unable to load your profile.');
       })
       .finally(() => {
-        if (active) setProfileLoading(false);
+        if (active) {
+          setProfileLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'profile');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [profileRetryKey]);
+  }, [finishRefresh, profileRetryKey, refreshToken]);
 
   useEffect(() => {
     if (!['orders', 'track'].includes(activeSection)) return undefined;
@@ -157,13 +185,16 @@ export default function Account({
         setOrdersError(error?.message || 'Could not load your orders.');
       })
       .finally(() => {
-        if (active) setOrdersLoading(false);
+        if (active) {
+          setOrdersLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'orders');
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [activeSection, ordersRetryKey]);
+  }, [activeSection, finishRefresh, ordersRetryKey, refreshToken]);
 
   const handleProfileChange = async updatedProfile => {
     setProfile(current => ({ ...current, ...updatedProfile }));
@@ -196,6 +227,9 @@ export default function Account({
         contentContainerClassName="pb-32 pt-5"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
+        }
       >
         <View>
           <Text className="font-serif text-[27px] font-extrabold text-primary-dark">
@@ -210,7 +244,7 @@ export default function Account({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
-          onPress={() => setActiveSection('profile')}
+          onPress={() => selectSection('profile')}
           className="mt-5 overflow-hidden rounded-[24px] border border-secondary bg-primary-dark shadow-md"
         >
           <View className="flex-row items-center p-4">
@@ -360,7 +394,11 @@ export default function Account({
               onOrderFound={handleOrderFound}
             />
           ) : activeSection === 'address' ? (
-            <ProfileAddresses profile={profile} />
+            <ProfileAddresses
+              profile={profile}
+              refreshToken={refreshToken}
+              onRefreshComplete={finishRefresh}
+            />
           ) : (
             <ProfileChangePassword />
           )}

@@ -1,5 +1,11 @@
-import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 
 const SECTIONS = [
   {
@@ -87,11 +93,22 @@ const SECTIONS = [
 ];
 
 export default function PrivacyPolicy({ onNavigate }) {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshContent = async () => {
+    setRefreshing(true);
+    await Promise.resolve();
+    setRefreshing(false);
+  };
+
   return (
     <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
+      }
     >
       <Text className="text-2xl font-extrabold text-primary">Privacy Policy</Text>
       <Text className="mt-1 text-sm text-muted">Last updated 15 Dec 2026</Text>

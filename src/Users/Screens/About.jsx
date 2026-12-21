@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -23,11 +24,22 @@ const TEAM = [
 ];
 
 export default function About({ onNavigate }) {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshContent = async () => {
+    setRefreshing(true);
+    await Promise.resolve();
+    setRefreshing(false);
+  };
+
   return (
     <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
+      }
     >
       <Text className="text-2xl font-extrabold text-primary">About Us</Text>
       <Text className="mt-1 text-sm text-muted">Our story &amp; craft</Text>

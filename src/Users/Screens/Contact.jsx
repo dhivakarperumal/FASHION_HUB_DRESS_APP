@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Linking,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -55,6 +56,13 @@ export default function Contact() {
   const [openFaq, setOpenFaq] = useState(-1);
   const [feedback, setFeedback] = useState('');
   const [isOpeningEmail, setIsOpeningEmail] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshContent = async () => {
+    setRefreshing(true);
+    await Promise.resolve();
+    setRefreshing(false);
+  };
 
   const openContact = async (url) => {
     try {
@@ -102,6 +110,9 @@ export default function Contact() {
       contentContainerClassName="pb-28 pt-5"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
+      }
     >
       <Text className="text-2xl font-extrabold text-primary">Contact Us</Text>
       <Text className="mt-1 text-sm text-muted">We'd love to hear from you.</Text>
