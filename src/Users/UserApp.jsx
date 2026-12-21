@@ -102,7 +102,11 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
   const [cartActionError, setCartActionError] = useState('');
   const [checkoutNavigationLocked, setCheckoutNavigationLocked] =
     useState(false);
-  const [shopFilters, setShopFilters] = useState({ category: '', gender: '' });
+  const [shopFilters, setShopFilters] = useState({
+    category: '',
+    gender: '',
+    search: '',
+  });
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
   const [wishlistActionError, setWishlistActionError] = useState('');
@@ -186,6 +190,7 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
       setShopFilters({
         category: params?.category || '',
         gender: params?.gender || '',
+        search: params?.search || '',
       });
     }
     setRoute(target);
@@ -391,7 +396,11 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
         backgroundColor="transparent"
         translucent
       />
-      <UserHeader user={user} onNavigate={navigate} />
+      <UserHeader
+        user={user}
+        onNavigate={navigate}
+        onOpenProduct={openProduct}
+      />
       {wishlistActionError ? (
         <View className="border-b border-danger/20 bg-danger/5 px-4 py-2">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -417,9 +426,10 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
       <PageContainer className="flex-1">
         {route === 'Shop' ? (
           <Shop
-            key={`${shopFilters.category}-${shopFilters.gender}`}
+            key={`${shopFilters.category}-${shopFilters.gender}-${shopFilters.search}`}
             initialCategory={shopFilters.category}
             initialGender={shopFilters.gender}
+            initialSearch={shopFilters.search}
             onAddToCart={addToCart}
             onBuyNow={buyNow}
             onOpenProduct={openProduct}
@@ -463,6 +473,9 @@ export default function UserApp({ user, onLogout, onUserUpdate }) {
             onToggleWishlist={toggleWishlist}
             onNavigate={navigate}
             refreshKey={wishlistRefreshKey}
+            onRefreshIndicators={() =>
+              setWishlistRefreshKey(current => current + 1)
+            }
           />
         ) : route === 'Account' ? (
           <Account

@@ -10,7 +10,7 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
-export default function HomeReviews() {
+export default function HomeReviews({ refreshKey }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,6 +18,7 @@ export default function HomeReviews() {
 
   useEffect(() => {
     let active = true;
+    setError('');
 
     api.get('/reviews')
       .then(({ data }) => {
@@ -40,14 +41,14 @@ export default function HomeReviews() {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [refreshKey, retryKey]);
 
   return (
     <View className="mt-8 border-t border-secondary/30 pt-6">
       <Text className="mb-4 text-center text-xl font-extrabold text-primary">
         What Our Customers Say
       </Text>
-      {loading ? (
+      {loading && !reviews.length ? (
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Loading customer stories"
@@ -56,7 +57,7 @@ export default function HomeReviews() {
           <SkeletonBlock className="h-28 w-72 rounded-2xl" />
           <SkeletonBlock className="h-28 w-72 rounded-2xl" />
         </View>
-      ) : error ? (
+      ) : error && !reviews.length ? (
         <View className="rounded-2xl border border-danger/20 bg-surface p-4">
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
           <Pressable
@@ -72,15 +73,22 @@ export default function HomeReviews() {
           </Pressable>
         </View>
       ) : reviews.length ? (
-        <ScrollView
-          horizontal
-          contentContainerClassName="gap-3"
-          showsHorizontalScrollIndicator={false}
-        >
-          {reviews.map((review, index) => (
-            <ReviewCard key={review.id ?? `review-${index}`} review={review} />
-          ))}
-        </ScrollView>
+        <>
+          {error ? (
+            <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+              {error}
+            </Text>
+          ) : null}
+          <ScrollView
+            horizontal
+            contentContainerClassName="gap-3"
+            showsHorizontalScrollIndicator={false}
+          >
+            {reviews.map((review, index) => (
+              <ReviewCard key={review.id ?? `review-${index}`} review={review} />
+            ))}
+          </ScrollView>
+        </>
       ) : (
         <View className="items-center rounded-2xl bg-surface px-5 py-6">
           <Text className="text-sm font-bold text-primary">Your story could be next</Text>

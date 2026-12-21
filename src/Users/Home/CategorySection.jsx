@@ -14,7 +14,7 @@ import { SkeletonBlock } from '../Components/Skeleton';
 const CARDS_PER_VIEW = 3;
 const CARD_GAP = 12;
 const AUTO_SCROLL_INTERVAL = 2500;
-export default function CategorySection({ onNavigate }) {
+export default function CategorySection({ onNavigate, refreshKey }) {
   const [categories, setCategories] = useState([]);
   const [carouselWidth, setCarouselWidth] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -59,7 +59,7 @@ export default function CategorySection({ onNavigate }) {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [refreshKey, retryKey]);
 
   const {
     scrollRef: carouselRef,
@@ -81,7 +81,12 @@ export default function CategorySection({ onNavigate }) {
         </Text>
       </View>
 
-      {loading ? (
+      {error && categories.length ? (
+        <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
+      {loading && !categories.length ? (
         <View
           onLayout={event => setCarouselWidth(event.nativeEvent.layout.width)}
           accessibilityRole="progressbar"
@@ -98,7 +103,7 @@ export default function CategorySection({ onNavigate }) {
             </View>
           ))}
         </View>
-      ) : error ? (
+      ) : error && !categories.length ? (
         <View className="rounded-2xl border border-danger/20 bg-surface p-4">
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
           <Pressable

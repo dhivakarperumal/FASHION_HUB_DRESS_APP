@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -24,16 +25,29 @@ export default function Cart({
   onContinueToCheckout,
   onRetry,
 }) {
+  const [refreshing, setRefreshing] = useState(false);
   const total = items.reduce(
     (sum, item) => sum + getProductPrice(item.product) * item.quantity,
     0,
   );
+
+  const refreshCart = async () => {
+    setRefreshing(true);
+    try {
+      await onRetry();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshCart} />
+      }
     >
       <Text className="text-2xl font-extrabold text-primary">Your bag</Text>
       <Text className="mt-1 text-sm text-muted">

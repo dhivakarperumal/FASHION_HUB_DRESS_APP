@@ -12,7 +12,7 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
-export default function BannerSection({ onNavigate }) {
+export default function BannerSection({ onNavigate, refreshKey }) {
   const { width: screenWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
   const bannerWidth = containerWidth || Math.max(screenWidth - 32, 280);
@@ -55,14 +55,19 @@ export default function BannerSection({ onNavigate }) {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [refreshKey, retryKey]);
 
   return (
     <View
       onLayout={event => setContainerWidth(event.nativeEvent.layout.width)}
       className="w-full"
     >
-      {loading ? (
+      {error && banners.length ? (
+        <Text accessibilityRole="alert" className="mb-3 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
+      {loading && !banners.length ? (
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Loading featured collections"
@@ -74,7 +79,7 @@ export default function BannerSection({ onNavigate }) {
           <SkeletonBlock className="mt-2 h-3 w-2/3 bg-[#D9C6CB]" />
           <SkeletonBlock className="mt-4 h-10 w-1/3 rounded-full bg-[#D9C6CB]" />
         </View>
-      ) : error ? (
+      ) : error && !banners.length ? (
         <View className="rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-sm text-danger">
             {error}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +13,7 @@ import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import CheckIcon from 'lucide-react-native/icons/check';
 import SearchIcon from 'lucide-react-native/icons/search';
 import SlidersHorizontalIcon from 'lucide-react-native/icons/sliders-horizontal';
+import XIcon from 'lucide-react-native/icons/x';
 import { colors } from '../../theme/colors';
 import ProductCard from '../Components/ProductCard';
 import { ProductGridSkeleton } from '../Components/Skeleton';
@@ -64,9 +66,11 @@ export default function Shop({
   wishlistIds,
   initialCategory,
   initialGender,
+  initialSearch,
 }) {
   const { products, isLoading, error, retry } = useProducts();
-  const [search, setSearch] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState(initialSearch || '');
   const [category, setCategory] = useState(initialCategory || 'All');
   const [subcategory, setSubcategory] = useState('All');
   const [gender, setGender] = useState(initialGender || 'All');
@@ -133,7 +137,7 @@ export default function Shop({
       const matchesSelectedGender = matchesGender(product?.gender, gender);
       const searchableText = `${product?.name || ''} ${
         product?.category || ''
-      } ${product?.description || ''}`.toLowerCase();
+      } ${product?.subcategory || ''} ${product?.description || ''}`.toLowerCase();
       const matchesSearch =
         !searchTerm || searchableText.includes(searchTerm);
       const matchesPrice =
@@ -224,6 +228,15 @@ export default function Shop({
     setSortBy('featured');
   };
 
+  const refreshProducts = async () => {
+    setRefreshing(true);
+    try {
+      await retry();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <>
       <ScrollView
@@ -231,6 +244,12 @@ export default function Shop({
         contentContainerClassName="pb-28 pt-5"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refreshProducts}
+          />
+        }
       >
         <View className="items-center">
           <View className="w-full flex-row items-center">
@@ -255,6 +274,16 @@ export default function Shop({
             returnKeyType="search"
             className="ml-3 h-full flex-1 text-sm text-text"
           />
+          {search ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={() => setSearch('')}
+              hitSlop={8}
+            >
+              <XIcon color={colors.muted} size={17} />
+            </Pressable>
+          ) : null}
         </View>
 
         <View className="mt-3 flex-row gap-3">
@@ -326,9 +355,14 @@ export default function Shop({
           })}
         </ScrollView>
 
-        {isLoading ? (
+        {error && products.length ? (
+          <Text accessibilityRole="alert" className="mt-4 text-sm text-danger">
+            {error}
+          </Text>
+        ) : null}
+        {isLoading && !products.length ? (
           <ProductGridSkeleton className="mt-5" />
-        ) : error ? (
+        ) : error && !products.length ? (
           <View className="mt-5 rounded-2xl border border-danger/20 bg-surface p-5">
             <Text accessibilityRole="alert" className="text-sm text-danger">
               {error}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import api from '../../api';
 import useProducts from '../hooks/useProducts';
 import { ProductGridSkeleton } from '../Components/Skeleton';
@@ -51,6 +51,8 @@ export default function Home({
 }) {
   const { products, isLoading, error, retry } = useProducts();
   const [homeSections, setHomeSections] = useState(DEFAULT_HOME_SECTIONS);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +74,27 @@ export default function Home({
       active = false;
     };
   }, []);
+
+  const refreshHome = async () => {
+    setRefreshing(true);
+    setRefreshKey(current => current + 1);
+    try {
+      const [, { data }] = await Promise.all([
+        retry(),
+        api.get('/home-section-settings'),
+      ]);
+      if (!Array.isArray(data)) {
+        throw new TypeError('The homepage sections response must be an array.');
+      }
+      setHomeSections(data);
+    } catch (requestError) {
+      if (__DEV__) {
+        console.warn('[Home] Could not refresh section settings:', requestError);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const trendingProducts = useMemo(
     () => [...products]
@@ -105,6 +128,7 @@ export default function Home({
     productContent.push(
       <Section
         key={section.id}
+        refreshKey={refreshKey}
         products={availableProductSections[section.id]}
         onNavigate={onNavigate}
         onAddToCart={onAddToCart}
@@ -118,7 +142,13 @@ export default function Home({
     const displayedCount = index + 1;
     const isLastSection = displayedCount === visibleProductSections.length;
     if (displayedCount === 2 || (isLastSection && displayedCount < 2)) {
-      productContent.push(<OfferBanner key="offer-banner" onNavigate={onNavigate} />);
+      productContent.push(
+        <OfferBanner
+          key="offer-banner"
+          onNavigate={onNavigate}
+          refreshKey={refreshKey}
+        />,
+      );
     }
     if (displayedCount === 4 || (isLastSection && displayedCount < 4)) {
       productContent.push(<GenderShowcase key="gender-showcase" onNavigate={onNavigate} />);
@@ -127,7 +157,7 @@ export default function Home({
 
   if (!visibleProductSections.length) {
     productContent.push(
-      <OfferBanner key="offer-banner" onNavigate={onNavigate} />,
+      <OfferBanner key="offer-banner" onNavigate={onNavigate} refreshKey={refreshKey} />,
       <GenderShowcase key="gender-showcase" onNavigate={onNavigate} />,
     );
   }
@@ -137,14 +167,22 @@ export default function Home({
       className="flex-1"
       contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={refreshHome} />
+      }
     >
-      <BannerSection onNavigate={onNavigate} />
-      <CategorySection onNavigate={onNavigate} />
-      {isLoading ? (
+      <BannerSection onNavigate={onNavigate} refreshKey={refreshKey} />
+      <CategorySection onNavigate={onNavigate} refreshKey={refreshKey} />
+      {error && products.length ? (
+        <Text accessibilityRole="alert" className="mt-4 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
+      {isLoading && !products.length ? (
         <View className="mt-7">
           <ProductGridSkeleton />
         </View>
-      ) : error ? (
+      ) : error && !products.length ? (
         <View className="mt-7 rounded-2xl border border-danger/20 bg-surface p-5">
           <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
           <Pressable accessibilityRole="button" onPress={retry} className="mt-3 self-start">
@@ -158,10 +196,10 @@ export default function Home({
       ) : (
         productContent
       )}
-      {isLoading || error || products.length === 0 ? (
-        <OfferBanner onNavigate={onNavigate} />
+      {(isLoading && !products.length) || (error && !products.length) || products.length === 0 ? (
+        <OfferBanner onNavigate={onNavigate} refreshKey={refreshKey} />
       ) : null}
-      <HomeReviews />
+      <HomeReviews refreshKey={refreshKey} />
     </ScrollView>
   );
 }

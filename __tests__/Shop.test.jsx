@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { beforeEach, expect, jest, test } from '@jest/globals';
+import { RefreshControl } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import useProducts from '../src/Users/hooks/useProducts';
 import Shop from '../src/Users/Screens/Shop';
@@ -123,4 +124,34 @@ test('opens the filter sidebar and filters products by gender', async () => {
   expect(
     screen.root.find(node => node.props.accessibilityLabel === 'Filters, 1 active'),
   ).toBeTruthy();
+});
+
+test('pulling to refresh reloads the shop catalog', async () => {
+  const retry = jest.fn().mockResolvedValue(undefined);
+  useProducts.mockReturnValue({
+    products,
+    isLoading: false,
+    error: '',
+    retry,
+  });
+
+  let screen;
+  await act(() => {
+    screen = ReactTestRenderer.create(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 400, height: 800 },
+          insets: { top: 24, right: 0, bottom: 24, left: 0 },
+        }}
+      >
+        <Shop wishlistIds={new Set()} />
+      </SafeAreaProvider>,
+    );
+  });
+
+  await act(async () => {
+    await screen.root.findByType(RefreshControl).props.onRefresh();
+  });
+
+  expect(retry).toHaveBeenCalledTimes(1);
 });

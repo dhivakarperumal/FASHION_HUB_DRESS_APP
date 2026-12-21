@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,12 +18,14 @@ export default function Wishlist({
   onOpenProduct,
   onToggleWishlist,
   onNavigate,
+  onRefreshIndicators,
   refreshKey,
 }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +45,10 @@ export default function Wishlist({
           setError(requestError?.message || 'Could not load your wishlist.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
 
     return () => {
@@ -50,11 +56,26 @@ export default function Wishlist({
     };
   }, [refreshKey, retryKey, userId]);
 
+  const refreshWishlist = () => {
+    setRefreshing(true);
+    if (onRefreshIndicators) {
+      onRefreshIndicators();
+    } else {
+      setRetryKey(current => current + 1);
+    }
+  };
+
   return (
     <ScrollView
       className="flex-1"
       contentContainerClassName="pb-28 pt-5"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refreshWishlist}
+        />
+      }
     >
       <Text className="text-2xl font-extrabold text-primary">My Wishlist</Text>
       <Text className="mt-1 text-sm text-muted">

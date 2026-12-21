@@ -10,7 +10,7 @@ import api from '../../api';
 import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 
-export default function OfferBanner({ onNavigate }) {
+export default function OfferBanner({ onNavigate, refreshKey }) {
   const [banner, setBanner] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,6 +18,7 @@ export default function OfferBanner({ onNavigate }) {
 
   useEffect(() => {
     let active = true;
+    setError('');
 
     api.get('/banners', { params: { type: 'offer' } })
       .then(({ data }) => {
@@ -39,9 +40,9 @@ export default function OfferBanner({ onNavigate }) {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [refreshKey, retryKey]);
 
-  if (loading) {
+  if (loading && !banner) {
     return (
       <View
         accessibilityRole="progressbar"
@@ -56,7 +57,7 @@ export default function OfferBanner({ onNavigate }) {
     );
   }
 
-  if (error) {
+  if (error && !banner) {
     return (
       <View className="mt-7 rounded-2xl border border-danger/20 bg-surface p-4">
         <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>
@@ -79,20 +80,27 @@ export default function OfferBanner({ onNavigate }) {
 
   const image = getHomeImageUri(banner.mobile_image || banner.image);
   return (
-    <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
-      {image ? (
-        <ImageBackground
-          source={{ uri: image }}
-          resizeMode="cover"
-          className="flex-1"
-          imageStyle={styles.offerImage}
-        >
+    <>
+      {error ? (
+        <Text accessibilityRole="alert" className="mt-3 text-sm text-danger">
+          {error}
+        </Text>
+      ) : null}
+      <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
+        {image ? (
+          <ImageBackground
+            source={{ uri: image }}
+            resizeMode="cover"
+            className="flex-1"
+            imageStyle={styles.offerImage}
+          >
+            <OfferCopy banner={banner} onNavigate={onNavigate} />
+          </ImageBackground>
+        ) : (
           <OfferCopy banner={banner} onNavigate={onNavigate} />
-        </ImageBackground>
-      ) : (
-        <OfferCopy banner={banner} onNavigate={onNavigate} />
-      )}
-    </View>
+        )}
+      </View>
+    </>
   );
 }
 
