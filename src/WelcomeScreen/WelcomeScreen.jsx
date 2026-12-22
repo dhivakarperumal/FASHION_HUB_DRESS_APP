@@ -192,6 +192,7 @@ export default function WelcomeScreen({ onGetStarted }) {
   const ctaEstimate = primaryButtonHeight + buttonGap + primaryButtonMarginBottom;
 
   const [activeSlide, setActiveSlide] = useState(0);
+  const [skipPressed, setSkipPressed] = useState(false);
   const [ctaPressed, setCtaPressed] = useState(false);
 
   const scrollRef = useRef(null);
@@ -403,8 +404,10 @@ export default function WelcomeScreen({ onGetStarted }) {
             accessibilityRole="button"
             accessibilityLabel="Skip welcome slides"
             onPress={() => runAction(onGetStarted)}
+            onPressIn={() => setSkipPressed(true)}
+            onPressOut={() => setSkipPressed(false)}
             hitSlop={10}
-            style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}
+            style={[styles.skipButton, skipPressed && styles.pressed]}
           >
             <Text style={styles.skipText}>Skip</Text>
           </Pressable>
@@ -605,24 +608,24 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   skipButton: {
-    minWidth: 66,
-    minHeight: 36,
-    paddingHorizontal: 14,
+    minWidth: 72,
+    minHeight: 38,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 19,
+    borderWidth: 2,
     borderColor: '#690858',
     backgroundColor: '#FFFFFF',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 4,
   },
   skipText: {
     color: '#4E0644',
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     letterSpacing: 0.3,
     includeFontPadding: false,
