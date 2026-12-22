@@ -26,6 +26,7 @@ import {
   saveReceiptSettings,
 } from './receiptSettingsApi';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
 
 const RECEIPT_FIELDS = [
   { key: 'shopName', label: 'Studio Name', placeholder: 'Fashion Hub & Dress Studio', required: true },
@@ -45,6 +46,7 @@ function resolveLogoUri(value) {
 
 export default function ReceiptSettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [settings, setSettings] = useState({ ...DEFAULT_RECEIPT_SETTINGS });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -185,7 +187,7 @@ export default function ReceiptSettings({ onBack }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1"
     >
       <View className="flex-1 bg-background">
@@ -198,7 +200,9 @@ export default function ReceiptSettings({ onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-4 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

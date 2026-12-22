@@ -19,6 +19,7 @@ import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../Users/ut
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
 
 function normalizeSettings(data) {
   const numericFields = [
@@ -72,6 +73,7 @@ function formatCurrency(value) {
 
 export default function DeliverySettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [settings, setSettings] = useState(null);
   const [savedSettings, setSavedSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -334,7 +336,7 @@ export default function DeliverySettings({ onBack }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1"
     >
       <View className="flex-1 bg-background">
@@ -347,7 +349,9 @@ export default function DeliverySettings({ onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-4 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

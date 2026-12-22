@@ -15,6 +15,7 @@ import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
 
 function normalizeSections(sections) {
   if (!Array.isArray(sections)) {
@@ -62,6 +63,7 @@ function reorderByDrafts(sections, orderDrafts) {
 
 export default function HomeSectionSettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [sections, setSections] = useState([]);
   const [savedSections, setSavedSections] = useState([]);
   const [orderDrafts, setOrderDrafts] = useState({});
@@ -165,7 +167,7 @@ export default function HomeSectionSettings({ onBack }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1"
     >
       <View className="flex-1 bg-background">
@@ -178,7 +180,10 @@ export default function HomeSectionSettings({ onBack }) {
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-3 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View className="rounded-2xl border border-border bg-surface p-4">
