@@ -5,6 +5,7 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import api from '../../api';
 import { getHomeImageUri } from './homeImages';
@@ -18,6 +19,8 @@ import {
 } from '../utils/screenCache';
 
 export default function HomeReviews({ refreshKey }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const [carouselWidth, setCarouselWidth] = useState(0);
   const [reviews, setReviews] = useState(
     () => getCachedData(CACHE_KEYS.HOME_REVIEWS) || [],
   );
@@ -26,6 +29,8 @@ export default function HomeReviews({ refreshKey }) {
   );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const cardWidth = carouselWidth > 0 ? carouselWidth : screenWidth;
+  const cardGap = 12;
 
   useEffect(() => {
     const isInitialLoad = !refreshKey && !retryKey;
@@ -100,15 +105,31 @@ export default function HomeReviews({ refreshKey }) {
               {error}
             </Text>
           ) : null}
-          <ScrollView
-            horizontal
-            contentContainerClassName="gap-3"
-            showsHorizontalScrollIndicator={false}
+          <View
+            onLayout={(event) => {
+              const nextWidth = Math.round(event.nativeEvent.layout.width);
+              if (nextWidth > 0 && Math.abs(nextWidth - carouselWidth) > 1) {
+                setCarouselWidth(nextWidth);
+              }
+            }}
           >
-            {reviews.map((review, index) => (
-              <ReviewCard key={review.id ?? `review-${index}`} review={review} />
-            ))}
-          </ScrollView>
+            <ScrollView
+              horizontal
+              pagingEnabled
+              snapToInterval={cardWidth + cardGap}
+              decelerationRate="fast"
+              contentContainerStyle={{ columnGap: cardGap }}
+              showsHorizontalScrollIndicator={false}
+            >
+              {reviews.map((review, index) => (
+                <ReviewCard
+                  key={review.id ?? `review-${index}`}
+                  review={review}
+                  width={cardWidth}
+                />
+              ))}
+            </ScrollView>
+          </View>
         </>
       ) : (
         <View className="items-center rounded-2xl bg-surface px-5 py-6">
@@ -119,13 +140,16 @@ export default function HomeReviews({ refreshKey }) {
   );
 }
 
-function ReviewCard({ review }) {
+function ReviewCard({ review, width }) {
   const reviewer = String(review.user_name || '').trim() || 'Customer';
   const rating = Math.min(5, Math.max(0, Number(review.rating) || 0));
   const image = getHomeImageUri(review.review_image);
 
   return (
-    <View className="min-h-32 w-[290px] flex-row items-center rounded-2xl border border-secondary/50 bg-surface p-3">
+    <View
+      style={{ width }}
+      className="min-h-32 flex-row items-center rounded-2xl border border-secondary/50 bg-surface p-3"
+    >
       {image ? (
         <Image
           source={{ uri: image }}
