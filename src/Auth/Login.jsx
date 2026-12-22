@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
-  Circle,
   Defs,
   Ellipse,
   LinearGradient,
@@ -87,40 +86,21 @@ function GoogleCircleButton({ onPress, disabled, loading }) {
       disabled={disabled}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      style={[styles.socialButton, pressed && styles.buttonPressed]}
+      style={[
+        styles.socialButton,
+        pressed && styles.buttonPressed,
+        disabled && styles.socialButtonDisabled,
+      ]}
     >
-      <View style={styles.socialSvgWrap} pointerEvents="none">
-        <Svg width={56} height={56} viewBox="0 0 56 56">
-          <Defs>
-            <RadialGradient id="fhGoogleFill" cx="38%" cy="28%" r="72%">
-              <Stop offset="0%" stopColor="#FFFFFF" />
-              <Stop offset="76%" stopColor="#FCF8FD" />
-              <Stop offset="100%" stopColor="#F1E4F4" />
-            </RadialGradient>
-            <LinearGradient id="fhGoogleRim" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#F8DE98" />
-              <Stop offset="28%" stopColor="#C88E38" />
-              <Stop offset="56%" stopColor="#FFF2C4" />
-              <Stop offset="84%" stopColor="#B67A27" />
-              <Stop offset="100%" stopColor="#F4D380" />
-            </LinearGradient>
-          </Defs>
-          <Circle
-            cx="28"
-            cy="28"
-            r="26.2"
-            fill="url(#fhGoogleFill)"
-            stroke="url(#fhGoogleRim)"
-            strokeWidth="1.6"
-          />
-        </Svg>
-      </View>
-      <View style={styles.socialIconCenter} pointerEvents="none">
+      <View style={styles.socialButtonContent} pointerEvents="none">
         {loading ? (
           <ActivityIndicator color="#4285F4" size="small" />
         ) : (
           <GoogleIcon />
         )}
+        <Text style={styles.socialButtonText}>
+          {loading ? 'Signing in...' : 'Continue with Google'}
+        </Text>
       </View>
     </Pressable>
   );
@@ -994,25 +974,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D9CFDA',
     shadowColor: '#8B5C94',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
     elevation: 4,
   },
-  socialSvgWrap: {
-    position: 'absolute',
-    top: -3,
-    left: '50%',
-    marginLeft: -28,
-    width: 56,
-    height: 56,
-  },
-  socialIconCenter: {
-    width: 56,
-    height: 50,
+  socialButtonContent: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  socialButtonText: {
+    marginLeft: 12,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#202124',
+  },
+  socialButtonDisabled: {
+    opacity: 0.72,
   },
   registerRow: {
     marginTop: 22,

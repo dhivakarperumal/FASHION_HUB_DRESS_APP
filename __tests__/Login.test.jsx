@@ -186,6 +186,7 @@ test('renders only Google in the social row and a separate Continue as Guest but
       borderRadius: 25,
     }),
   );
+  expect(serializeRenderer(screen)).toContain('Continue with Google');
 
   const guestButton = screen.root.find(
     node =>
