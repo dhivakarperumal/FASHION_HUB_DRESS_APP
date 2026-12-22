@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
   Defs,
+  Ellipse,
   LinearGradient,
   Path,
   Polygon,
@@ -37,7 +38,7 @@ const SERIF_FONT = Platform.select({ ios: 'Georgia', android: 'serif' });
 
 function GoogleIcon() {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Svg width={25} height={25} viewBox="0 0 24 24">
       <Path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -58,35 +59,6 @@ function GoogleIcon() {
   );
 }
 
-function AppleIcon() {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24">
-      <Path
-        fill="#000000"
-        d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"
-      />
-    </Svg>
-  );
-}
-
-function GuestUserIcon() {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24">
-      <Defs>
-        <LinearGradient id="fhGuestIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor="#9C27B0" />
-          <Stop offset="100%" stopColor="#6A0DAD" />
-        </LinearGradient>
-      </Defs>
-      <Circle cx="12" cy="7.6" r="4.1" fill="url(#fhGuestIconGrad)" />
-      <Path
-        fill="url(#fhGuestIconGrad)"
-        d="M4.2 19.6c0-3.7 3.4-6.2 7.8-6.2s7.8 2.5 7.8 6.2c0 .8-.6 1.4-1.4 1.4H5.6c-.8 0-1.4-.6-1.4-1.4z"
-      />
-    </Svg>
-  );
-}
-
 function CheckMarkIcon() {
   return (
     <Svg width={13} height={13} viewBox="0 0 14 14">
@@ -102,55 +74,76 @@ function CheckMarkIcon() {
   );
 }
 
-function SocialCircleButton({ accessibilityLabel, onPress, children, gradientId }) {
+function GoogleCircleButton({ onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel="Continue with Google"
       onPress={onPress}
       style={({ pressed }) => [
         styles.socialButton,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Svg
-        width={52}
-        height={52}
-        viewBox="0 0 52 52"
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      >
-        <Defs>
-          <RadialGradient id={`${gradientId}Fill`} cx="40%" cy="30%" r="70%">
-            <Stop offset="0%" stopColor="#FFFFFF" />
-            <Stop offset="75%" stopColor="#FCF8FD" />
-            <Stop offset="100%" stopColor="#F3E7F5" />
-          </RadialGradient>
-          <LinearGradient id={`${gradientId}Rim`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#F7DC94" />
-            <Stop offset="30%" stopColor="#C88E38" />
-            <Stop offset="58%" stopColor="#FFF1C2" />
-            <Stop offset="85%" stopColor="#B87E2B" />
-            <Stop offset="100%" stopColor="#F4D380" />
-          </LinearGradient>
-        </Defs>
-        <Circle
-          cx="26"
-          cy="26"
-          r="24.2"
-          fill={`url(#${gradientId}Fill)`}
-          stroke={`url(#${gradientId}Rim)`}
-          strokeWidth="1.6"
-        />
-      </Svg>
-      {children}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width={54} height={54} viewBox="0 0 54 54">
+          <Defs>
+            <RadialGradient id="fhGoogleFill" cx="38%" cy="28%" r="72%">
+              <Stop offset="0%" stopColor="#FFFFFF" />
+              <Stop offset="76%" stopColor="#FCF8FD" />
+              <Stop offset="100%" stopColor="#F1E4F4" />
+            </RadialGradient>
+            <LinearGradient id="fhGoogleRim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#F8DE98" />
+              <Stop offset="28%" stopColor="#C88E38" />
+              <Stop offset="56%" stopColor="#FFF2C4" />
+              <Stop offset="84%" stopColor="#B67A27" />
+              <Stop offset="100%" stopColor="#F4D380" />
+            </LinearGradient>
+          </Defs>
+          <Circle
+            cx="27"
+            cy="27"
+            r="25.2"
+            fill="url(#fhGoogleFill)"
+            stroke="url(#fhGoogleRim)"
+            strokeWidth="1.6"
+          />
+        </Svg>
+      </View>
+      <GoogleIcon />
     </Pressable>
   );
 }
 
-function IconBadge({ children }) {
+function IconBadge({ children, idSuffix }) {
   return (
     <View style={styles.fieldIconBadge}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width={42} height={42} viewBox="0 0 42 42">
+          <Defs>
+            <LinearGradient id={`fhBadgeBg${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+              <Stop offset="55%" stopColor="#F5E6F9" stopOpacity="0.92" />
+              <Stop offset="100%" stopColor="#EAD3F2" stopOpacity="0.94" />
+            </LinearGradient>
+            <LinearGradient id={`fhBadgeRim${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+              <Stop offset="100%" stopColor="#D3AEDF" stopOpacity="0.72" />
+            </LinearGradient>
+          </Defs>
+          <Rect
+            x="0.75"
+            y="0.75"
+            width="40.5"
+            height="40.5"
+            rx="12"
+            fill={`url(#fhBadgeBg${idSuffix})`}
+            stroke={`url(#fhBadgeRim${idSuffix})`}
+            strokeWidth="1.2"
+          />
+        </Svg>
+      </View>
       {children}
     </View>
   );
@@ -158,7 +151,6 @@ function IconBadge({ children }) {
 
 export default function Login({
   onLogin,
-  onContinueAsGuest,
   storageError,
   onRegister,
   notice,
@@ -172,6 +164,30 @@ export default function Login({
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+  const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
+  const [signInSize, setSignInSize] = useState({ width: 0, height: 0 });
+
+  const handleCardLayout = useCallback((event) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setCardSize((prev) =>
+        Math.abs(prev.width - width) < 0.5 && Math.abs(prev.height - height) < 0.5
+          ? prev
+          : { width, height },
+      );
+    }
+  }, []);
+
+  const handleSignInLayout = useCallback((event) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setSignInSize((prev) =>
+        Math.abs(prev.width - width) < 0.5 && Math.abs(prev.height - height) < 0.5
+          ? prev
+          : { width, height },
+      );
+    }
+  }, []);
 
   useEffect(() => {
     if (notice) {
@@ -215,10 +231,10 @@ export default function Login({
     Alert.alert('Password reset', message);
   };
 
-  const handleSocialPlaceholder = (provider) => {
+  const handleGoogleSignIn = () => {
     Alert.alert(
-      `${provider} sign-in`,
-      `${provider} sign-in is not available yet. Please sign in with your email or mobile number.`,
+      'Google sign-in',
+      'Google sign-in is not available yet. Please sign in with your email or mobile number.',
     );
   };
 
@@ -274,46 +290,55 @@ export default function Login({
     }
   };
 
+  const cardW = cardSize.width;
+  const cardH = cardSize.height;
+  const hasCardSize = cardW > 0 && cardH > 0;
+
+  const btnW = signInSize.width;
+  const btnH = signInSize.height;
+  const hasBtnSize = btnW > 0 && btnH > 0;
+  const btnRadius = btnH / 2;
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 400 860"
-        preserveAspectRatio="xMidYMid slice"
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      >
-        <Defs>
-          <LinearGradient id="fhScreenBase" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FFFBF9" />
-            <Stop offset="45%" stopColor="#FDF3F9" />
-            <Stop offset="100%" stopColor="#FAF0FA" />
-          </LinearGradient>
-          <RadialGradient id="fhGlowTopCenter" cx="50%" cy="14%" r="48%">
-            <Stop offset="0%" stopColor="#F5DBF5" stopOpacity="0.55" />
-            <Stop offset="55%" stopColor="#FCECF2" stopOpacity="0.28" />
-            <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="fhGlowLeft" cx="6%" cy="56%" r="52%">
-            <Stop offset="0%" stopColor="#F2D7FA" stopOpacity="0.52" />
-            <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="fhGlowRight" cx="95%" cy="62%" r="46%">
-            <Stop offset="0%" stopColor="#FBE0EC" stopOpacity="0.48" />
-            <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="fhGlowBottom" cx="25%" cy="94%" r="48%">
-            <Stop offset="0%" stopColor="#EDD2F7" stopOpacity="0.48" />
-            <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="400" height="860" fill="url(#fhScreenBase)" />
-        <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowTopCenter)" />
-        <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowLeft)" />
-        <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowRight)" />
-        <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowBottom)" />
-      </Svg>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 400 860"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <Defs>
+            <LinearGradient id="fhScreenBase" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFBFA" />
+              <Stop offset="45%" stopColor="#FDF2F8" />
+              <Stop offset="100%" stopColor="#F9ECFA" />
+            </LinearGradient>
+            <RadialGradient id="fhGlowTopCenter" cx="50%" cy="13%" r="48%">
+              <Stop offset="0%" stopColor="#F4D4F3" stopOpacity="0.58" />
+              <Stop offset="55%" stopColor="#FDEBF2" stopOpacity="0.28" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="fhGlowLeft" cx="4%" cy="56%" r="54%">
+              <Stop offset="0%" stopColor="#F0D0FA" stopOpacity="0.55" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="fhGlowRight" cx="96%" cy="62%" r="48%">
+              <Stop offset="0%" stopColor="#FCDEEB" stopOpacity="0.5" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="fhGlowBottom" cx="22%" cy="95%" r="50%">
+              <Stop offset="0%" stopColor="#E9C7F6" stopOpacity="0.52" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="400" height="860" fill="url(#fhScreenBase)" />
+          <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowTopCenter)" />
+          <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowLeft)" />
+          <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowRight)" />
+          <Rect x="0" y="0" width="400" height="860" fill="url(#fhGlowBottom)" />
+        </Svg>
+      </View>
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -321,11 +346,10 @@ export default function Login({
       >
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={{
-            paddingHorizontal: 18,
-            paddingTop: 12,
-            paddingBottom: keyboardBottomPadding,
-          }}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: keyboardBottomPadding },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -333,53 +357,76 @@ export default function Login({
             <AuthBrandHeader />
 
             <View style={styles.cardShadow}>
-              <View style={styles.card}>
-                <Svg
-                  width="100%"
-                  height="100%"
-                  viewBox="0 0 360 560"
-                  preserveAspectRatio="none"
-                  style={StyleSheet.absoluteFill}
-                  pointerEvents="none"
-                >
-                  <Defs>
-                    <LinearGradient id="fhCardFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <Stop offset="0%" stopColor="#FFFBFD" stopOpacity="0.95" />
-                      <Stop offset="34%" stopColor="#F8ECFA" stopOpacity="0.90" />
-                      <Stop offset="68%" stopColor="#FFFFFF" stopOpacity="0.92" />
-                      <Stop offset="100%" stopColor="#F4E5F9" stopOpacity="0.94" />
-                    </LinearGradient>
-                    <LinearGradient id="fhCardRay1" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.58" />
-                      <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
-                    </LinearGradient>
-                    <LinearGradient id="fhCardRay2" x1="100%" y1="0%" x2="0%" y2="100%">
-                      <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-                      <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-                    </LinearGradient>
-                    <LinearGradient id="fhCardGoldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <Stop offset="0%" stopColor="#E6B861" />
-                      <Stop offset="26%" stopColor="#FFF4C8" />
-                      <Stop offset="52%" stopColor="#C88D38" />
-                      <Stop offset="78%" stopColor="#FCE49E" />
-                      <Stop offset="100%" stopColor="#B87A24" />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect x="1" y="1" width="358" height="558" rx="34" fill="url(#fhCardFill)" />
-                  <Polygon points="210,0 320,0 90,560 0,560" fill="url(#fhCardRay1)" opacity="0.55" />
-                  <Polygon points="315,0 360,0 360,120 190,560 135,560" fill="url(#fhCardRay2)" opacity="0.5" />
-                  <Polygon points="12,0 95,0 0,210 0,90" fill="url(#fhCardRay1)" opacity="0.35" />
-                  <Rect
-                    x="1.2"
-                    y="1.2"
-                    width="357.6"
-                    height="557.6"
-                    rx="33.5"
-                    fill="none"
-                    stroke="url(#fhCardGoldBorder)"
-                    strokeWidth="2.2"
-                  />
-                </Svg>
+              <View
+                style={[styles.card, !hasCardSize && styles.cardFallbackBorder]}
+                onLayout={handleCardLayout}
+              >
+                {hasCardSize ? (
+                  <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <Svg
+                      width={cardW}
+                      height={cardH}
+                      viewBox={`0 0 ${cardW} ${cardH}`}
+                    >
+                      <Defs>
+                        <LinearGradient id="fhCardFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <Stop offset="0%" stopColor="#FFFBFD" stopOpacity="0.96" />
+                          <Stop offset="34%" stopColor="#F8EBFA" stopOpacity="0.91" />
+                          <Stop offset="66%" stopColor="#FFFFFF" stopOpacity="0.93" />
+                          <Stop offset="100%" stopColor="#F3E2F8" stopOpacity="0.95" />
+                        </LinearGradient>
+                        <LinearGradient id="fhCardRay1" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.62" />
+                          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                        </LinearGradient>
+                        <LinearGradient id="fhCardRay2" x1="100%" y1="0%" x2="0%" y2="100%">
+                          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+                          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                        </LinearGradient>
+                        <LinearGradient id="fhCardGoldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <Stop offset="0%" stopColor="#E6B861" />
+                          <Stop offset="26%" stopColor="#FFF4C8" />
+                          <Stop offset="52%" stopColor="#C88D38" />
+                          <Stop offset="78%" stopColor="#FCE49E" />
+                          <Stop offset="100%" stopColor="#B87A24" />
+                        </LinearGradient>
+                      </Defs>
+                      <Rect
+                        x="1"
+                        y="1"
+                        width={cardW - 2}
+                        height={cardH - 2}
+                        rx="33"
+                        fill="url(#fhCardFill)"
+                      />
+                      <Polygon
+                        points={`${cardW * 0.58},0 ${cardW * 0.89},0 ${cardW * 0.25},${cardH} 0,${cardH}`}
+                        fill="url(#fhCardRay1)"
+                        opacity="0.58"
+                      />
+                      <Polygon
+                        points={`${cardW * 0.88},0 ${cardW},0 ${cardW},${cardH * 0.22} ${cardW * 0.53},${cardH} ${cardW * 0.38},${cardH}`}
+                        fill="url(#fhCardRay2)"
+                        opacity="0.5"
+                      />
+                      <Polygon
+                        points={`${cardW * 0.03},0 ${cardW * 0.26},0 0,${cardH * 0.38} 0,${cardH * 0.16}`}
+                        fill="url(#fhCardRay1)"
+                        opacity="0.35"
+                      />
+                      <Rect
+                        x="1.1"
+                        y="1.1"
+                        width={cardW - 2.2}
+                        height={cardH - 2.2}
+                        rx="32.9"
+                        fill="none"
+                        stroke="url(#fhCardGoldBorder)"
+                        strokeWidth="2.1"
+                      />
+                    </Svg>
+                  </View>
+                ) : null}
 
                 <View style={styles.cardInner}>
                   <Text style={styles.welcomeTitle}>Welcome Back</Text>
@@ -389,7 +436,7 @@ export default function Login({
 
                   <View style={styles.fieldGroup}>
                     <View style={styles.labelRow}>
-                      <IconBadge>
+                      <IconBadge idSuffix="Email">
                         <MailIcon color="#5A135E" size={20} strokeWidth={1.9} />
                       </IconBadge>
                       <Text style={styles.fieldLabel}>Email or Mobile Number</Text>
@@ -421,7 +468,7 @@ export default function Login({
                   <View style={styles.fieldGroup}>
                     <View style={styles.labelRowBetween}>
                       <View style={styles.labelRowLeft}>
-                        <IconBadge>
+                        <IconBadge idSuffix="Lock">
                           <LockKeyholeIcon color="#5A135E" size={20} strokeWidth={1.9} />
                         </IconBadge>
                         <Text style={styles.fieldLabel}>Password</Text>
@@ -503,12 +550,89 @@ export default function Login({
                     accessibilityLabel="Sign in"
                     disabled={isSubmitting}
                     onPress={handleSubmit}
+                    onLayout={handleSignInLayout}
                     style={({ pressed }) => [
                       styles.signInOuter,
+                      !hasBtnSize && styles.signInFallbackBorder,
                       isSubmitting && styles.signInDisabled,
                       pressed && styles.buttonPressed,
                     ]}
                   >
+                    {hasBtnSize ? (
+                      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                        <Svg
+                          width={btnW}
+                          height={btnH}
+                          viewBox={`0 0 ${btnW} ${btnH}`}
+                        >
+                          <Defs>
+                            <LinearGradient id="fhSignInFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                              <Stop offset="0%" stopColor="#A21478" />
+                              <Stop offset="28%" stopColor="#770955" />
+                              <Stop offset="66%" stopColor="#4D0239" />
+                              <Stop offset="100%" stopColor="#31002B" />
+                            </LinearGradient>
+                            <RadialGradient id="fhSignInGlow" cx="20%" cy="20%" r="50%">
+                              <Stop offset="0%" stopColor="#E64AB0" stopOpacity="0.48" />
+                              <Stop offset="100%" stopColor="#770955" stopOpacity="0" />
+                            </RadialGradient>
+                            <LinearGradient id="fhSignInGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <Stop offset="0%" stopColor="#FFF6CA" />
+                              <Stop offset="24%" stopColor="#DCA242" />
+                              <Stop offset="48%" stopColor="#FFF8D8" />
+                              <Stop offset="76%" stopColor="#B67621" />
+                              <Stop offset="100%" stopColor="#F5D37E" />
+                            </LinearGradient>
+                            <LinearGradient id="fhSignInSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+                              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+                              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                            </LinearGradient>
+                            <RadialGradient id="fhSparkle" cx="50%" cy="50%" r="50%">
+                              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                              <Stop offset="42%" stopColor="#FFE08C" stopOpacity="0.58" />
+                              <Stop offset="100%" stopColor="#FFE08C" stopOpacity="0" />
+                            </RadialGradient>
+                          </Defs>
+                          <Rect
+                            x="1.2"
+                            y="1.2"
+                            width={btnW - 2.4}
+                            height={btnH - 2.4}
+                            rx={btnRadius - 1.2}
+                            fill="url(#fhSignInFill)"
+                          />
+                          <Rect
+                            x="1.2"
+                            y="1.2"
+                            width={btnW - 2.4}
+                            height={btnH - 2.4}
+                            rx={btnRadius - 1.2}
+                            fill="url(#fhSignInGlow)"
+                          />
+                          <Rect
+                            x={btnRadius * 0.45}
+                            y="3.5"
+                            width={btnW - btnRadius * 0.9}
+                            height={btnH * 0.3}
+                            rx={btnH * 0.15}
+                            fill="url(#fhSignInSheen)"
+                          />
+                          <Rect
+                            x="1.2"
+                            y="1.2"
+                            width={btnW - 2.4}
+                            height={btnH - 2.4}
+                            rx={btnRadius - 1.2}
+                            fill="none"
+                            stroke="url(#fhSignInGold)"
+                            strokeWidth="2.3"
+                          />
+                          <Ellipse cx={btnW * 0.2} cy="2.2" rx="22" ry="3.2" fill="url(#fhSparkle)" />
+                          <Ellipse cx={btnW * 0.34} cy={btnH - 2.2} rx="24" ry="3.2" fill="url(#fhSparkle)" />
+                        </Svg>
+                      </View>
+                    ) : null}
+
                     {isSubmitting ? (
                       <View style={styles.signInContent}>
                         <ActivityIndicator color="#FFFFFF" size="small" />
@@ -534,29 +658,7 @@ export default function Login({
                   </View>
 
                   <View style={styles.socialRow}>
-                    <SocialCircleButton
-                      accessibilityLabel="Continue with Google"
-                      gradientId="fhGoogle"
-                      onPress={() => handleSocialPlaceholder('Google')}
-                    >
-                      <GoogleIcon />
-                    </SocialCircleButton>
-                    <SocialCircleButton
-                      accessibilityLabel="Continue with Apple"
-                      gradientId="fhApple"
-                      onPress={() => handleSocialPlaceholder('Apple')}
-                    >
-                      <AppleIcon />
-                    </SocialCircleButton>
-                    <SocialCircleButton
-                      accessibilityLabel="Continue as guest"
-                      gradientId="fhGuest"
-                      onPress={
-                        onContinueAsGuest || (() => handleSocialPlaceholder('Guest'))
-                      }
-                    >
-                      <GuestUserIcon />
-                    </SocialCircleButton>
+                    <GoogleCircleButton onPress={handleGoogleSignIn} />
                   </View>
 
                   {onRegister ? (
@@ -599,6 +701,10 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  scrollContent: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+  },
   container: {
     width: '100%',
     maxWidth: 420,
@@ -617,6 +723,10 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 250, 254, 0.72)',
+  },
+  cardFallbackBorder: {
+    borderWidth: 1.5,
+    borderColor: '#DCAA58',
   },
   cardInner: {
     paddingHorizontal: 22,
@@ -662,12 +772,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3E3EC',
-    borderWidth: 1,
-    borderColor: '#D7B8E1',
+    backgroundColor: '#F6EAF9',
     shadowColor: '#8D4D9A',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 6,
     elevation: 3,
     zIndex: 3,
@@ -697,13 +805,13 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(138, 102, 148, 0.5)',
-    backgroundColor: 'rgba(255, 255, 255, 0.52)',
+    backgroundColor: 'rgba(255, 255, 255, 0.56)',
     paddingLeft: 52,
     paddingRight: 10,
   },
   inputPillFocused: {
     borderColor: '#7A1A78',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
   textInput: {
     flex: 1,
@@ -758,15 +866,16 @@ const styles = StyleSheet.create({
     borderRadius: 27,
     justifyContent: 'center',
     alignItems: 'center',
-    overflow: 'hidden',
-    backgroundColor: '#4A1730',
-    borderWidth: 2,
-    borderColor: '#C9A45C',
+    backgroundColor: '#560542',
     shadowColor: '#5B064C',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.34,
+    shadowOpacity: 0.36,
     shadowRadius: 14,
     elevation: 7,
+  },
+  signInFallbackBorder: {
+    borderWidth: 2,
+    borderColor: '#C9A45C',
   },
   signInDisabled: {
     opacity: 0.72,
@@ -812,17 +921,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
   },
   socialButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
     shadowColor: '#8B5C94',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 8,
     elevation: 4,
   },

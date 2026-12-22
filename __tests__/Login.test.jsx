@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Image, Keyboard, ScrollView } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet } from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
@@ -96,12 +96,36 @@ test('renders the correct field icons and full-width sign-in button', async () =
       expect.objectContaining({
         width: '100%',
         height: 54,
-        backgroundColor: '#4A1730',
-        borderWidth: 2,
-        borderColor: '#C9A45C',
+        borderRadius: 27,
+        backgroundColor: '#560542',
       }),
     ]),
   );
+
+  act(() => screen.unmount());
+});
+
+test('renders only the Google social login button', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} onContinueAsGuest={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const socialButtons = screen.root.findAll(
+    node =>
+      node.props.accessibilityRole === 'button' &&
+      typeof node.props.onPress === 'function' &&
+      ['Continue with Google', 'Continue with Apple', 'Continue as guest'].includes(
+        node.props.accessibilityLabel,
+      ),
+  );
+  expect(socialButtons.map(node => node.props.accessibilityLabel)).toEqual([
+    'Continue with Google',
+  ]);
 
   act(() => screen.unmount());
 });
@@ -123,11 +147,11 @@ test('increases scroll padding when the keyboard opens', async () => {
   });
 
   const scrollView = screen.root.findByType(ScrollView);
-  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(32);
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
   act(() => listeners.keyboardDidShow());
-  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(132);
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(132);
   act(() => listeners.keyboardDidHide());
-  expect(scrollView.props.contentContainerStyle.paddingBottom).toBe(32);
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
 
   act(() => screen.unmount());
   addListenerSpy.mockRestore();
@@ -143,10 +167,14 @@ test('keeps the Fashion Hub logo at a compact explicit size', async () => {
     );
   });
 
-  const logo = screen.root.findByType(Image);
-  expect(logo.props.style).toEqual(
-    expect.objectContaining({ width: 108, height: 108 }),
+  const logo = screen.root.find(
+    node => node.props.accessibilityLabel === 'Fashion Hub logo',
   );
+  expect(logo.props.style).toEqual(
+    expect.objectContaining({ width: 126, height: 122 }),
+  );
+  expect(JSON.stringify(screen.toJSON())).toContain('FASHION');
+  expect(JSON.stringify(screen.toJSON())).toContain('HUB');
 
   act(() => screen.unmount());
 });
