@@ -723,14 +723,14 @@ const styles = StyleSheet.create({
     color: '#3F1045',
   },
   inputPill: {
-    height: 52,
+    height: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 26,
+    borderRadius: 25,
     borderWidth: 1,
     borderColor: 'rgba(138, 102, 148, 0.5)',
     backgroundColor: 'rgba(255, 255, 255, 0.62)',
-    paddingLeft: 6,
+    paddingLeft: 5,
     paddingRight: 10,
   },
   inputPillFocused: {
