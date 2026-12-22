@@ -98,6 +98,7 @@ api.interceptors.response.use(
         `[API] Request failed: ${method} ${baseURL}${url}; ` +
           `status=${error.response?.status ?? "none"}; ` +
           `code=${error.code || "none"}; message=${error.message || "Unknown error"}`,
+        error.response?.data ?? "",
       );
     }
 
