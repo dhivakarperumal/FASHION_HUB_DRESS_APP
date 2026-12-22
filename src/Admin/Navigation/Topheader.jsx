@@ -201,7 +201,7 @@ export default function Topheader({
               <View className="ml-[7px] h-11 w-11 items-center justify-center rounded-xl border border-[#F4DDA7]/90 bg-[#2A0B1B]/75 p-[3px] shadow-sm">
                 <View className="h-full w-full overflow-hidden rounded-lg bg-white">
                   <Image
-                    source={require('../../Images/logo.jpeg')}
+                    source={require('../../Images/mobilelogoapp.png')}
                     className="h-full w-full"
                     resizeMode="cover"
                     accessible={false}
