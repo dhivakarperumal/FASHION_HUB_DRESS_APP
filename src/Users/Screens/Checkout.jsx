@@ -999,7 +999,7 @@ export default function Checkout({
                 step === checkoutStep ? 'text-primary' : 'text-muted'
               }`}
             >
-              {step === 1 ? 'Address' : step === 2 ? 'Payment' : 'Preview'}
+              {step === 1 ? 'Address' : step === 2 ? 'Summary' : 'Preview'}
             </Text>
           </View>
         ))}
@@ -1234,37 +1234,35 @@ export default function Checkout({
       ) : null}
 
       {checkoutStep === 2 ? (
-        <>
-          <CheckoutSection eyebrow="Payment" title="Review order & payment">
-            <CheckoutPreviewDetails
-              address={address}
-              items={items}
-              subtotal={subtotal}
-              activeCoupon={activeCoupon}
-              discountAmount={discountAmount}
-              discountedSubtotal={discountedSubtotal}
-              pricing={pricing}
-              taxAmount={taxAmount}
-              deliveryCharge={deliveryCharge}
-              baseCharge={baseCharge}
-              distanceKm={distanceKm}
-              distanceCharge={distanceCharge}
-              expressCharge={expressCharge}
-              orderTotal={orderTotal}
-              pricingLoading={pricingLoading}
-            />
-          </CheckoutSection>
-          <CheckoutSection eyebrow="Payment method" title="Choose how to pay">
-            {['Razorpay', 'Cash on delivery'].map(method => (
-              <PaymentMethodOption
-                key={method}
-                method={method}
-                selected={paymentMethod === method}
-                onPress={() => switchPaymentMethod(method)}
-              />
-            ))}
-          </CheckoutSection>
-        </>
+        <CheckoutOrderSummary
+          items={items}
+          itemCount={itemCount}
+          onChangeQuantity={onChangeQuantity}
+          setRemoveTarget={setRemoveTarget}
+          couponCode={couponCode}
+          setCouponCode={setCouponCode}
+          setAppliedCoupon={setAppliedCoupon}
+          setCouponError={setCouponError}
+          couponBusy={couponBusy}
+          applyCoupon={applyCoupon}
+          activeCoupon={activeCoupon}
+          couponCartChanged={couponCartChanged}
+          couponError={couponError}
+          subtotal={subtotal}
+          discountAmount={discountAmount}
+          discountedSubtotal={discountedSubtotal}
+          pricing={pricing}
+          taxAmount={taxAmount}
+          deliveryCharge={deliveryCharge}
+          baseCharge={baseCharge}
+          distanceKm={distanceKm}
+          distanceCharge={distanceCharge}
+          expressCharge={expressCharge}
+          orderTotal={orderTotal}
+          pricingLoading={pricingLoading}
+          pricingError={pricingError}
+          setPricingRetryKey={setPricingRetryKey}
+        />
       ) : null}
 
       {checkoutStep === 3 ? (
@@ -1273,269 +1271,31 @@ export default function Checkout({
         <CheckoutPreviewDetails
           address={address}
           items={items}
-          showSummary={false}
+          subtotal={subtotal}
+          activeCoupon={activeCoupon}
+          discountAmount={discountAmount}
+          discountedSubtotal={discountedSubtotal}
+          pricing={pricing}
+          taxAmount={taxAmount}
+          deliveryCharge={deliveryCharge}
+          baseCharge={baseCharge}
+          distanceKm={distanceKm}
+          distanceCharge={distanceCharge}
+          expressCharge={expressCharge}
+          orderTotal={orderTotal}
+          pricingLoading={pricingLoading}
         />
-        <View className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-background p-3">
-          <Text className="text-xs text-muted">Payment method</Text>
-          <Text className="text-xs font-bold text-primary-dark">
-            {paymentMethod === 'Razorpay'
-              ? 'Online payment'
-              : 'Cash on delivery'}
-          </Text>
-        </View>
       </CheckoutSection>
 
-      <CheckoutSection eyebrow="Order summary" title={`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}>
-        <View className="mt-2 gap-3">
-          {items.map(item => {
-            const price = getProductPrice(item.product);
-            const selectedOptions = [
-              item.variant?.colorName || item.variant?.color,
-              item.size,
-            ]
-              .filter(value => value && value !== 'Default' && value !== 'Free Size')
-              .join(' · ');
-            const maxQuantity = Number(item.available_stock ?? 999);
-            const imageUri = getProductImageUri(item.product, item.variant);
-
-            return (
-              <View
-                key={`${item.id}-${item.variant?.colorName || item.variant?.color}-${item.size}`}
-                className="flex-row items-start border-b border-border/70 pb-3 last:border-0"
-              >
-                {imageUri ? (
-                  <Image
-                    source={{ uri: imageUri }}
-                    className="h-20 w-16 rounded-lg bg-background"
-                    resizeMode="contain"
-                    accessible
-                    accessibilityLabel={item.product.name || 'Fashion item'}
-                  />
-                ) : (
-                  <View className="h-20 w-16 items-center justify-center rounded-lg bg-background">
-                    <Text className="text-[9px] text-muted">Fashion Hub</Text>
-                  </View>
-                )}
-                <View className="ml-3 min-w-0 flex-1">
-                  <Text
-                    numberOfLines={2}
-                    className="text-sm font-bold text-primary-dark"
-                  >
-                    {item.product.name}
-                  </Text>
-                  {selectedOptions ? (
-                    <Text className="mt-1 text-[10px] text-muted">
-                      {selectedOptions}
-                    </Text>
-                  ) : null}
-                  <Text className="mt-1 text-xs text-muted">
-                    {formatPrice(price)} each
-                  </Text>
-                  <View className="mt-2 flex-row items-center">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Decrease ${item.product.name} quantity`}
-                      disabled={item.quantity <= 1}
-                      onPress={() => onChangeQuantity(item, -1)}
-                      className="h-8 w-8 items-center justify-center rounded-md border border-border"
-                    >
-                      <MinusIcon color="#4A1730" size={14} />
-                    </Pressable>
-                    <Text className="mx-3 text-sm font-bold text-text">
-                      {item.quantity}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Increase ${item.product.name} quantity`}
-                      accessibilityState={{
-                        disabled: item.quantity >= maxQuantity,
-                      }}
-                      disabled={item.quantity >= maxQuantity}
-                      onPress={() => onChangeQuantity(item, 1)}
-                      className="h-8 w-8 items-center justify-center rounded-md border border-border"
-                    >
-                      <PlusIcon color="#4A1730" size={14} />
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove ${item.product.name}`}
-                      onPress={() => setRemoveTarget({ type: 'item', item })}
-                      className="ml-auto px-2 py-2"
-                    >
-                      <Text className="text-[10px] font-bold text-danger">
-                        Remove
-                      </Text>
-                    </Pressable>
-                  </View>
-                  {item.available_stock != null &&
-                  item.quantity > item.available_stock ? (
-                    <Text className="mt-1 text-[10px] font-semibold text-danger">
-                      Only {item.available_stock} available. Reduce quantity to continue.
-                    </Text>
-                  ) : null}
-                </View>
-                <Text className="ml-2 text-xs font-extrabold text-primary">
-                  {formatCheckoutCurrency(price * item.quantity)}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        <View className="mt-3 rounded-xl border border-border bg-background p-3">
-          <View className="mb-2 flex-row items-center">
-            <TagIcon color={colors.primary} size={14} />
-            <Text className="ml-2 text-xs font-bold text-text">Coupon code</Text>
-          </View>
-          <View className="flex-row gap-2">
-            <TextInput
-              accessibilityLabel="Coupon code"
-              value={couponCode}
-              onChangeText={value => {
-                setCouponCode(value.toUpperCase());
-                setAppliedCoupon(null);
-                setCouponError('');
-              }}
-              placeholder="Enter coupon code"
-              placeholderTextColor={colors.muted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm uppercase text-text"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{
-                disabled: couponBusy || !couponCode.trim(),
-              }}
-              disabled={couponBusy || !couponCode.trim()}
-              onPress={applyCoupon}
-              className="min-w-20 items-center justify-center rounded-lg bg-primary px-3"
-            >
-              {couponBusy ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text className="text-xs font-bold text-surface">
-                  {activeCoupon ? 'Applied' : 'Apply'}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-          {activeCoupon ? (
-            <Text className="mt-2 text-xs font-semibold text-success">
-              {activeCoupon.code}
-              {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
-              <Text
-                onPress={() =>
-                  setRemoveTarget({ type: 'coupon', code: activeCoupon.code })
-                }
-                className="font-bold text-primary"
-              >
-                {' '}Remove
-              </Text>
-            </Text>
-          ) : null}
-          {couponCartChanged ? (
-            <Text className="mt-2 text-xs text-warning">
-              Cart changed; apply the coupon again to refresh the discount.
-            </Text>
-          ) : null}
-          {couponError ? (
-            <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
-              {couponError}
-            </Text>
-          ) : null}
-        </View>
-
-        <View className="mt-4 gap-2">
-          <PriceRow label="Subtotal" amount={subtotal} />
-          {activeCoupon ? (
-            <PriceRow
-              label={`Coupon (${activeCoupon.code})`}
-              amount={-discountAmount}
-              discount
-            />
-          ) : (
-            <PriceRow label="Coupon" value="No coupon applied" />
-          )}
-          <PriceRow
-            label={`Subtotal after coupon${pricing.tax?.enabled && pricing.tax.mode === 'Tax Inclusive' ? ' (GST inclusive)' : ''}`}
-            amount={discountedSubtotal}
+      <CheckoutSection eyebrow="Payment method" title="Choose how to pay">
+        {['Razorpay', 'Cash on delivery'].map(method => (
+          <PaymentMethodOption
+            key={method}
+            method={method}
+            selected={paymentMethod === method}
+            onPress={() => switchPaymentMethod(method)}
           />
-          <PriceRow
-            label={
-              !pricing.tax
-                ? 'GST'
-                : pricing.tax.enabled
-                  ? `GST (${pricing.tax.rate}%, ${pricing.tax.mode === 'Tax Inclusive' ? 'inclusive' : 'exclusive'})`
-                  : 'GST (disabled)'
-            }
-            amount={taxAmount}
-          />
-          {deliveryCharge !== null && pricing.delivery ? (
-            <>
-              <PriceRow label="Delivery total" amount={deliveryCharge} />
-              <View className="ml-3 gap-1">
-                <PriceRow
-                  label="Base delivery"
-                  amount={baseCharge || 0}
-                  small
-                />
-                <PriceRow
-                  label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
-                  amount={distanceCharge || 0}
-                  small
-                />
-                <PriceRow
-                  label="Express delivery"
-                  amount={expressCharge || 0}
-                  small
-                />
-              </View>
-            </>
-          ) : null}
-          {pricing.tax && taxAmount !== null ? (
-            <Text className="text-right text-[10px] leading-4 text-muted">
-              {pricing.tax.enabled
-                ? pricing.tax.mode === 'Tax Inclusive'
-                  ? `${formatCheckoutCurrency(taxAmount)} GST is included; it is not added again.`
-                  : `${formatCheckoutCurrency(discountedSubtotal)} × ${pricing.tax.rate}% GST is added.`
-                : 'GST is disabled; no GST is added.'}
-            </Text>
-          ) : null}
-          {pricingError ? (
-            <View className="rounded-lg border border-danger/20 bg-danger/5 p-3">
-              <Text accessibilityRole="alert" className="text-xs text-danger">
-                Could not load checkout pricing: {pricingError}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setPricingRetryKey(current => current + 1)}
-                className="mt-2 self-start"
-              >
-                <Text className="text-xs font-bold text-primary">Retry</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          <View className="mt-1 border-t border-border pt-3">
-            <PriceRow
-              label="Order total"
-              amount={orderTotal}
-              prominent
-              loading={pricingLoading}
-            />
-            {orderTotal !== null ? (
-              <Text className="mt-1 text-right text-[10px] leading-4 text-muted">
-                {formatCheckoutCurrency(discountedSubtotal)}
-                {pricing.tax?.enabled
-                  ? pricing.tax.mode === 'Tax Inclusive'
-                    ? ' (GST included)'
-                    : ` + ${formatCheckoutCurrency(taxAmount || 0)} GST`
-                  : ''}
-                {` + ${formatCheckoutCurrency(deliveryCharge)} delivery = ${formatCheckoutCurrency(orderTotal)}`}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+        ))}
       </CheckoutSection>
         </>
       ) : null}
@@ -1573,7 +1333,7 @@ export default function Checkout({
               className="min-h-12 items-center justify-center rounded-xl bg-primary px-4"
             >
               <Text className="text-sm font-bold text-surface">
-                Next: Order summary & payment
+                Next: Order summary
               </Text>
             </Pressable>
           ) : checkoutStep === 2 ? (
@@ -1713,6 +1473,265 @@ function PaymentMethodOption({ method, selected, onPress }) {
         </Text>
       </View>
     </Pressable>
+  );
+}
+
+function CheckoutOrderSummary({
+  items,
+  itemCount,
+  onChangeQuantity,
+  setRemoveTarget,
+  couponCode,
+  setCouponCode,
+  setAppliedCoupon,
+  setCouponError,
+  couponBusy,
+  applyCoupon,
+  activeCoupon,
+  couponCartChanged,
+  couponError,
+  subtotal,
+  discountAmount,
+  discountedSubtotal,
+  pricing,
+  taxAmount,
+  deliveryCharge,
+  baseCharge,
+  distanceKm,
+  distanceCharge,
+  expressCharge,
+  orderTotal,
+  pricingLoading,
+  pricingError,
+  setPricingRetryKey,
+}) {
+  return (
+    <CheckoutSection
+      eyebrow="Order summary"
+      title={`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+    >
+      <View className="mt-2 gap-3">
+        {items.map(item => {
+          const price = getProductPrice(item.product);
+          const selectedOptions = [
+            item.variant?.colorName || item.variant?.color,
+            item.size,
+          ]
+            .filter(
+              value =>
+                value && value !== 'Default' && value !== 'Free Size',
+            )
+            .join(' · ');
+          const maxQuantity = Number(item.available_stock ?? 999);
+          const imageUri = getProductImageUri(item.product, item.variant);
+
+          return (
+            <View
+              key={`${item.id}-${item.variant?.colorName || item.variant?.color}-${item.size}`}
+              className="flex-row items-start border-b border-border/70 pb-3 last:border-0"
+            >
+              {imageUri ? (
+                <Image
+                  source={{ uri: imageUri }}
+                  className="h-20 w-16 rounded-lg bg-background"
+                  resizeMode="contain"
+                  accessible
+                  accessibilityLabel={item.product.name || 'Fashion item'}
+                />
+              ) : (
+                <View className="h-20 w-16 items-center justify-center rounded-lg bg-background">
+                  <Text className="text-[9px] text-muted">Fashion Hub</Text>
+                </View>
+              )}
+              <View className="ml-3 min-w-0 flex-1">
+                <Text
+                  numberOfLines={2}
+                  className="text-sm font-bold text-primary-dark"
+                >
+                  {item.product.name}
+                </Text>
+                {selectedOptions ? (
+                  <Text className="mt-1 text-[10px] text-muted">
+                    {selectedOptions}
+                  </Text>
+                ) : null}
+                <Text className="mt-1 text-xs text-muted">
+                  {formatPrice(price)} each
+                </Text>
+                <View className="mt-2 flex-row items-center">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Decrease ${item.product.name} quantity`}
+                    disabled={item.quantity <= 1}
+                    onPress={() => onChangeQuantity(item, -1)}
+                    className="h-8 w-8 items-center justify-center rounded-md border border-border"
+                  >
+                    <MinusIcon color="#4A1730" size={14} />
+                  </Pressable>
+                  <Text className="mx-3 text-sm font-bold text-text">
+                    {item.quantity}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Increase ${item.product.name} quantity`}
+                    accessibilityState={{
+                      disabled: item.quantity >= maxQuantity,
+                    }}
+                    disabled={item.quantity >= maxQuantity}
+                    onPress={() => onChangeQuantity(item, 1)}
+                    className="h-8 w-8 items-center justify-center rounded-md border border-border"
+                  >
+                    <PlusIcon color="#4A1730" size={14} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${item.product.name}`}
+                    onPress={() => setRemoveTarget({ type: 'item', item })}
+                    className="ml-auto px-2 py-2"
+                  >
+                    <Text className="text-[10px] font-bold text-danger">
+                      Remove
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+              <Text className="ml-2 text-xs font-extrabold text-primary">
+                {formatCheckoutCurrency(price * item.quantity)}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View className="mt-3 rounded-xl border border-border bg-background p-3">
+        <View className="mb-2 flex-row items-center">
+          <TagIcon color={colors.primary} size={14} />
+          <Text className="ml-2 text-xs font-bold text-text">Coupon code</Text>
+        </View>
+        <View className="flex-row gap-2">
+          <TextInput
+            accessibilityLabel="Coupon code"
+            value={couponCode}
+            onChangeText={value => {
+              setCouponCode(value.toUpperCase());
+              setAppliedCoupon(null);
+              setCouponError('');
+            }}
+            placeholder="Enter coupon code"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm uppercase text-text"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: couponBusy || !couponCode.trim() }}
+            disabled={couponBusy || !couponCode.trim()}
+            onPress={applyCoupon}
+            className="min-w-20 items-center justify-center rounded-lg bg-primary px-3"
+          >
+            {couponBusy ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <Text className="text-xs font-bold text-surface">
+                {activeCoupon ? 'Applied' : 'Apply'}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+        {activeCoupon ? (
+          <Text className="mt-2 text-xs font-semibold text-success">
+            {activeCoupon.code}
+            {activeCoupon.name ? ` — ${activeCoupon.name}` : ''} applied.
+            <Text
+              onPress={() =>
+                setRemoveTarget({ type: 'coupon', code: activeCoupon.code })
+              }
+              className="font-bold text-primary"
+            >
+              {' '}Remove
+            </Text>
+          </Text>
+        ) : null}
+        {couponCartChanged ? (
+          <Text className="mt-2 text-xs text-warning">
+            Cart changed; apply the coupon again to refresh the discount.
+          </Text>
+        ) : null}
+        {couponError ? (
+          <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+            {couponError}
+          </Text>
+        ) : null}
+      </View>
+
+      <View className="mt-4 gap-2">
+        <PriceRow label="Subtotal" amount={subtotal} />
+        {activeCoupon ? (
+          <PriceRow
+            label={`Coupon (${activeCoupon.code})`}
+            amount={-discountAmount}
+            discount
+          />
+        ) : (
+          <PriceRow label="Coupon" value="No coupon applied" />
+        )}
+        <PriceRow
+          label={`Subtotal after coupon${pricing.tax?.enabled && pricing.tax.mode === 'Tax Inclusive' ? ' (GST inclusive)' : ''}`}
+          amount={discountedSubtotal}
+        />
+        <PriceRow
+          label={
+            !pricing.tax
+              ? 'GST'
+              : pricing.tax.enabled
+                ? `GST (${pricing.tax.rate}%, ${pricing.tax.mode === 'Tax Inclusive' ? 'inclusive' : 'exclusive'})`
+                : 'GST (disabled)'
+          }
+          amount={taxAmount}
+        />
+        {deliveryCharge !== null && pricing.delivery ? (
+          <>
+            <PriceRow label="Delivery total" amount={deliveryCharge} />
+            <View className="ml-3 gap-1">
+              <PriceRow label="Base delivery" amount={baseCharge || 0} small />
+              <PriceRow
+                label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
+                amount={distanceCharge || 0}
+                small
+              />
+              <PriceRow
+                label="Express delivery"
+                amount={expressCharge || 0}
+                small
+              />
+            </View>
+          </>
+        ) : null}
+        {pricingError ? (
+          <View className="rounded-lg border border-danger/20 bg-danger/5 p-3">
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              Could not load checkout pricing: {pricingError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPricingRetryKey(current => current + 1)}
+              className="mt-2 self-start"
+            >
+              <Text className="text-xs font-bold text-primary">Retry</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        <View className="mt-1 border-t border-border pt-3">
+          <PriceRow
+            label="Order total"
+            amount={orderTotal}
+            prominent
+            loading={pricingLoading}
+          />
+        </View>
+      </View>
+    </CheckoutSection>
   );
 }
 
