@@ -46,6 +46,10 @@ jest.mock('lucide-react-native/icons/mail', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('lucide-react-native/icons/user-round', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 test('login validation uses the branded custom alert dialog', async () => {
   let screen;
@@ -106,12 +110,13 @@ test('renders the correct field icons and full-width sign-in button', async () =
   act(() => screen.unmount());
 });
 
-test('renders only the Google social login button', async () => {
+test('renders only Google in the social row and a separate Continue as Guest button', async () => {
+  const onContinueAsGuest = jest.fn();
   let screen;
   await act(async () => {
     screen = ReactTestRenderer.create(
       <CustomAlertProvider>
-        <Login onLogin={jest.fn()} onContinueAsGuest={jest.fn()} />
+        <Login onLogin={jest.fn()} onContinueAsGuest={onContinueAsGuest} />
       </CustomAlertProvider>,
     );
   });
@@ -120,13 +125,22 @@ test('renders only the Google social login button', async () => {
     node =>
       node.props.accessibilityRole === 'button' &&
       typeof node.props.onPress === 'function' &&
-      ['Continue with Google', 'Continue with Apple', 'Continue as guest'].includes(
+      ['Continue with Google', 'Continue with Apple'].includes(
         node.props.accessibilityLabel,
       ),
   );
   expect(socialButtons.map(node => node.props.accessibilityLabel)).toEqual([
     'Continue with Google',
   ]);
+
+  const guestButton = screen.root.find(
+    node =>
+      node.props.accessibilityRole === 'button' &&
+      typeof node.props.onPress === 'function' &&
+      node.props.accessibilityLabel === 'Continue as guest',
+  );
+  act(() => guestButton.props.onPress());
+  expect(onContinueAsGuest).toHaveBeenCalledTimes(1);
 
   act(() => screen.unmount());
 });

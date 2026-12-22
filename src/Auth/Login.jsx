@@ -27,6 +27,7 @@ import EyeIcon from 'lucide-react-native/icons/eye';
 import EyeOffIcon from 'lucide-react-native/icons/eye-off';
 import LockKeyholeIcon from 'lucide-react-native/icons/lock-keyhole';
 import MailIcon from 'lucide-react-native/icons/mail';
+import UserRoundIcon from 'lucide-react-native/icons/user-round';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { setTokenCache } from '../api';
 import Alert from '../Components/CustomAlert';
@@ -155,6 +156,7 @@ function IconBadge({ children, idSuffix }) {
 
 export default function Login({
   onLogin,
+  onContinueAsGuest,
   storageError,
   onRegister,
   notice,
@@ -169,6 +171,7 @@ export default function Login({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const [signInPressed, setSignInPressed] = useState(false);
+  const [guestPressed, setGuestPressed] = useState(false);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
   const [signInSize, setSignInSize] = useState({ width: 0, height: 0 });
 
@@ -660,6 +663,28 @@ export default function Login({
                 </View>
               </View>
             </View>
+
+            {onContinueAsGuest ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Continue as guest"
+                onPress={onContinueAsGuest}
+                onPressIn={() => setGuestPressed(true)}
+                onPressOut={() => setGuestPressed(false)}
+                style={[styles.guestButton, guestPressed && styles.buttonPressed]}
+              >
+                <View style={styles.guestButtonContent}>
+                  <UserRoundIcon color="#5A135E" size={16} strokeWidth={2} />
+                  <Text style={styles.guestButtonText}>Continue as Guest</Text>
+                  <ArrowRightIcon
+                    color="#5A135E"
+                    size={15}
+                    strokeWidth={2.2}
+                    style={styles.guestButtonArrow}
+                  />
+                </View>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -934,6 +959,38 @@ const styles = StyleSheet.create({
   },
   registerArrow: {
     marginLeft: 4,
+  },
+  guestButton: {
+    marginTop: 16,
+    alignSelf: 'center',
+    height: 44,
+    paddingHorizontal: 22,
+    borderRadius: 22,
+    borderWidth: 1.2,
+    borderColor: 'rgba(184, 134, 62, 0.55)',
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#8B4A96',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  guestButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guestButtonText: {
+    marginLeft: 8,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#4E0C54',
+    letterSpacing: 0.2,
+  },
+  guestButtonArrow: {
+    marginLeft: 6,
   },
   buttonPressed: {
     opacity: 0.88,
