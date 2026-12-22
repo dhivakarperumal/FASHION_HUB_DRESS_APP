@@ -1330,46 +1330,6 @@ export default function Checkout({
 
       {checkoutStep === 3 ? (
         <>
-      <CheckoutSection eyebrow="Delivery" title="Delivery charges">
-        <Text className="mt-2 text-xs leading-5 text-muted">
-          Recalculate the delivery charge from your current address before
-          placing the order.
-        </Text>
-        {deliveryCharge !== null ? (
-          <View className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-background px-3 py-3">
-            <Text className="text-xs font-bold text-text">
-              Current delivery charge
-            </Text>
-            <Text className="text-sm font-extrabold text-primary">
-              {formatCheckoutCurrency(deliveryCharge)}
-            </Text>
-          </View>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: addressBusy || locationBusy }}
-          disabled={addressBusy || locationBusy}
-          onPress={calculateAddressLocation}
-          className="mt-3 min-h-11 flex-row items-center justify-center rounded-lg bg-primary px-4"
-        >
-          {addressBusy ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <MapPinIcon color="#FFFFFF" size={16} />
-          )}
-          <Text className="ml-2 text-xs font-bold text-surface">
-            {addressBusy
-              ? 'Calculating...'
-              : 'Calculate delivery charges'}
-          </Text>
-        </Pressable>
-        {addressError ? (
-          <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
-            {addressError}
-          </Text>
-        ) : null}
-      </CheckoutSection>
-
       <CheckoutSection eyebrow="Payment" title="Choose payment method">
         {['Razorpay', 'Cash on delivery'].map(method => {
           const selected = paymentMethod === method;
