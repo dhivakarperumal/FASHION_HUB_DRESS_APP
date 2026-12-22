@@ -148,11 +148,15 @@ test('increases scroll padding when the keyboard opens', async () => {
   });
 
   const scrollView = screen.root.findByType(ScrollView);
+  const showEvent = listeners.keyboardDidShow ? 'keyboardDidShow' : 'keyboardWillShow';
+  const hideEvent = listeners.keyboardDidHide ? 'keyboardDidHide' : 'keyboardWillHide';
   expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
-  act(() => listeners.keyboardDidShow());
-  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(132);
-  act(() => listeners.keyboardDidHide());
+  act(() => listeners[showEvent]({ endCoordinates: { height: 310 } }));
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(342);
+  act(() => listeners[hideEvent]());
   expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
+  act(() => listeners[showEvent]());
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(320);
 
   act(() => screen.unmount());
   addListenerSpy.mockRestore();
