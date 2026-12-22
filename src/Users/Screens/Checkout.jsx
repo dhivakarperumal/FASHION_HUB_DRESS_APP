@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
 import LocateFixedIcon from 'lucide-react-native/icons/locate-fixed';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
@@ -203,6 +204,7 @@ export default function Checkout({
   onNavigationLockChange,
   onOrderComplete,
 }) {
+  const insets = useSafeAreaInsets();
   const userId = user?.user_id ?? user?.id;
   const addressesKey = addressesCacheKey(userId);
   const [pricing, setPricing] = useState(
@@ -967,14 +969,33 @@ export default function Checkout({
         }
       >
         <PageContainer className="pt-4">
-      <View className="mb-1 flex-row items-center gap-2">
+      <View className="mb-1 mt-2 flex-row">
         {[1, 2, 3].map(step => (
-          <View key={step} className="flex-1">
-            <View
-              className={`h-1.5 rounded-full ${
-                step <= checkoutStep ? 'bg-primary' : 'bg-border'
-              }`}
-            />
+          <View key={step} className="flex-1 items-center">
+            <View className="relative h-9 w-full items-center">
+              {step < 3 ? (
+                <View
+                  className={`absolute left-1/2 top-4 h-0.5 w-full ${
+                    step < checkoutStep ? 'bg-primary' : 'bg-border'
+                  }`}
+                />
+              ) : null}
+              <View
+                className={`z-10 h-9 w-9 items-center justify-center rounded-full border-2 ${
+                  step <= checkoutStep
+                    ? 'border-primary bg-primary'
+                    : 'border-border bg-surface'
+                }`}
+              >
+                <Text
+                  className={`text-sm font-extrabold ${
+                    step <= checkoutStep ? 'text-surface' : 'text-muted'
+                  }`}
+                >
+                  {step}
+                </Text>
+              </View>
+            </View>
             <Text
               className={`mt-2 text-center text-[10px] font-bold ${
                 step === checkoutStep ? 'text-primary' : 'text-muted'
@@ -1583,39 +1604,6 @@ export default function Checkout({
         </>
       ) : null}
 
-      {checkoutStep === 1 ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={continueToPreview}
-          className="mt-5 min-h-12 items-center justify-center rounded-xl bg-primary px-4"
-        >
-          <Text className="text-sm font-bold text-surface">
-            Next: Preview details
-          </Text>
-        </Pressable>
-      ) : null}
-
-      {checkoutStep === 2 ? (
-        <View className="mt-5 flex-row gap-3">
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => goToCheckoutStep(1)}
-            className="min-h-12 flex-1 items-center justify-center rounded-xl border border-primary px-4"
-          >
-            <Text className="text-sm font-bold text-primary">Previous</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => goToCheckoutStep(3)}
-            className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary px-4"
-          >
-            <Text className="text-sm font-bold text-surface">
-              Next: Order summary
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-
       {checkoutStep === 3 ? (
         <>
       {checkoutError ? (
@@ -1632,77 +1620,113 @@ export default function Checkout({
         </Text>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{
-          disabled:
-            checkoutBusy ||
-            isLoading ||
-            pricingLoading ||
-            !pricing.tax ||
-            !pricing.delivery ||
-            deliveryCharge === null ||
-            outsideDeliveryRange ||
-            missingStoreLocation ||
-            missingCustomerLocation ||
-            quantityOutOfStock ||
-            paymentResolutionRequired,
-        }}
-        disabled={
-          checkoutBusy ||
-          isLoading ||
-          pricingLoading ||
-          !pricing.tax ||
-          !pricing.delivery ||
-          deliveryCharge === null ||
-          outsideDeliveryRange ||
-          missingStoreLocation ||
-          missingCustomerLocation ||
-          quantityOutOfStock ||
-          paymentResolutionRequired
-        }
-        onPress={placeOrder}
-        className={`mt-5 min-h-12 flex-row items-center justify-center rounded-xl px-4 ${
-          checkoutBusy ? 'bg-primary-dark' : 'bg-primary'
-        }`}
-      >
-        {checkoutBusy ? (
-          <ActivityIndicator color="#FFFFFF" size="small" />
-        ) : (
-          <PackageCheckIcon color="#FFFFFF" size={17} />
-        )}
-        <Text className="ml-2 text-sm font-bold text-surface">
-          {checkoutBusy
-            ? pendingPayment
-              ? 'Verifying payment...'
-              : 'Processing order...'
-            : paymentResolutionRequired
-              ? 'Contact shop about payment'
-              : pendingPayment
-                ? 'Retry payment confirmation'
-                : paymentMethod === 'Cash on delivery'
-                  ? 'Place cash-on-delivery order'
-                  : `Pay securely${orderTotal ? ` ${formatCheckoutCurrency(orderTotal)}` : ''}`}
-        </Text>
-      </Pressable>
       <Text className="mt-3 text-center text-[10px] text-muted">
         {paymentMethod === 'Cash on delivery'
           ? 'Stock is confirmed and reduced when the server places your order.'
           : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => goToCheckoutStep(2)}
-        className="mt-4 min-h-12 items-center justify-center rounded-xl border border-primary px-4"
-      >
-        <Text className="text-sm font-bold text-primary">
-          Previous: Preview details
-        </Text>
-      </Pressable>
         </>
       ) : null}
           </PageContainer>
         </ScrollView>
+        <View
+          className="border-t border-border bg-surface px-4 pt-3"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+        >
+          {checkoutStep === 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={continueToPreview}
+              className="min-h-12 items-center justify-center rounded-xl bg-primary px-4"
+            >
+              <Text className="text-sm font-bold text-surface">
+                Next: Preview details
+              </Text>
+            </Pressable>
+          ) : checkoutStep === 2 ? (
+            <View className="flex-row gap-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => goToCheckoutStep(1)}
+                className="min-h-12 flex-1 items-center justify-center rounded-xl border border-primary px-4"
+              >
+                <Text className="text-sm font-bold text-primary">Previous</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => goToCheckoutStep(3)}
+                className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary px-4"
+              >
+                <Text className="text-sm font-bold text-surface">
+                  Next: Order summary
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View className="flex-row gap-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => goToCheckoutStep(2)}
+                className="min-h-12 flex-1 items-center justify-center rounded-xl border border-primary px-4"
+              >
+                <Text className="text-sm font-bold text-primary">Previous</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{
+                  disabled:
+                    checkoutBusy ||
+                    isLoading ||
+                    pricingLoading ||
+                    !pricing.tax ||
+                    !pricing.delivery ||
+                    deliveryCharge === null ||
+                    outsideDeliveryRange ||
+                    missingStoreLocation ||
+                    missingCustomerLocation ||
+                    quantityOutOfStock ||
+                    paymentResolutionRequired,
+                }}
+                disabled={
+                  checkoutBusy ||
+                  isLoading ||
+                  pricingLoading ||
+                  !pricing.tax ||
+                  !pricing.delivery ||
+                  deliveryCharge === null ||
+                  outsideDeliveryRange ||
+                  missingStoreLocation ||
+                  missingCustomerLocation ||
+                  quantityOutOfStock ||
+                  paymentResolutionRequired
+                }
+                onPress={placeOrder}
+                className={`min-h-12 flex-[1.4] flex-row items-center justify-center rounded-xl px-4 ${
+                  checkoutBusy ? 'bg-primary-dark' : 'bg-primary'
+                }`}
+              >
+                {checkoutBusy ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <PackageCheckIcon color="#FFFFFF" size={17} />
+                )}
+                <Text className="ml-2 text-sm font-bold text-surface">
+                  {checkoutBusy
+                    ? pendingPayment
+                      ? 'Verifying...'
+                      : 'Processing...'
+                    : paymentResolutionRequired
+                      ? 'Contact shop'
+                      : pendingPayment
+                        ? 'Retry confirmation'
+                        : paymentMethod === 'Cash on delivery'
+                          ? 'Place order'
+                          : `Pay${orderTotal ? ` ${formatCheckoutCurrency(orderTotal)}` : ''}`}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
       </KeyboardAvoidingView>
       <ConfirmDialog
         visible={Boolean(removeTarget)}
