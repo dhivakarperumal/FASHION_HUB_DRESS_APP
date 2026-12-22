@@ -1,6 +1,11 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Keyboard, ScrollView, StyleSheet } from 'react-native';
+import {
+  Keyboard,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
@@ -12,10 +17,10 @@ jest.mock('../src/api', () => ({
   setTokenCache: jest.fn(),
 }));
 
-jest.mock(
-  'react-native/Libraries/Components/RefreshControl/RefreshControl',
-  () => ({ __esModule: true, default: 'RefreshControl' }),
-);
+const serializeRenderer = screen =>
+  JSON.stringify(screen.toJSON(), (key, value) =>
+    key === '_owner' ? undefined : value,
+  );
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -73,10 +78,40 @@ test('login validation uses the branded custom alert dialog', async () => {
 
   const alert = screen.root.find(node => node.props.accessibilityRole === 'alertdialog');
   expect(alert.props.accessibilityLabel).toBe('Sign in required');
-  expect(JSON.stringify(screen.toJSON())).toContain(
+  expect(serializeRenderer(screen)).toContain(
     'Enter your email or mobile number and password to continue.',
   );
   expect(api.post).not.toHaveBeenCalled();
+
+  act(() => screen.unmount());
+});
+
+test('pull-to-refresh resets the sign-in form', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  act(() => {
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Password',
+    ).props.onChangeText('secret');
+  });
+
+  const refreshControl = screen.root.findByType(RefreshControl);
+  await act(async () => {
+    await refreshControl.props.onRefresh();
+  });
+
+  expect(
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Password',
+    ).props.value,
+  ).toBe('');
 
   act(() => screen.unmount());
 });
@@ -107,7 +142,7 @@ test('renders the correct field icons and full-width sign-in button', async () =
       backgroundColor: '#560542',
     }),
   );
-  const rendered = JSON.stringify(screen.toJSON());
+  const rendered = serializeRenderer(screen);
   expect(rendered).not.toContain('Forgot Password?');
   expect(rendered).not.toContain('Welcome Back');
   expect(rendered).not.toContain('Sign in with your Fashion Hub account to continue.');
@@ -197,8 +232,8 @@ test('keeps the Fashion Hub logo at a compact explicit size', async () => {
   expect(logo.props.style).toEqual(
     expect.objectContaining({ width: 118, height: 116 }),
   );
-  expect(JSON.stringify(screen.toJSON())).toContain('FASHION');
-  expect(JSON.stringify(screen.toJSON())).toContain('HUB');
+  expect(serializeRenderer(screen)).toContain('FASHION');
+  expect(serializeRenderer(screen)).toContain('HUB');
 
   act(() => screen.unmount());
 });
