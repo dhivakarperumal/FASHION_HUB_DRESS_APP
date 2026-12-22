@@ -10,11 +10,18 @@ import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
 import { CustomAlertProvider } from '../src/Components/CustomAlert';
+import { signInWithGoogle } from '../src/services/googleAuth';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
   default: { post: jest.fn() },
   setTokenCache: jest.fn(),
+}));
+
+jest.mock('../src/services/googleAuth', () => ({
+  __esModule: true,
+  googleAuthError: jest.fn(error => error?.message || 'Google sign-in failed.'),
+  signInWithGoogle: jest.fn(),
 }));
 
 const serializeRenderer = screen =>
@@ -181,6 +188,38 @@ test('renders only Google in the social row and a separate Continue as Guest but
   );
   act(() => guestButton.props.onPress());
   expect(onContinueAsGuest).toHaveBeenCalledTimes(1);
+
+  act(() => screen.unmount());
+});
+
+test('completes Google sign-in through the app session', async () => {
+  const onLogin = jest.fn();
+  const user = { id: 'google-user', name: 'Google User', role: 'user' };
+  const token = 'google-token';
+  signInWithGoogle.mockResolvedValue({ idToken: 'google-id-token' });
+  api.post.mockResolvedValue({ data: { user, token } });
+
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={onLogin} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const googleButton = screen.root.find(
+    node => node.props.accessibilityLabel === 'Continue with Google',
+  );
+  await act(async () => {
+    await googleButton.props.onPress();
+  });
+
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  expect(api.post).toHaveBeenCalledWith('/auth/google-login', {
+    credential: 'google-id-token',
+  });
+  expect(onLogin).toHaveBeenCalledWith(user, token);
 
   act(() => screen.unmount());
 });

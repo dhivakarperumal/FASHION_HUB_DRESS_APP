@@ -34,6 +34,7 @@ import api, { setTokenCache } from '../api';
 import Alert from '../Components/CustomAlert';
 import AuthBrandHeader from './AuthBrandHeader';
 import useKeyboardBottomPadding from './useKeyboardBottomPadding';
+import { googleAuthError, signInWithGoogle } from '../services/googleAuth';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
@@ -75,7 +76,7 @@ function CheckMarkIcon() {
   );
 }
 
-function GoogleCircleButton({ onPress }) {
+function GoogleCircleButton({ onPress, disabled, loading }) {
   const [pressed, setPressed] = useState(false);
 
   return (
@@ -83,6 +84,7 @@ function GoogleCircleButton({ onPress }) {
       accessibilityRole="button"
       accessibilityLabel="Continue with Google"
       onPress={onPress}
+      disabled={disabled}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       style={[styles.socialButton, pressed && styles.buttonPressed]}
@@ -114,7 +116,11 @@ function GoogleCircleButton({ onPress }) {
         </Svg>
       </View>
       <View style={styles.socialIconCenter} pointerEvents="none">
-        <GoogleIcon />
+        {loading ? (
+          <ActivityIndicator color="#4285F4" size="small" />
+        ) : (
+          <GoogleIcon />
+        )}
       </View>
     </Pressable>
   );
@@ -165,11 +171,13 @@ export default function Login({
 }) {
   const keyboardBottomPadding = useKeyboardBottomPadding();
   const loginRequestInFlight = useRef(false);
+  const googleRequestInFlight = useRef(false);
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const [signInPressed, setSignInPressed] = useState(false);
   const [guestPressed, setGuestPressed] = useState(false);
@@ -257,11 +265,48 @@ export default function Login({
     };
   }, [initialIdentifier]);
 
-  const handleGoogleSignIn = () => {
-    Alert.alert(
-      'Google sign-in',
-      'Google sign-in is not available yet. Please sign in with your email or mobile number.',
-    );
+  const handleGoogleSignIn = async () => {
+    if (googleRequestInFlight.current) return;
+
+    if (!onLogin) {
+      Alert.alert(
+        'Google login failed',
+        'Sign-in is not connected to the app session.',
+      );
+      return;
+    }
+
+    googleRequestInFlight.current = true;
+    setIsGoogleSubmitting(true);
+
+    try {
+      const googleUser = await signInWithGoogle();
+      if (!googleUser) return;
+
+      const { data } = await api.post('/auth/google-login', {
+        credential: googleUser.idToken,
+      });
+      if (!data?.user || typeof data.token !== 'string' || !data.token) {
+        throw new Error('The server returned an invalid Google sign-in response.');
+      }
+
+      await AsyncStorage.setMany({
+        userToken: data.token,
+        userData: JSON.stringify(data.user),
+      });
+
+      setTokenCache(data.token);
+      await onLogin(data.user, data.token);
+    } catch (error) {
+      const message =
+        error?.data?.message ||
+        error?.message ||
+        googleAuthError(error);
+      Alert.alert('Google login failed', message);
+    } finally {
+      googleRequestInFlight.current = false;
+      setIsGoogleSubmitting(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -667,7 +712,11 @@ export default function Login({
                   </View>
 
                   <View style={styles.socialRow}>
-                    <GoogleCircleButton onPress={handleGoogleSignIn} />
+                    <GoogleCircleButton
+                      onPress={handleGoogleSignIn}
+                      disabled={isSubmitting || isGoogleSubmitting}
+                      loading={isGoogleSubmitting}
+                    />
                   </View>
 
                   {onRegister ? (
