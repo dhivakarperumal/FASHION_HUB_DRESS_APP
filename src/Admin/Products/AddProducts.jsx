@@ -259,6 +259,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
   const [mrp, setMrp] = useState('');
   const [discountType, setDiscountType] = useState('Percentage');
   const [offer, setOffer] = useState('');
+  const [sellingPriceInput, setSellingPriceInput] = useState('');
   const [platformFee, setPlatformFee] = useState('0.00');
   const [stock, setStock] = useState('');
   const [galleryImages, setGalleryImages] = useState([]);
@@ -449,6 +450,9 @@ export default function AddProducts({ onNavigate, user, product = null }) {
       setMrp(String(source.mrp ?? ''));
       setDiscountType(String(currentDiscountType));
       setOffer(Number.isFinite(currentOffer) ? String(currentOffer) : '');
+      setSellingPriceInput(
+        Number.isFinite(currentPrice) ? String(currentPrice) : '',
+      );
       setStock(String(source.stock ?? source.total_quantity ?? source.total_stock ?? ''));
       setGalleryImages(existingImages);
       setSizeChartImage(source.sizeImg || source.size_img || '');
@@ -507,7 +511,12 @@ export default function AddProducts({ onNavigate, user, product = null }) {
   const discountAmount = isFixedOffer
     ? Math.min(mrpValue, Math.max(0, offerForCalculation))
     : mrpValue * Math.min(100, Math.max(0, offerForCalculation)) / 100;
-  const sellingPrice = Math.max(0, mrpValue - discountAmount);
+  const calculatedSellingPrice = Math.max(0, mrpValue - discountAmount);
+  const enteredSellingPrice = Number(sellingPriceInput);
+  const sellingPrice = sellingPriceInput.trim() !== ''
+    && Number.isFinite(enteredSellingPrice)
+    ? Math.min(mrpValue, Math.max(0, enteredSellingPrice))
+    : calculatedSellingPrice;
   const feePercent = Number(platformFee) || 0;
   const total = sellingPrice + sellingPrice * feePercent / 100;
   const sizeOptions = useMemo(
@@ -521,6 +530,55 @@ export default function AddProducts({ onNavigate, user, product = null }) {
       return;
     }
     setChoice({ title, options, value, onSelect });
+  };
+
+  const updateOfferFromSellingPrice = (value, type = discountType, mrpAmount = mrpValue) => {
+    const parsedValue = Number(value);
+    if (value === '' || !Number.isFinite(parsedValue) || mrpAmount <= 0) {
+      setOffer('');
+      return;
+    }
+
+    const price = Math.min(mrpAmount, Math.max(0, parsedValue));
+    const discount = Math.max(0, mrpAmount - price);
+    const nextOffer = type.toLowerCase() === 'fixed amount'
+      ? discount
+      : discount / mrpAmount * 100;
+    setOffer(String(Number(nextOffer.toFixed(2))));
+  };
+
+  const handleSellingPriceChange = (value) => {
+    setSellingPriceInput(value);
+    updateOfferFromSellingPrice(value);
+  };
+
+  const handleMrpChange = (value) => {
+    setMrp(value);
+    if (sellingPriceInput.trim() === '') {
+      setSellingPriceInput(value);
+      return;
+    }
+    updateOfferFromSellingPrice(sellingPriceInput, discountType, Number(value));
+  };
+
+  const handleOfferChange = (value) => {
+    setOffer(value);
+    const parsedValue = value.trim() === '' ? 0 : Number(value);
+    const offerAmount = Number.isFinite(parsedValue) ? parsedValue : 0;
+    const nextDiscount = isFixedOffer
+      ? Math.min(mrpValue, Math.max(0, offerAmount))
+      : mrpValue * Math.min(100, Math.max(0, offerAmount)) / 100;
+    setSellingPriceInput(
+      value.trim() === '' ? '' : String(Math.max(0, mrpValue - nextDiscount)),
+    );
+  };
+
+  const handleDiscountTypeChange = (type) => {
+    setDiscountType(type);
+    updateOfferFromSellingPrice(
+      sellingPriceInput.trim() === '' ? String(sellingPrice) : sellingPriceInput,
+      type,
+    );
   };
 
   const uploadAssets = async (assets, endpoint, fieldName, multiple = true) => {
@@ -949,24 +1007,27 @@ export default function AddProducts({ onNavigate, user, product = null }) {
 
           <Section title="Pricing and offer" subtitle="The final selling price is calculated automatically.">
             <View className="gap-4">
-              <Field label="Retailer MRP (₹)" value={mrp} onChangeText={setMrp} keyboardType="decimal-pad" placeholder="0.00" />
+              <Field label="Retailer MRP (₹)" value={mrp} onChangeText={handleMrpChange} keyboardType="decimal-pad" placeholder="0.00" />
               <ChoiceField
                 label="Offer type"
                 value={discountType}
-                onPress={() => openChoice('Choose offer type', discountOptions, discountType, (option) => setDiscountType(option.value))}
+                onPress={() => openChoice('Choose offer type', discountOptions, discountType, (option) => handleDiscountTypeChange(option.value))}
               />
               <Field
                 label={isFixedOffer ? 'Offer amount (₹)' : 'Discount (%)'}
                 value={offer}
-                onChangeText={setOffer}
+                onChangeText={handleOfferChange}
                 keyboardType="decimal-pad"
                 placeholder="0"
               />
               <View className="rounded-xl bg-primary/5 p-4">
-                <Text className="text-xs font-bold uppercase tracking-wider text-muted">Selling price</Text>
-                <Text className="mt-1 text-xl font-extrabold text-primary">
-                  ₹{sellingPrice.toFixed(2)}
-                </Text>
+                <Field
+                  label="Selling price (₹)"
+                  value={sellingPriceInput}
+                  onChangeText={handleSellingPriceChange}
+                  keyboardType="decimal-pad"
+                  placeholder="0.00"
+                />
                 <Text className="mt-1 text-xs text-muted">
                   Platform fee: {feePercent}% · Customer total: ₹{total.toFixed(2)}
                 </Text>

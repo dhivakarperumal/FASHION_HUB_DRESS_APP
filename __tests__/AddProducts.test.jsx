@@ -15,6 +15,10 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 beforeEach(() => {
   api.get.mockReset();
   api.post.mockReset();
@@ -86,6 +90,15 @@ test('loads category options and submits a product with uploaded images', async 
       mrpInput.props.onChangeText('1200');
     });
 
+    const sellingPriceInput = renderer.root.findAllByType(TextInput)
+      .find((input) => input.props.accessibilityLabel === 'Selling price (₹)');
+    ReactTestRenderer.act(() => {
+      sellingPriceInput.props.onChangeText('900');
+    });
+    const offerInput = renderer.root.findAllByType(TextInput)
+      .find((input) => input.props.accessibilityLabel === 'Discount (%)');
+    expect(offerInput.props.value).toBe('25');
+
     const photoButton = renderer.root.findByProps({
       accessibilityLabel: 'Choose five product photos',
     });
@@ -106,6 +119,8 @@ test('loads category options and submits a product with uploaded images', async 
       category: 'Shirts',
       subcategory: 'Casual',
       mrp: 1200,
+      offer: 25,
+      sellingPrice: 900,
       images: ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'],
     }));
   } finally {
