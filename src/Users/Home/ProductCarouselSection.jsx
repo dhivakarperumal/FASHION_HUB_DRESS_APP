@@ -12,7 +12,6 @@ export default function ProductCarouselSection({
   title,
   description,
   products,
-  onNavigate,
   onAddToCart,
   onBuyNow,
   onOpenProduct,
@@ -48,8 +47,6 @@ export default function ProductCarouselSection({
       <ShowcaseHeading
         title={title}
         subtitle={description}
-        actionLabel="Shop all"
-        onAction={() => onNavigate('Shop')}
       />
       <View
         onLayout={event => {
