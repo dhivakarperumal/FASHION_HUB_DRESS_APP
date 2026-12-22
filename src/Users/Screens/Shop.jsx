@@ -308,7 +308,7 @@ export default function Shop({
       <ScrollView
         ref={scrollViewRef}
         className="flex-1"
-        contentContainerClassName="pb-28"
+        contentContainerClassName="pb-40"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -426,7 +426,7 @@ export default function Shop({
 
             <View
               accessibilityLabel="Shop pagination"
-              className="mt-5 flex-row items-center justify-center gap-2"
+              className="mb-2 mt-5 flex-row items-center justify-center gap-2"
             >
               <Pressable
                 accessibilityRole="button"
