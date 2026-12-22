@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import useKeyboardBottomPadding from '../../../Auth/useKeyboardBottomPadding';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import PencilIcon from 'lucide-react-native/icons/pencil';
@@ -96,6 +97,7 @@ export default function ProfileAddresses({
   onRefreshComplete,
 }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const { height: windowHeight } = useWindowDimensions();
   const sheetHeight = Math.max(
     0,
@@ -476,7 +478,10 @@ export default function ProfileAddresses({
             <ScrollView
               className="flex-1"
               keyboardShouldPersistTaps="handled"
-              contentContainerClassName="gap-3 px-4 py-4 pb-5"
+              contentContainerClassName="gap-3 px-4 py-4"
+              contentContainerStyle={{
+                paddingBottom: Math.max(20, keyboardBottomPadding),
+              }}
               showsVerticalScrollIndicator={false}
             >
               {ADDRESS_FIELDS.map(

@@ -36,6 +36,7 @@ import ProfileChangePassword from './Profile/ProfileChangePassword';
 import ProfileAddresses from './Profile/ProfileAddresses';
 import ProfileInformation from './Profile/ProfileInformation';
 import ProfileOrders from './Profile/ProfileOrders';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
 import ProfileTrackOrder from './Profile/ProfileTrackOrder';
 
 const SECTIONS = [
@@ -91,6 +92,7 @@ export default function Account({
   onUserUpdate,
   onSectionChange,
 }) {
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const userId = user?.user_id ?? user?.id;
   const profileKey = profileMeCacheKey(userId);
   const ordersKey = ordersMyCacheKey(userId);
@@ -273,7 +275,9 @@ export default function Account({
       >
         <ScrollView
           className="flex-1"
-          contentContainerClassName="pb-10"
+          contentContainerStyle={{
+            paddingBottom: Math.max(40, keyboardBottomPadding),
+          }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           refreshControl={
