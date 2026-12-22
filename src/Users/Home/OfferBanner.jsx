@@ -25,6 +25,7 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
   );
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
 
   useEffect(() => {
     const isInitialLoad = !refreshKey && !retryKey;
@@ -96,6 +97,10 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
   if (!banner) return null;
 
   const image = getHomeImageUri(banner.mobile_image || banner.image);
+  const offerImageWidth = 176 * (1920 / 308);
+  const offerImageLeft = containerWidth > 0
+    ? -(offerImageWidth - containerWidth) + 56
+    : 0;
   return (
     <>
       {error ? (
@@ -103,19 +108,29 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
           {error}
         </Text>
       ) : null}
-      <View className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary">
-        {image ? (
-          <View accessibilityIgnoresInvertColors className="flex-1">
-            <Image
-              source={{ uri: image }}
-              resizeMode="cover"
-              style={styles.offerImage}
-            />
-            <OfferCopy banner={banner} onNavigate={onNavigate} />
-          </View>
-        ) : (
+      <View
+        onLayout={(event) => {
+          const nextWidth = Math.round(event.nativeEvent.layout.width);
+          if (nextWidth > 0 && Math.abs(nextWidth - containerWidth) > 1) {
+            setContainerWidth(nextWidth);
+          }
+        }}
+        className="mt-7 h-44 overflow-hidden rounded-[24px] border-2 border-secondary bg-primary"
+      >
+        <View accessibilityIgnoresInvertColors className="flex-1">
+          <Image
+            source={{ uri: image }}
+            resizeMode="stretch"
+            style={[
+              styles.offerImage,
+              {
+                width: offerImageWidth,
+                left: offerImageLeft,
+              },
+            ]}
+          />
           <OfferCopy banner={banner} onNavigate={onNavigate} />
-        )}
+        </View>
       </View>
     </>
   );
@@ -151,9 +166,9 @@ function OfferCopy({ banner, onNavigate }) {
 
 const styles = StyleSheet.create({
   offerImage: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
-    opacity: 0.45,
+    position: 'absolute',
+    top: 0,
+    height: 176,
+    borderTopRightRadius: 24,
   },
 });
