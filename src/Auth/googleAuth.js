@@ -37,6 +37,7 @@ export async function initializeGoogleSignIn() {
 export async function signInWithGoogle() {
   await initializeGoogleSignIn();
 
+  await GoogleSignin.signOut();
   const response = await GoogleSignin.signIn();
   if (!isSuccessResponse(response)) return null;
 
