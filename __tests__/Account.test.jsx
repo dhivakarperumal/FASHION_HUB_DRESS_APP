@@ -142,7 +142,9 @@ test('highlights the active account tab and swaps password and track-order posit
   const tabs = renderer.root.findAll(
     node => node.props.accessibilityRole === 'tab',
   );
-  const quickLinkTabs = tabs.slice(0, 4);
+  const quickLinkTabs = tabs
+    .filter(tab => typeof tab.props.onPress === 'function')
+    .slice(0, 4);
   expect(quickLinkTabs[0].props.accessibilityState.selected).toBe(true);
   expect(quickLinkTabs[0].props.className).toContain('bg-primary/10');
   expect(quickLinkTabs[0].props.className).toContain('border-primary');
