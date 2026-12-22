@@ -108,10 +108,10 @@ export default function Register({ onBackToLogin, onRegistered }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="flex-1 items-center justify-center px-5 py-7">
+          <View className="flex-1 items-center justify-center px-5 py-8">
             <View className="w-full max-w-[440px]">
-              <View className="mb-6 items-center">
-                <View className="h-[72px] w-[72px] overflow-hidden rounded-[22px] bg-surface shadow-lg">
+              <View className="mb-7 items-center">
+                <View className="h-[78px] w-[78px] overflow-hidden rounded-[24px] bg-surface shadow-lg">
                   <Image
                     source={require('../Images/logo.jpeg')}
                     className="h-full w-full"
@@ -119,7 +119,7 @@ export default function Register({ onBackToLogin, onRegistered }) {
                     accessible={false}
                   />
                 </View>
-                <Text className="mt-3 text-2xl font-extrabold text-primary">
+                <Text className="mt-4 text-2xl font-extrabold text-primary">
                   Fashion Hub
                 </Text>
                 <Text className="mt-1 text-sm font-medium text-muted">
@@ -198,7 +198,7 @@ export default function Register({ onBackToLogin, onRegistered }) {
                   accessibilityState={{ disabled: isSubmitting }}
                   disabled={isSubmitting}
                   onPress={submitRegistration}
-                  className={`mt-5 min-h-[50px] flex-row items-center justify-center rounded-xl bg-primary px-4 shadow-md ${
+                  className={`mt-5 min-h-[50px] flex-row items-center justify-center rounded-xl bg-primary px-4 shadow-md active:opacity-80 ${
                     isSubmitting ? 'opacity-70' : ''
                   }`}
                 >
