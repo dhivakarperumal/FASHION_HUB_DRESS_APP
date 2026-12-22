@@ -12,6 +12,11 @@ jest.mock('../src/api', () => ({
   setTokenCache: jest.fn(),
 }));
 
+jest.mock(
+  'react-native/Libraries/Components/RefreshControl/RefreshControl',
+  () => ({ __esModule: true, default: 'RefreshControl' }),
+);
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {

@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -172,6 +173,7 @@ export default function Login({
   const [focusedField, setFocusedField] = useState(null);
   const [signInPressed, setSignInPressed] = useState(false);
   const [guestPressed, setGuestPressed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
   const [signInSize, setSignInSize] = useState({ width: 0, height: 0 });
 
@@ -185,6 +187,28 @@ export default function Login({
       );
     }
   }, []);
+
+  const refreshLogin = async () => {
+    if (isSubmitting || refreshing) return;
+    setRefreshing(true);
+    setPassword('');
+    setShowPassword(false);
+    setFocusedField(null);
+    try {
+      const savedIdentifier = await AsyncStorage.getItem(
+        REMEMBERED_IDENTIFIER_KEY,
+      );
+      setIdentifier(initialIdentifier || savedIdentifier || '');
+      setRememberMe(Boolean(savedIdentifier));
+    } catch (error) {
+      Alert.alert(
+        'Could not refresh sign-in details',
+        error?.message || 'Please try again.',
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleSignInLayout = useCallback((event) => {
     const { width, height } = event.nativeEvent.layout;
@@ -354,6 +378,13 @@ export default function Login({
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refreshLogin}
+              enabled={!isSubmitting}
+            />
+          }
         >
           <View style={styles.container}>
             <AuthBrandHeader />

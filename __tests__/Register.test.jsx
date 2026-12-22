@@ -11,6 +11,11 @@ jest.mock('../src/api', () => ({
   default: { post: jest.fn() },
 }));
 
+jest.mock(
+  'react-native/Libraries/Components/RefreshControl/RefreshControl',
+  () => ({ __esModule: true, default: 'RefreshControl' }),
+);
+
 jest.mock('lucide-react-native/icons/arrow-right', () => ({
   __esModule: true,
   default: () => null,
