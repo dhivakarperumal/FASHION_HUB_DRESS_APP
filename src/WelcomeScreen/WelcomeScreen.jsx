@@ -184,7 +184,7 @@ export default function WelcomeScreen({ onGetStarted }) {
   const waveHeight = isCompact ? 32 : 40;
   const primaryButtonHeight = isCompact ? 48 : 52;
   const buttonGap = isCompact ? 10 : 12;
-  const primaryButtonMarginBottom = isCompact ? 10 : 16;
+  const primaryButtonMarginBottom = isCompact ? 12 : 18;
   const panelPaddingBottom = bottomInset + (isCompact ? 10 : 12);
 
   const baseFooterEstimate =
@@ -192,6 +192,7 @@ export default function WelcomeScreen({ onGetStarted }) {
   const ctaEstimate = primaryButtonHeight + buttonGap + primaryButtonMarginBottom;
 
   const [activeSlide, setActiveSlide] = useState(0);
+  const [ctaPressed, setCtaPressed] = useState(false);
 
   const scrollRef = useRef(null);
   const activeSlideRef = useRef(0);
@@ -496,7 +497,9 @@ export default function WelcomeScreen({ onGetStarted }) {
                 accessibilityRole="button"
                 accessibilityLabel="Get started"
                 onPress={() => runAction(onGetStarted)}
-                style={({ pressed }) => [
+                onPressIn={() => setCtaPressed(true)}
+                onPressOut={() => setCtaPressed(false)}
+                style={[
                   styles.primaryButton,
                   isCompact
                     ? styles.primaryButtonCompactMargin
@@ -506,19 +509,19 @@ export default function WelcomeScreen({ onGetStarted }) {
                     borderRadius: primaryButtonHeight / 2,
                     marginTop: buttonGap,
                   },
-                  pressed && styles.pressed,
+                  ctaPressed && styles.pressed,
                 ]}
               >
                 <View
                   pointerEvents="none"
                   style={[
-                    styles.primaryButtonGloss,
-                    { height: Math.round(primaryButtonHeight * 0.46) },
+                    styles.primaryButtonSheenLine,
+                    { left: primaryButtonHeight / 2, right: primaryButtonHeight / 2 },
                   ]}
                 />
                 <Text style={styles.primaryButtonText}>Get Started</Text>
                 <View pointerEvents="none" style={styles.primaryButtonArrow}>
-                  <ArrowRightIcon size={18} color="#FFF4CC" />
+                  <ArrowRightIcon size={18} color="#FFF4CC" strokeWidth={2.2} />
                 </View>
               </Pressable>
             ) : null}
@@ -741,33 +744,32 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 44,
-    overflow: 'hidden',
+    paddingHorizontal: 48,
     borderWidth: 1.5,
-    borderColor: '#E8C574',
-    backgroundColor: '#6D095B',
+    borderColor: '#E5BD67',
+    backgroundColor: '#690858',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
+    shadowOpacity: 0.34,
     shadowRadius: 10,
     elevation: 6,
   },
   primaryButtonRegularMargin: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   primaryButtonCompactMargin: {
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  primaryButtonGloss: {
+  primaryButtonSheenLine: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    top: 1,
+    height: 1,
+    borderRadius: 1,
+    backgroundColor: 'rgba(255, 245, 210, 0.42)',
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
+    fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
     letterSpacing: 0.4,
