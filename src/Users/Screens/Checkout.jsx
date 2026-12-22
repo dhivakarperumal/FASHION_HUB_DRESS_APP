@@ -222,6 +222,8 @@ export default function Checkout({
   const [addressesError, setAddressesError] = useState('');
   const [addressesRetryKey, setAddressesRetryKey] = useState(0);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [addressDropdownOpen, setAddressDropdownOpen] = useState(false);
+  const [addressSearch, setAddressSearch] = useState('');
   const [address, setAddress] = useState({
     name: user?.name || user?.username || '',
     email: user?.email || '',
@@ -235,6 +237,24 @@ export default function Checkout({
   const [customerLocation, setCustomerLocation] = useState(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [addressBusy, setAddressBusy] = useState(false);
+
+  const filteredSavedAddresses = useMemo(() => {
+    const query = addressSearch.trim().toLowerCase();
+    if (!query) return savedAddresses;
+    return savedAddresses.filter(savedAddress =>
+      [
+        savedAddress.name,
+        savedAddress.street,
+        savedAddress.city,
+        savedAddress.state,
+        savedAddress.country,
+        savedAddress.pinCode,
+        savedAddress.pincode,
+      ]
+        .filter(Boolean)
+        .some(value => String(value).toLowerCase().includes(query)),
+    );
+  }, [addressSearch, savedAddresses]);
   const [locationError, setLocationError] = useState('');
   const [addressError, setAddressError] = useState('');
   const [expressSelected, setExpressSelected] = useState(false);
@@ -452,6 +472,7 @@ export default function Checkout({
 
   const setAddressField = (field, value) => {
     setSelectedAddressId('');
+    setAddressDropdownOpen(false);
     if (['street', 'city', 'state', 'country', 'pinCode'].includes(field)) {
       setCustomerLocation(null);
       setAddressError('');
@@ -465,6 +486,8 @@ export default function Checkout({
     );
     if (!savedAddress) return;
     setSelectedAddressId(String(id));
+    setAddressDropdownOpen(false);
+    setAddressSearch('');
     setCustomerLocation(null);
     setLocationError('');
     setAddressError('');
@@ -1023,45 +1046,99 @@ export default function Checkout({
         <>
       {savedAddresses.length ? (
         <CheckoutSection eyebrow="Saved addresses" title="Deliver to">
-          <ScrollView
-            horizontal
-            className="mt-3"
-            contentContainerClassName="gap-2"
-            showsHorizontalScrollIndicator={false}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Choose saved address"
+            accessibilityState={{ expanded: addressDropdownOpen }}
+            onPress={() => setAddressDropdownOpen(current => !current)}
+            className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-background px-3 py-3"
           >
-            {savedAddresses.map(savedAddress => {
-              const selected =
-                String(savedAddress.id) === selectedAddressId;
-              return (
-                <Pressable
-                  key={savedAddress.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => selectSavedAddress(savedAddress.id)}
-                  className={`max-w-[260px] rounded-xl border p-3 ${
-                    selected
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-surface'
-                  }`}
-                >
-                  <Text
-                    numberOfLines={1}
-                    className="text-xs font-bold text-primary-dark"
-                  >
-                    {savedAddress.name}
+            <View className="flex-1 pr-3">
+              <Text numberOfLines={1} className="text-xs font-bold text-primary-dark">
+                {selectedAddressId
+                  ? savedAddresses.find(
+                    savedAddress =>
+                      String(savedAddress.id) === selectedAddressId,
+                  )?.name || 'Choose a saved address'
+                  : 'Choose a saved address'}
+              </Text>
+              {selectedAddressId ? (
+                <Text numberOfLines={1} className="mt-1 text-[10px] text-muted">
+                  {[
+                    savedAddresses.find(
+                      savedAddress =>
+                        String(savedAddress.id) === selectedAddressId,
+                    )?.street,
+                    savedAddresses.find(
+                      savedAddress =>
+                        String(savedAddress.id) === selectedAddressId,
+                    )?.city,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </Text>
+              ) : null}
+            </View>
+            <Text className="text-xs font-bold text-primary">
+              {addressDropdownOpen ? '▲' : '▼'}
+            </Text>
+          </Pressable>
+
+          {addressDropdownOpen ? (
+            <View className="mt-2 rounded-xl border border-border bg-surface p-2">
+              <TextInput
+                accessibilityLabel="Search saved addresses"
+                value={addressSearch}
+                onChangeText={setAddressSearch}
+                placeholder="Search name, street, city or PIN code..."
+                placeholderTextColor={colors.muted}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-text"
+              />
+              <View className="mt-2 gap-2">
+                {filteredSavedAddresses.map(savedAddress => {
+                  const selected =
+                    String(savedAddress.id) === selectedAddressId;
+                  return (
+                    <Pressable
+                      key={savedAddress.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => selectSavedAddress(savedAddress.id)}
+                      className={`rounded-lg border p-3 ${
+                        selected
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border bg-surface'
+                      }`}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        className="text-xs font-bold text-primary-dark"
+                      >
+                        {savedAddress.name}
+                      </Text>
+                      <Text
+                        numberOfLines={2}
+                        className="mt-1 text-[10px] leading-4 text-muted"
+                      >
+                        {[
+                          savedAddress.street,
+                          savedAddress.city,
+                          savedAddress.pinCode ?? savedAddress.pincode,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                {!filteredSavedAddresses.length ? (
+                  <Text className="px-2 py-3 text-center text-xs text-muted">
+                    No saved addresses match your search.
                   </Text>
-                  <Text
-                    numberOfLines={2}
-                    className="mt-1 text-[10px] leading-4 text-muted"
-                  >
-                    {[savedAddress.street, savedAddress.city, savedAddress.pinCode]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
         </CheckoutSection>
       ) : null}
 
