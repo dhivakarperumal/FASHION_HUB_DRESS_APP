@@ -34,7 +34,6 @@ import AuthBrandHeader from './AuthBrandHeader';
 import useKeyboardBottomPadding from './useKeyboardBottomPadding';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
-const SERIF_FONT = Platform.select({ ios: 'Georgia', android: 'serif' });
 
 function GoogleIcon() {
   return (
@@ -429,12 +428,7 @@ export default function Login({
                 ) : null}
 
                 <View style={styles.cardInner}>
-                  <Text style={styles.welcomeTitle}>Welcome Back</Text>
-                  <Text style={styles.welcomeSubtitle}>
-                    Sign in with your Fashion Hub account to continue.
-                  </Text>
-
-                  <View style={styles.fieldGroup}>
+                  <View style={styles.firstFieldGroup}>
                     <Text style={styles.fieldLabel}>Email or Mobile Number</Text>
                     <View
                       style={[
@@ -624,7 +618,7 @@ export default function Login({
                         <Text style={styles.signInText}>Sign In</Text>
                         <ArrowRightIcon
                           color="#FFFFFF"
-                          size={20}
+                          size={19}
                           strokeWidth={2.2}
                           style={styles.signInArrow}
                         />
@@ -682,6 +676,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
     paddingHorizontal: 18,
     paddingTop: 10,
   },
@@ -710,23 +706,11 @@ const styles = StyleSheet.create({
   },
   cardInner: {
     paddingHorizontal: 22,
-    paddingTop: 24,
+    paddingTop: 26,
     paddingBottom: 24,
   },
-  welcomeTitle: {
-    fontFamily: SERIF_FONT,
-    fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 34,
-    color: '#310035',
-    letterSpacing: -0.2,
-  },
-  welcomeSubtitle: {
-    marginTop: 4,
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: '#2F2332',
-    fontWeight: '400',
+  firstFieldGroup: {
+    marginTop: 0,
   },
   fieldGroup: {
     marginTop: 18,
@@ -831,8 +815,8 @@ const styles = StyleSheet.create({
   signInOuter: {
     marginTop: 18,
     width: '100%',
-    height: 58,
-    borderRadius: 29,
+    height: 50,
+    borderRadius: 25,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#560542',
@@ -862,7 +846,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   signInText: {
-    fontSize: 18,
+    fontSize: 16.5,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.3,

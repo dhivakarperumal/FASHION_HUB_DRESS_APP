@@ -200,11 +200,12 @@ export default function AuthBrandHeader() {
 
 const styles = StyleSheet.create({
   header: {
-    height: 184,
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    paddingTop: 8,
+    paddingBottom: 6,
+    marginBottom: 14,
   },
   logoOuter: {
     width: 118,
@@ -263,13 +264,13 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   brandTitle: {
-    marginTop: 8,
+    marginTop: 12,
     fontFamily: SERIF_FONT,
-    fontSize: 30,
+    fontSize: 25,
     fontWeight: '700',
-    lineHeight: 36,
+    lineHeight: 31,
     color: '#3A023D',
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     textAlign: 'center',
   },
   subtitleRow: {

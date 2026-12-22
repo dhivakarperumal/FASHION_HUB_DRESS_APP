@@ -93,12 +93,15 @@ test('renders the correct field icons and full-width sign-in button', async () =
   expect(StyleSheet.flatten(signInButton.props.style)).toEqual(
     expect.objectContaining({
       width: '100%',
-      height: 58,
-      borderRadius: 29,
+      height: 50,
+      borderRadius: 25,
       backgroundColor: '#560542',
     }),
   );
-  expect(JSON.stringify(screen.toJSON())).not.toContain('Forgot Password?');
+  const rendered = JSON.stringify(screen.toJSON());
+  expect(rendered).not.toContain('Forgot Password?');
+  expect(rendered).not.toContain('Welcome Back');
+  expect(rendered).not.toContain('Sign in with your Fashion Hub account to continue.');
 
   act(() => screen.unmount());
 });
