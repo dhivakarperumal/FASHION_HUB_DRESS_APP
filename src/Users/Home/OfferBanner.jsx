@@ -99,7 +99,7 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
   const image = getHomeImageUri(banner.mobile_image || banner.image);
   const offerImageWidth = 176 * (1920 / 308);
   const offerImageLeft = containerWidth > 0
-    ? -(offerImageWidth - containerWidth)
+    ? -(offerImageWidth - containerWidth) + 56
     : 0;
   return (
     <>
