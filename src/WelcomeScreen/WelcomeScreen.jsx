@@ -59,62 +59,6 @@ function getSlideIndexFromOffset(offsetX, pageWidth) {
   return clamp(Math.round(offsetX / pageWidth), 0, SLIDES.length - 1);
 }
 
-function BrandCrest() {
-  return (
-    <View style={styles.crestFrame} pointerEvents="none">
-      <Svg width={34} height={34} viewBox="0 0 34 34">
-        <Defs>
-          <LinearGradient id="fhWelcomeCrestBg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#8F1876" />
-            <Stop offset="50%" stopColor="#58044B" />
-            <Stop offset="100%" stopColor="#2F002C" />
-          </LinearGradient>
-          <LinearGradient id="fhWelcomeCrestGold" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FFF6CE" />
-            <Stop offset="30%" stopColor="#D49A3E" />
-            <Stop offset="62%" stopColor="#FFF0B4" />
-            <Stop offset="100%" stopColor="#C4862C" />
-          </LinearGradient>
-        </Defs>
-        <Rect
-          x="1"
-          y="1"
-          width="32"
-          height="32"
-          rx="9"
-          fill="url(#fhWelcomeCrestBg)"
-          stroke="url(#fhWelcomeCrestGold)"
-          strokeWidth="1.4"
-        />
-        <Path
-          d="M15.4 10.6 C15.4 8.9 16.9 8.0 18.0 8.6 C19.0 9.1 19.2 10.5 18.2 11.4 L17.0 12.4 L17.0 13.7"
-          fill="none"
-          stroke="url(#fhWelcomeCrestGold)"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Path
-          d="M17.0 13.6 C14.3 15.1 9.5 17.8 6.8 20.0 C6.2 20.5 6.6 21.4 7.4 21.0 C10.4 19.1 14.3 16.7 17.0 15.2 C19.7 16.7 23.6 19.1 26.6 21.0 C27.4 21.4 27.8 20.5 27.2 20.0 C24.5 17.8 19.7 15.1 17.0 13.6 Z"
-          fill="url(#fhWelcomeCrestGold)"
-        />
-        <Path
-          d="M17.0 24.4 L18.2 25.9 L17.0 27.4 L15.8 25.9 Z"
-          fill="url(#fhWelcomeCrestGold)"
-          opacity="0.92"
-        />
-        <Path
-          d="M11.6 25.9 L14.4 25.9 M19.6 25.9 L22.4 25.9"
-          stroke="url(#fhWelcomeCrestGold)"
-          strokeWidth="1"
-          strokeLinecap="round"
-          opacity="0.72"
-        />
-      </Svg>
-    </View>
-  );
-}
-
 function TopScrim({ width, height }) {
   return (
     <View style={[styles.topScrim, { width, height }]} pointerEvents="none">
@@ -316,7 +260,7 @@ export default function WelcomeScreen({ onGetStarted }) {
   });
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} accessibilityLabel="Welcome to Fashion Hub">
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <ScrollView
@@ -386,19 +330,6 @@ export default function WelcomeScreen({ onGetStarted }) {
           },
         ]}
       >
-        <View
-          style={styles.brand}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel="Welcome to Fashion Hub"
-        >
-          <BrandCrest />
-          <View style={styles.brandTextGroup}>
-            <Text style={styles.brandText}>FASHION HUB</Text>
-            <Text style={styles.brandCaption}>DRESS STUDIO</Text>
-          </View>
-        </View>
-
         {!lastSlide ? (
           <Pressable
             accessibilityRole="button"
@@ -570,42 +501,7 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 6,
-    paddingRight: 14,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(244, 221, 167, 0.56)',
-    backgroundColor: 'rgba(42, 0, 36, 0.66)',
-  },
-  crestFrame: {
-    width: 34,
-    height: 34,
-    marginRight: 9,
-  },
-  brandTextGroup: {
-    justifyContent: 'center',
-  },
-  brandText: {
-    fontFamily: SERIF_FONT,
-    color: '#FFF6DE',
-    fontSize: 13.5,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    includeFontPadding: false,
-  },
-  brandCaption: {
-    marginTop: 2,
-    color: '#F2CE74',
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 2.3,
-    includeFontPadding: false,
+    justifyContent: 'flex-end',
   },
   skipButton: {
     minWidth: 72,
