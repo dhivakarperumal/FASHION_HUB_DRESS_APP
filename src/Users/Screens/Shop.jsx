@@ -86,6 +86,8 @@ export default function Shop({
   onOpenProduct,
   onToggleWishlist,
   wishlistIds,
+  pendingWishlistIds,
+  addingCartIds,
   initialCategory,
   initialGender,
   initialSearch,
@@ -409,6 +411,12 @@ export default function Shop({
                   onOpenProduct={onOpenProduct}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted={wishlistIds?.has(
+                    String(product.id ?? product.product_id),
+                  )}
+                  isWishlistPending={pendingWishlistIds?.has(
+                    String(product.id ?? product.product_id),
+                  )}
+                  isAddingToCart={addingCartIds?.has(
                     String(product.id ?? product.product_id),
                   )}
                   style={styles.productCard}

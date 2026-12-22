@@ -54,6 +54,8 @@ export default function Home({
   onOpenProduct,
   onToggleWishlist,
   wishlistIds,
+  pendingWishlistIds,
+  addingCartIds,
 }) {
   const { products, isLoading, error, retry } = useProducts();
   const [homeSections, setHomeSections] = useState(
@@ -150,6 +152,8 @@ export default function Home({
         onOpenProduct={onOpenProduct}
         onToggleWishlist={onToggleWishlist}
         wishlistIds={wishlistIds}
+        pendingWishlistIds={pendingWishlistIds}
+        addingCartIds={addingCartIds}
       />,
     );
 
