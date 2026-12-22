@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { ScrollView } from 'react-native';
+import { ScrollView, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { expect, jest, test, beforeEach } from '@jest/globals';
 import api from '../src/api';
@@ -193,6 +193,16 @@ test('home section order changes save through the web settings endpoint', async 
       .find(node => node.props.accessibilityLabel === 'Order for New Arrivals')
       .props.onChangeText('2');
   });
+  const inputsBeforeSave = screen.root.findAll(
+    node =>
+      node.type === TextInput &&
+      typeof node.props.accessibilityLabel === 'string' &&
+      node.props.accessibilityLabel.startsWith('Order for '),
+  );
+  expect(inputsBeforeSave.map(input => input.props.accessibilityLabel)).toEqual([
+    'Order for New Arrivals',
+    'Order for Featured',
+  ]);
   await act(async () => {
     await screen.root
       .find(node => node.props.accessibilityLabel === 'Save home section settings')
@@ -205,6 +215,16 @@ test('home section order changes save through the web settings endpoint', async 
       { id: 1, label: 'New Arrivals', position: 2, visible: true },
     ],
   });
+  const inputsAfterSave = screen.root.findAll(
+    node =>
+      node.type === TextInput &&
+      typeof node.props.accessibilityLabel === 'string' &&
+      node.props.accessibilityLabel.startsWith('Order for '),
+  );
+  expect(inputsAfterSave.map(input => input.props.accessibilityLabel)).toEqual([
+    'Order for Featured',
+    'Order for New Arrivals',
+  ]);
 });
 
 test('tax settings save GST values through the web settings endpoint', async () => {

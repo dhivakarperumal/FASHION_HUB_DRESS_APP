@@ -29,10 +29,42 @@ function normalizeSections(sections) {
     }));
 }
 
+function buildOrderDrafts(sections) {
+  return sections.reduce((drafts, section) => {
+    drafts[section.id] = String(section.position);
+    return drafts;
+  }, {});
+}
+
+function reorderByDrafts(sections, orderDrafts) {
+  return [...sections]
+    .map(section => {
+      const targetPosition = Number(orderDrafts[section.id]);
+      const originalPosition = section.position;
+      const changed = targetPosition !== originalPosition;
+      const tieBreaker = !changed ? 0 : targetPosition > originalPosition ? 1 : -1;
+      return { section, targetPosition, tieBreaker, originalPosition };
+    })
+    .sort((first, second) => {
+      if (first.targetPosition !== second.targetPosition) {
+        return first.targetPosition - second.targetPosition;
+      }
+      if (first.tieBreaker !== second.tieBreaker) {
+        return first.tieBreaker - second.tieBreaker;
+      }
+      return first.originalPosition - second.originalPosition;
+    })
+    .map(({ section }, index) => ({
+      ...section,
+      position: index + 1,
+    }));
+}
+
 export default function HomeSectionSettings({ onBack }) {
   const insets = useSafeAreaInsets();
   const [sections, setSections] = useState([]);
   const [savedSections, setSavedSections] = useState([]);
+  const [orderDrafts, setOrderDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +80,7 @@ export default function HomeSectionSettings({ onBack }) {
         if (active) {
           setSections(normalized);
           setSavedSections(normalized);
+          setOrderDrafts(buildOrderDrafts(normalized));
         }
       })
       .catch(requestError => {
@@ -63,41 +96,20 @@ export default function HomeSectionSettings({ onBack }) {
     };
   }, [retryKey]);
 
-  const hasChanges =
-    JSON.stringify(sections) !== JSON.stringify(savedSections);
+  const hasOrderChanges = sections.some(
+    section => String(orderDrafts[section.id] ?? section.position) !== String(section.position),
+  );
+  const hasVisibilityChanges =
+    JSON.stringify(sections.map(({ id, visible }) => ({ id, visible }))) !==
+    JSON.stringify(savedSections.map(({ id, visible }) => ({ id, visible })));
+  const hasChanges = hasOrderChanges || hasVisibilityChanges;
 
-  const setSectionPosition = (id, value) => {
-    const targetPosition = Number(value);
-    if (
-      !Number.isSafeInteger(targetPosition) ||
-      targetPosition < 1 ||
-      targetPosition > sections.length
-    ) return;
-
-    setSections(current => {
-      const selectedSection = current.find(section => section.id === id);
-      if (!selectedSection) return current;
-      const currentPosition = selectedSection.position;
-      if (currentPosition === targetPosition) return current;
-      return current.map(section => {
-        if (section.id === id) return { ...section, position: targetPosition };
-        if (
-          targetPosition < currentPosition &&
-          section.position >= targetPosition &&
-          section.position < currentPosition
-        ) {
-          return { ...section, position: section.position + 1 };
-        }
-        if (
-          targetPosition > currentPosition &&
-          section.position > currentPosition &&
-          section.position <= targetPosition
-        ) {
-          return { ...section, position: section.position - 1 };
-        }
-        return section;
-      }).sort((first, second) => first.position - second.position);
-    });
+  const setSectionOrderDraft = (id, value) => {
+    const digitsOnly = value.replace(/[^0-9]/g, '');
+    setOrderDrafts(current => ({
+      ...current,
+      [id]: digitsOnly,
+    }));
   };
 
   const toggleVisibility = id => {
@@ -110,13 +122,34 @@ export default function HomeSectionSettings({ onBack }) {
 
   const saveSettings = useCallback(async () => {
     if (!hasChanges || saving) return;
+
+    const invalidSection = sections.find(section => {
+      const rawValue = String(orderDrafts[section.id] ?? '').trim();
+      const targetPosition = Number(rawValue);
+      return (
+        !rawValue ||
+        !Number.isSafeInteger(targetPosition) ||
+        targetPosition < 1 ||
+        targetPosition > sections.length
+      );
+    });
+    if (invalidSection) {
+      showToast({
+        type: 'error',
+        title: 'Invalid order',
+        message: `Enter an order between 1 and ${sections.length} for ${invalidSection.label || 'each section'}.`,
+      });
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = normalizeSections(sections);
+      const payload = reorderByDrafts(sections, orderDrafts);
       const { data } = await api.put('/home-section-settings', { sections: payload });
       const normalized = normalizeSections(data);
       setSections(normalized);
       setSavedSections(normalized);
+      setOrderDrafts(buildOrderDrafts(normalized));
       showToast({ type: 'success', title: 'Settings saved', message: 'Home page section settings updated.' });
     } catch (requestError) {
       console.error('Failed to save home section settings:', requestError);
@@ -128,7 +161,7 @@ export default function HomeSectionSettings({ onBack }) {
     } finally {
       setSaving(false);
     }
-  }, [hasChanges, saving, sections]);
+  }, [hasChanges, orderDrafts, saving, sections]);
 
   return (
     <KeyboardAvoidingView
@@ -192,8 +225,8 @@ export default function HomeSectionSettings({ onBack }) {
                   </View>
                   <TextInput
                     accessibilityLabel={`Order for ${section.label}`}
-                    value={String(section.position)}
-                    onChangeText={value => setSectionPosition(section.id, value)}
+                    value={String(orderDrafts[section.id] ?? section.position)}
+                    onChangeText={value => setSectionOrderDraft(section.id, value)}
                     keyboardType="number-pad"
                     selectTextOnFocus
                     className="h-10 w-12 rounded-lg border border-border bg-background text-center text-sm font-bold text-primary"
