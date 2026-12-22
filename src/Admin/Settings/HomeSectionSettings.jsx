@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
@@ -122,7 +131,11 @@ export default function HomeSectionSettings({ onBack }) {
   }, [hasChanges, saving, sections]);
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Home Page Sections"
         subtitle="Set section order and homepage visibility"
@@ -222,6 +235,7 @@ export default function HomeSectionSettings({ onBack }) {
           ) : null}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

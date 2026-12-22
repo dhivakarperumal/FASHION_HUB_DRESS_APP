@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -637,8 +639,9 @@ function Section({ title, subtitle, Icon, children }) {
           {subtitle ? <Text className="mt-1 text-xs text-muted">{subtitle}</Text> : null}
         </View>
       </View>
-      <View className="gap-4 p-4">{children}</View>
-    </View>
+      <View className="gap-4 p-4">{children}      </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -1105,7 +1108,11 @@ export default function CreatenewBilling({ onNavigate }) {
     selected: String(customer.customer_id) === String(user.id),
   }));
   return (
-    <View className="flex-1">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1">
       <ScrollView
         ref={scrollViewRef}
         className="flex-1"
@@ -1756,6 +1763,7 @@ export default function CreatenewBilling({ onNavigate }) {
           ) : null}
         </View>
       </View>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

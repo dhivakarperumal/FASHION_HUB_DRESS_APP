@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -182,7 +184,11 @@ export default function ReceiptSettings({ onBack }) {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Receipt Settings"
         subtitle="Configure details shown on printed bills"
@@ -346,6 +352,7 @@ export default function ReceiptSettings({ onBack }) {
           </>
         )}
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

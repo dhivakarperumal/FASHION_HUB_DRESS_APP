@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -182,7 +184,11 @@ export default function CodeSettings({ onBack }) {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Code Generation"
         subtitle="Configure prefixes and record number sequences"
@@ -331,6 +337,7 @@ export default function CodeSettings({ onBack }) {
           </>
         ) : null}
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

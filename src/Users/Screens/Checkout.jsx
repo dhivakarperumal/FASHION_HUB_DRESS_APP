@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -895,20 +897,24 @@ export default function Checkout({
 
   return (
     <>
-      <ScrollView
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       className="flex-1"
-      contentContainerClassName="pb-10"
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={refreshCheckout}
-          enabled={!navigationLocked}
-        />
-      }
     >
-      <PageContainer className="pt-4">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-10"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refreshCheckout}
+            enabled={!navigationLocked}
+          />
+        }
+      >
+        <PageContainer className="pt-4">
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -1499,8 +1505,9 @@ export default function Checkout({
           ? 'Stock is confirmed and reduced when the server places your order.'
           : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
       </Text>
-      </PageContainer>
-    </ScrollView>
+          </PageContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
       <ConfirmDialog
         visible={Boolean(removeTarget)}
         title={isCouponRemoval ? 'Remove coupon?' : 'Remove item from checkout?'}

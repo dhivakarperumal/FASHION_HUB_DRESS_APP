@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -434,17 +436,21 @@ export default function ProfileAddresses({
           if (!saving) setEditorVisible(false);
         }}
       >
-        <View
-          className="flex-1 justify-end bg-primary-dark/55"
-          style={{
-            paddingTop: insets.top + 12,
-            paddingBottom: insets.bottom + 12,
-          }}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1"
         >
           <View
-            style={{ height: sheetHeight }}
-            className="w-full overflow-hidden rounded-t-2xl bg-surface"
+            className="flex-1 justify-end bg-primary-dark/55"
+            style={{
+              paddingTop: insets.top + 12,
+              paddingBottom: insets.bottom + 12,
+            }}
           >
+            <View
+              style={{ height: sheetHeight }}
+              className="w-full overflow-hidden rounded-t-2xl bg-surface"
+            >
             <View className="flex-row items-center justify-between border-b border-secondary/30 bg-primary-dark px-4 py-4">
               <View className="flex-1">
                 <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-secondary">
@@ -614,9 +620,10 @@ export default function ProfileAddresses({
                   </Text>
                 )}
               </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal

@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -807,7 +809,11 @@ export default function AddProducts({ onNavigate, user, product = null }) {
   const isSaveDisabled = saving || loadingOptions || loadingProduct;
 
   return (
-    <View className="flex-1 w-full">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 w-full">
       <ImagePageHeader
         title={productId ? 'Edit Product' : 'Add Product'}
         subtitle={productId ? 'Update your product listing.' : 'Create a complete dress listing.'}
@@ -1139,6 +1145,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
         </View>
       </ScrollView>
       <OptionModal choice={choice} onClose={() => setChoice(null)} />
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

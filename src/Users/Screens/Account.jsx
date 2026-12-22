@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -265,16 +267,20 @@ export default function Account({
 
   return (
     <>
-      <ScrollView
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
-        contentContainerClassName="pb-10"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
-        }
       >
-        <PageContainer className="pt-4">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="pb-10"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
+          }
+        >
+          <PageContainer className="pt-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
@@ -444,8 +450,9 @@ export default function Account({
             Sign out of your account
           </Text>
         </Pressable>
-        </PageContainer>
-      </ScrollView>
+          </PageContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <Modal
         visible={logoutVisible}
