@@ -80,8 +80,8 @@ const SECTIONS = [
 const QUICK_LINKS = [
   { id: 'profile', label: 'My Profile', Icon: UserRoundIcon },
   { id: 'orders', label: 'My Orders', Icon: ShoppingBagIcon },
-  { id: 'password', label: 'Change Password', Icon: KeyRoundIcon },
   { id: 'address', label: 'My Address', Icon: MapPinIcon },
+  { id: 'password', label: 'Change Password', Icon: KeyRoundIcon },
 ];
 
 export default function Account({
@@ -367,12 +367,15 @@ export default function Account({
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => selectSection(id)}
-                className={`min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border px-1 py-3 ${
+                className={`min-h-[82px] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border px-1 py-3 ${
                   selected
-                    ? 'border-secondary bg-secondary-light/25 shadow-md'
+                    ? 'border-secondary bg-[#FFF7E8] shadow-md'
                     : 'border-secondary-light bg-surface shadow-sm'
                 }`}
               >
+                {selected ? (
+                  <View className="absolute top-0 h-1 w-8 rounded-full bg-secondary" />
+                ) : null}
                 <Icon
                   color={selected ? colors.primaryDark : colors.primary}
                   size={21}
@@ -381,7 +384,7 @@ export default function Account({
                 <Text
                   numberOfLines={1}
                   className={`mt-2 text-center text-[9px] font-bold ${
-                    selected ? 'text-primary' : 'text-primary-dark'
+                    selected ? 'text-primary-dark' : 'text-primary-dark'
                   }`}
                 >
                   {label}
