@@ -853,6 +853,9 @@ function AdminApp() {
           cachedRoute === 'More' && {
             paddingBottom: Math.max(insets.bottom + 96, 112),
           },
+          cachedRoute === 'Billing' && {
+            paddingBottom: Math.max(insets.bottom + 96, 112),
+          },
           (cachedRoute === 'Orders' || cachedRoute === 'AddOrder' || cachedRoute === 'OrderDetails') && {
             paddingBottom: Math.max(insets.bottom + 96, 112),
           },

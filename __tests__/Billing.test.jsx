@@ -24,19 +24,31 @@ jest.mock('lucide-react-native/icons/printer', () => ({ __esModule: true, defaul
 jest.mock('lucide-react-native/icons/receipt-text', () => ({ __esModule: true, default: () => null }));
 
 test('prints a shop order receipt from its billing card', async () => {
-  api.get.mockResolvedValue({
-    data: [{
+  const listOrder = {
       id: 42,
       order_no: 'FH-42',
       order_type: 'shop',
       order_status: 'Delivered',
       payment_status: 'Paid',
       customer_name: 'Test Customer',
-      items: [{ product_name: 'Silk Dress', quantity: 1, price: 1250 }],
+      items: [{ product_name: 'List snapshot', quantity: 1, price: 1250 }],
       total_amount: 1250,
       paid_amount: 1250,
       created_at: '2026-01-01',
-    }],
+  };
+  const apiOrder = {
+    ...listOrder,
+    items: [{ product_name: 'Silk Dress', quantity: 1, price: 1250 }],
+  };
+  api.get.mockImplementation((path, config) => {
+    if (path === '/receipt-settings') {
+      return Promise.resolve({
+        data: { logoUrl: 'data:image/png;base64,TE9HTw==' },
+      });
+    }
+    return Promise.resolve({
+      data: [config?.params?.status === 'all' ? apiOrder : listOrder],
+    });
   });
   RNPrint.print.mockResolvedValue(undefined);
   let renderer;
@@ -55,4 +67,9 @@ test('prints a shop order receipt from its billing card', async () => {
     jobName: 'Order-FH-42',
     html: expect.stringContaining('Silk Dress'),
   }));
+  expect(RNPrint.print.mock.calls[0][0].html).toContain(
+    '<img class="brand-logo" src="data:image/png;base64,TE9HTw==" alt="Shop logo">',
+  );
+  expect(api.get).toHaveBeenCalledWith('/orders', { params: { status: 'all' } });
+  expect(api.get).toHaveBeenCalledWith('/receipt-settings');
 });

@@ -1,5 +1,7 @@
 import { Alert } from 'react-native';
 import RNPrint from 'react-native-print';
+import api, { API_BASE_URL } from '../../api';
+import { getReceiptSettings } from '../Settings/receiptSettingsApi';
 
 function parseObject(value) {
   if (!value) return {};
@@ -53,6 +55,17 @@ function formatCurrency(value) {
   })}`;
 }
 
+function getReceiptLogoSource(value) {
+  const logo = String(value || '').trim();
+  if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(logo)) return logo;
+  if (/^https?:\/\//i.test(logo)) return logo;
+  if (/^\/\//.test(logo)) return `https:${logo}`;
+  if (!logo) return '';
+
+  const origin = API_BASE_URL.replace(/\/api\/?$/i, '');
+  return `${origin}/${logo.replace(/^\/+/, '')}`;
+}
+
 export function getOrderReceiptDetails(order) {
   const rawOrder = order?.raw || order || {};
   const customer = parseObject(rawOrder.customer);
@@ -97,7 +110,8 @@ export function getOrderReceiptDetails(order) {
   };
 }
 
-export function buildOrderReceiptHtml(details) {
+export function buildOrderReceiptHtml(details, receiptSettings = {}) {
+  const logoSource = getReceiptLogoSource(receiptSettings.logoUrl);
   const customers = details.customers.map((customer) => {
     const address = [
       customer.address,
@@ -144,6 +158,8 @@ export function buildOrderReceiptHtml(details) {
           body { margin: 0; color: #381024; font: 12px Arial, sans-serif; }
           .receipt { max-width: 760px; margin: 0 auto; }
           .brand { display: flex; justify-content: space-between; gap: 20px; padding: 8px 0 16px; border-bottom: 1px solid #e8d5c2; }
+          .brand-info { display: flex; align-items: center; gap: 12px; }
+          .brand-logo { width: 64px; height: 64px; object-fit: contain; }
           h1 { margin: 0 0 6px; font-size: 20px; color: #4a1034; }
           .muted, small { color: #776779; }
           .receipt-title { text-align: right; }
@@ -175,9 +191,12 @@ export function buildOrderReceiptHtml(details) {
       <body>
         <main class="receipt">
           <header class="brand">
-            <div>
-              <h1>Fashion Hub &amp; Dress Studio</h1>
-              <div class="muted">Order receipt</div>
+            <div class="brand-info">
+              ${logoSource ? `<img class="brand-logo" src="${escapeHtml(logoSource)}" alt="Shop logo">` : ''}
+              <div>
+                <h1>${escapeHtml(receiptSettings.shopName || 'Fashion Hub & Dress Studio')}</h1>
+                <div class="muted">Order receipt</div>
+              </div>
             </div>
             <div class="receipt-title">
               <div class="eyebrow">Order Receipt</div>
@@ -224,11 +243,38 @@ export function buildOrderReceiptHtml(details) {
     </html>`;
 }
 
+async function getOrderFromApi(order) {
+  const requestedOrder = order?.raw || order;
+  if (!requestedOrder) throw new Error('Order details are unavailable.');
+
+  const orderId = requestedOrder.id ?? requestedOrder._id ?? requestedOrder.order_id;
+  const orderNumber = requestedOrder.order_no
+    || requestedOrder.orderNumber
+    || requestedOrder.orderNo;
+  if (orderId == null && !orderNumber) {
+    throw new Error('Order ID is unavailable.');
+  }
+
+  const { data } = await api.get('/orders', { params: { status: 'all' } });
+  const orders = Array.isArray(data) ? data : data?.orders || data?.data;
+  if (!Array.isArray(orders)) throw new Error('The orders response was not a list.');
+
+  const foundOrder = orders.find((item) => (
+    (orderId != null && String(item.id ?? item._id ?? item.order_id) === String(orderId))
+    || (orderNumber && String(item.order_no || item.orderNumber) === String(orderNumber))
+  ));
+  if (!foundOrder) throw new Error(`Order #${orderNumber || orderId} was not found.`);
+  return foundOrder;
+}
+
 export async function printOrderReceipt(order) {
-  const details = getOrderReceiptDetails(order);
-  if (!order) throw new Error('Order details are unavailable.');
+  const [orderFromApi, receiptSettings] = await Promise.all([
+    getOrderFromApi(order),
+    getReceiptSettings(),
+  ]);
+  const details = getOrderReceiptDetails(orderFromApi);
   await RNPrint.print({
-    html: buildOrderReceiptHtml(details),
+    html: buildOrderReceiptHtml(details, receiptSettings),
     jobName: `Order-${details.orderNumber}`,
   });
 }

@@ -71,8 +71,7 @@ test('closing status update does not open an order details bottom sheet', async 
 });
 
 test('prints the selected order receipt from the order card', async () => {
-  api.get.mockResolvedValue({
-    data: [{
+  const order = {
       id: 42,
       order_no: 'FH-42',
       order_status: 'Packed',
@@ -82,8 +81,12 @@ test('prints the selected order receipt from the order card', async () => {
       total_amount: 1250,
       paid_amount: 0,
       created_at: '2026-01-01',
-    }],
-  });
+  };
+  api.get.mockImplementation((path) => Promise.resolve({
+    data: path === '/receipt-settings'
+      ? { logoUrl: 'data:image/png;base64,TE9HTw==' }
+      : [order],
+  }));
   RNPrint.print.mockResolvedValue(undefined);
   let renderer;
 
@@ -101,4 +104,5 @@ test('prints the selected order receipt from the order card', async () => {
     jobName: 'Order-FH-42',
     html: expect.stringContaining('Silk Dress'),
   }));
+  expect(api.get).toHaveBeenCalledWith('/orders', { params: { status: 'all' } });
 });

@@ -64,6 +64,11 @@ test('prints a formatted receipt for the loaded order', async () => {
     delivery_charge: 35.44,
     total_amount: 9675.44,
   };
+  api.get.mockImplementation((path) => Promise.resolve({
+    data: path === '/receipt-settings'
+      ? { logoUrl: 'data:image/png;base64,TE9HTw==' }
+      : [order],
+  }));
   let renderer;
 
   act(() => {
@@ -84,6 +89,8 @@ test('prints a formatted receipt for the loaded order', async () => {
   expect(printOptions.html).toContain('Black / S');
   expect(printOptions.html).toContain('Billed &amp; shipped to');
   expect(printOptions.html).toContain('₹9,675.44');
+  expect(printOptions.html).toContain('data:image/png;base64,TE9HTw==');
+  expect(api.get).toHaveBeenCalledWith('/orders', { params: { status: 'all' } });
 });
 
 test('shows order product images from relative and nested image fields', () => {

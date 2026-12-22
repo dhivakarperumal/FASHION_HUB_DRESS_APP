@@ -1039,6 +1039,19 @@ export default function CreatenewBilling({ onNavigate }) {
     setCurrentStep(2);
   };
 
+  const changeStep = (step) => {
+    if (step > 1 && cart.length === 0) {
+      setSaveError('Select at least one product before changing tabs.');
+      return;
+    }
+    if (step > 3 && (!customer.name.trim() || !customer.phone.trim())) {
+      setSaveError('Enter the customer name and phone number before opening summary.');
+      return;
+    }
+    setSaveError('');
+    setCurrentStep(step);
+  };
+
   const saveBill = async () => {
     setSaveError('');
     if (!customer.name.trim() || !customer.phone.trim()) {
@@ -1133,8 +1146,12 @@ export default function CreatenewBilling({ onNavigate }) {
           const active = currentStep === step;
           const complete = currentStep > step;
           return (
-            <View
+            <Pressable
               key={label}
+              accessibilityRole="tab"
+              accessibilityLabel={`${label} tab`}
+              accessibilityState={{ selected: active }}
+              onPress={() => changeStep(step)}
               className={`min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border px-1.5 ${
                 active || complete ? 'border-primary bg-primary/10' : 'border-border bg-surface'
               }`}
@@ -1145,7 +1162,7 @@ export default function CreatenewBilling({ onNavigate }) {
               <Text numberOfLines={1} className={`text-[10px] font-bold ${active || complete ? 'text-primary' : 'text-muted'}`}>
                 {label}
               </Text>
-            </View>
+            </Pressable>
           );
         })}
       </View>
