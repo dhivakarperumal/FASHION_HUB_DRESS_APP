@@ -127,16 +127,16 @@ export default function ProductQuickView({
           onPress={onClose}
           className="absolute inset-0"
         />
-        <View className="max-h-[92%] overflow-hidden rounded-t-[24px] border border-border bg-surface">
-          <View className="flex-row items-start justify-between border-b border-border px-4 py-3">
+        <View className="max-h-[92%] overflow-hidden rounded-t-[24px] bg-surface">
+          <View className="flex-row items-center justify-between border-b border-secondary/30 bg-primary-dark px-4 py-4">
             <View className="mr-3 flex-1">
-              <Text className="text-[10px] font-extrabold uppercase tracking-[2px] text-primary">
+              <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-secondary">
                 Quick view
               </Text>
               <Text
                 accessibilityRole="header"
                 numberOfLines={2}
-                className="mt-1 text-lg font-extrabold leading-6 text-primary-dark"
+                className="mt-1 font-serif text-xl font-extrabold leading-6 text-surface"
               >
                 {product?.name || 'Fashion Hub style'}
               </Text>
@@ -145,9 +145,9 @@ export default function ProductQuickView({
               accessibilityRole="button"
               accessibilityLabel="Close product quick view"
               onPress={onClose}
-              className="h-10 w-10 items-center justify-center rounded-full bg-background"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-surface/10"
             >
-              <XIcon color="#4A1730" size={20} />
+              <XIcon color="#FFFFFF" size={18} />
             </Pressable>
           </View>
 

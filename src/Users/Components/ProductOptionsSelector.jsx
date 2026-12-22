@@ -1,8 +1,9 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, Pressable, Text, View } from 'react-native';
 import MinusIcon from 'lucide-react-native/icons/minus';
 import PlusIcon from 'lucide-react-native/icons/plus';
 import {
+  getProductImageUri,
   getProductSizes,
   getProductVariants,
   getVariantAvailableStock,
@@ -27,6 +28,7 @@ export default function ProductOptionsSelector({
     selectedVariant?.colorName || selectedVariant?.color || 'Default';
   const showColorSelector =
     variants.length > 1 || (variants.length === 1 && colorName !== 'Default');
+  const [failedImages, setFailedImages] = useState({});
 
   return (
     <View>
@@ -39,6 +41,9 @@ export default function ProductOptionsSelector({
             {variants.map((variant, index) => {
               const label =
                 variant.colorName || variant.color || `Color ${index + 1}`;
+              const variantImage = getProductImageUri(product, variant);
+              const imageKey = `${label}-${index}-${variantImage || ''}`;
+              const showImage = Boolean(variantImage) && !failedImages[imageKey];
               const rawSwatchColor =
                 variant.colorHex || variant.color_hex || variant.color;
               const swatchColor =
@@ -55,16 +60,30 @@ export default function ProductOptionsSelector({
                   accessibilityLabel={`Choose ${label}`}
                   accessibilityState={{ selected }}
                   onPress={() => onSelectVariant(index)}
-                  className={`h-11 w-11 items-center justify-center rounded-xl border p-1 ${
+                  className={`h-14 w-14 items-center justify-center overflow-hidden rounded-xl border-2 ${
                     selected
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-surface'
                   }`}
                 >
-                  <View
-                    className="h-7 w-7 rounded-full border border-border"
-                    style={{ backgroundColor: swatchColor }}
-                  />
+                  {showImage ? (
+                    <Image
+                      source={{ uri: variantImage }}
+                      className="h-full w-full bg-background"
+                      resizeMode="contain"
+                      onError={() =>
+                        setFailedImages(current => ({
+                          ...current,
+                          [imageKey]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <View
+                      className="h-8 w-8 rounded-full border border-border"
+                      style={{ backgroundColor: swatchColor }}
+                    />
+                  )}
                 </Pressable>
               );
             })}
