@@ -1267,6 +1267,10 @@ export default function Checkout({
             </Text>
             <View className="mt-3 gap-3">
               {items.map(item => {
+                const imageUri = getProductImageUri(
+                  item.product,
+                  item.variant,
+                );
                 const selectedOptions = [
                   item.variant?.colorName || item.variant?.color,
                   item.size,
@@ -1279,25 +1283,44 @@ export default function Checkout({
                 return (
                   <View
                     key={`${item.id}-${item.variant?.colorName || item.variant?.color}-${item.size}`}
-                    className="border-b border-border/70 pb-3 last:border-0"
+                    className="flex-row items-start border-b border-border/70 pb-3 last:border-0"
                   >
-                    <Text className="text-sm font-bold text-primary-dark">
-                      {item.product.name}
-                    </Text>
-                    {selectedOptions ? (
-                      <Text className="mt-1 text-xs text-muted">
-                        {selectedOptions}
+                    {imageUri ? (
+                      <Image
+                        source={{ uri: imageUri }}
+                        className="h-20 w-16 rounded-lg bg-surface"
+                        resizeMode="contain"
+                        accessible
+                        accessibilityLabel={
+                          item.product.name || 'Fashion item'
+                        }
+                      />
+                    ) : (
+                      <View className="h-20 w-16 items-center justify-center rounded-lg bg-surface">
+                        <Text className="text-[9px] text-muted">
+                          Fashion Hub
+                        </Text>
+                      </View>
+                    )}
+                    <View className="ml-3 min-w-0 flex-1">
+                      <Text className="text-sm font-bold text-primary-dark">
+                        {item.product.name}
                       </Text>
-                    ) : null}
-                    <View className="mt-2 flex-row justify-between">
-                      <Text className="text-xs text-muted">
-                        Quantity: {item.quantity}
-                      </Text>
-                      <Text className="text-xs font-bold text-text">
-                        {formatCheckoutCurrency(
-                          getProductPrice(item.product) * item.quantity,
-                        )}
-                      </Text>
+                      {selectedOptions ? (
+                        <Text className="mt-1 text-xs text-muted">
+                          {selectedOptions}
+                        </Text>
+                      ) : null}
+                      <View className="mt-2 flex-row justify-between">
+                        <Text className="text-xs text-muted">
+                          Quantity: {item.quantity}
+                        </Text>
+                        <Text className="text-xs font-bold text-text">
+                          {formatCheckoutCurrency(
+                            getProductPrice(item.product) * item.quantity,
+                          )}
+                        </Text>
+                      </View>
                     </View>
                   </View>
                 );
@@ -1309,6 +1332,46 @@ export default function Checkout({
 
       {checkoutStep === 3 ? (
         <>
+      <CheckoutSection eyebrow="Delivery" title="Delivery charges">
+        <Text className="mt-2 text-xs leading-5 text-muted">
+          Recalculate the delivery charge from your current address before
+          placing the order.
+        </Text>
+        {deliveryCharge !== null ? (
+          <View className="mt-3 flex-row items-center justify-between rounded-xl border border-border bg-background px-3 py-3">
+            <Text className="text-xs font-bold text-text">
+              Current delivery charge
+            </Text>
+            <Text className="text-sm font-extrabold text-primary">
+              {formatCheckoutCurrency(deliveryCharge)}
+            </Text>
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: addressBusy || locationBusy }}
+          disabled={addressBusy || locationBusy}
+          onPress={calculateAddressLocation}
+          className="mt-3 min-h-11 flex-row items-center justify-center rounded-lg bg-primary px-4"
+        >
+          {addressBusy ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <MapPinIcon color="#FFFFFF" size={16} />
+          )}
+          <Text className="ml-2 text-xs font-bold text-surface">
+            {addressBusy
+              ? 'Calculating...'
+              : 'Calculate delivery charges'}
+          </Text>
+        </Pressable>
+        {addressError ? (
+          <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+            {addressError}
+          </Text>
+        ) : null}
+      </CheckoutSection>
+
       <CheckoutSection eyebrow="Payment" title="Choose payment method">
         {['Razorpay', 'Cash on delivery'].map(method => {
           const selected = paymentMethod === method;
