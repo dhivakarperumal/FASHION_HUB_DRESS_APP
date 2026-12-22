@@ -248,7 +248,7 @@ function ProductCard({ product, addedQuantity, onAdd }) {
               accessibilityLabel="Fashion Hub product image placeholder"
               className="h-full w-full"
               resizeMode="cover"
-              source={require('../../Images/logo.jpeg')}
+              source={require('../../Images/mobilelogoapp.png')}
             />
           ) : (
             <View className="h-12 w-12 items-center justify-center rounded-2xl border border-secondary/25 bg-surface/80">
