@@ -249,7 +249,9 @@ export default function Checkout({
   const [pendingPayment, setPendingPayment] = useState(null);
   const [paymentResolutionRequired, setPaymentResolutionRequired] =
     useState(false);
+  const [checkoutStep, setCheckoutStep] = useState(1);
   const checkoutReference = useRef(createCheckoutReference());
+  const checkoutScrollRef = useRef(null);
   const navigationLocked = checkoutBusy || Boolean(pendingPayment);
   const [refreshing, setRefreshing] = useState(false);
   const refreshRequests = useRef({ token: 0, pending: new Set() });
@@ -702,6 +704,48 @@ export default function Checkout({
     return '';
   };
 
+  const validateAddressStep = () => {
+    if (
+      !address.name.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim()) ||
+      address.phone.trim().length < 6 ||
+      !address.street.trim() ||
+      !address.city.trim() ||
+      !address.state.trim() ||
+      !address.country.trim() ||
+      !/^\d{6}$/.test(String(address.pinCode).trim())
+    ) {
+      return 'Complete all delivery details and enter a valid email and 6-digit PIN code.';
+    }
+    if (!customerLocation) {
+      return 'Calculate delivery charges before continuing.';
+    }
+    if (deliveryCharge === null || deliveryUnavailableReason) {
+      return deliveryUnavailableReason || 'Calculate delivery charges before continuing.';
+    }
+    return '';
+  };
+
+  const goToCheckoutStep = step => {
+    setCheckoutStep(step);
+    checkoutScrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const continueToPreview = () => {
+    const validationError = validateAddressStep();
+    if (validationError) {
+      setAddressError(validationError);
+      showToast({
+        type: 'error',
+        title: 'Complete delivery details',
+        message: validationError,
+      });
+      return;
+    }
+    setAddressError('');
+    goToCheckoutStep(2);
+  };
+
   const completeOrder = async order => {
     if (!order?.id && !order?.order_no) {
       throw new Error('The order was placed, but its details could not be loaded.');
@@ -909,6 +953,7 @@ export default function Checkout({
       className="flex-1"
     >
       <ScrollView
+        ref={checkoutScrollRef}
         className="flex-1"
         contentContainerClassName="pb-10"
         keyboardShouldPersistTaps="handled"
@@ -922,6 +967,24 @@ export default function Checkout({
         }
       >
         <PageContainer className="pt-4">
+      <View className="mb-1 flex-row items-center gap-2">
+        {[1, 2, 3].map(step => (
+          <View key={step} className="flex-1">
+            <View
+              className={`h-1.5 rounded-full ${
+                step <= checkoutStep ? 'bg-primary' : 'bg-border'
+              }`}
+            />
+            <Text
+              className={`mt-2 text-center text-[10px] font-bold ${
+                step === checkoutStep ? 'text-primary' : 'text-muted'
+              }`}
+            >
+              {step === 1 ? 'Address' : step === 2 ? 'Preview' : 'Payment'}
+            </Text>
+          </View>
+        ))}
+      </View>
       {cartError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-surface p-3">
           <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -937,6 +1000,8 @@ export default function Checkout({
         </View>
       ) : null}
 
+      {checkoutStep === 1 ? (
+        <>
       {savedAddresses.length ? (
         <CheckoutSection eyebrow="Saved addresses" title="Deliver to">
           <ScrollView
@@ -1146,7 +1211,83 @@ export default function Checkout({
           </Text>
         ) : null}
       </CheckoutSection>
+        </>
+      ) : null}
 
+      {checkoutStep === 2 ? (
+        <CheckoutSection eyebrow="Preview" title="Review your details">
+          <View className="mt-3 rounded-xl border border-border bg-background p-3">
+            <Text className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              Customer details
+            </Text>
+            <View className="mt-2 gap-2">
+              <PreviewRow label="Name" value={address.name} />
+              <PreviewRow label="Email" value={address.email} />
+              <PreviewRow label="Phone" value={address.phone} />
+            </View>
+          </View>
+
+          <View className="mt-3 rounded-xl border border-border bg-background p-3">
+            <Text className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              Delivery address
+            </Text>
+            <View className="mt-2 gap-2">
+              <PreviewRow label="Street" value={address.street} />
+              <PreviewRow label="City" value={address.city} />
+              <PreviewRow label="State" value={address.state} />
+              <PreviewRow label="Country" value={address.country} />
+              <PreviewRow label="PIN code" value={address.pinCode} />
+            </View>
+          </View>
+
+          <View className="mt-3 rounded-xl border border-border bg-background p-3">
+            <Text className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              Products
+            </Text>
+            <View className="mt-3 gap-3">
+              {items.map(item => {
+                const selectedOptions = [
+                  item.variant?.colorName || item.variant?.color,
+                  item.size,
+                ]
+                  .filter(
+                    value =>
+                      value && value !== 'Default' && value !== 'Free Size',
+                  )
+                  .join(' · ');
+                return (
+                  <View
+                    key={`${item.id}-${item.variant?.colorName || item.variant?.color}-${item.size}`}
+                    className="border-b border-border/70 pb-3 last:border-0"
+                  >
+                    <Text className="text-sm font-bold text-primary-dark">
+                      {item.product.name}
+                    </Text>
+                    {selectedOptions ? (
+                      <Text className="mt-1 text-xs text-muted">
+                        {selectedOptions}
+                      </Text>
+                    ) : null}
+                    <View className="mt-2 flex-row justify-between">
+                      <Text className="text-xs text-muted">
+                        Quantity: {item.quantity}
+                      </Text>
+                      <Text className="text-xs font-bold text-text">
+                        {formatCheckoutCurrency(
+                          getProductPrice(item.product) * item.quantity,
+                        )}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </CheckoutSection>
+      ) : null}
+
+      {checkoutStep === 3 ? (
+        <>
       <CheckoutSection eyebrow="Payment" title="Choose payment method">
         {['Razorpay', 'Cash on delivery'].map(method => {
           const selected = paymentMethod === method;
@@ -1439,7 +1580,44 @@ export default function Checkout({
           </View>
         </View>
       </CheckoutSection>
+        </>
+      ) : null}
 
+      {checkoutStep === 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={continueToPreview}
+          className="mt-5 min-h-12 items-center justify-center rounded-xl bg-primary px-4"
+        >
+          <Text className="text-sm font-bold text-surface">
+            Next: Preview details
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {checkoutStep === 2 ? (
+        <View className="mt-5 flex-row gap-3">
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => goToCheckoutStep(1)}
+            className="min-h-12 flex-1 items-center justify-center rounded-xl border border-primary px-4"
+          >
+            <Text className="text-sm font-bold text-primary">Previous</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => goToCheckoutStep(3)}
+            className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary px-4"
+          >
+            <Text className="text-sm font-bold text-surface">
+              Next: Order summary
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {checkoutStep === 3 ? (
+        <>
       {checkoutError ? (
         <View className="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-3">
           <Text accessibilityRole="alert" className="text-xs font-semibold text-danger">
@@ -1512,6 +1690,17 @@ export default function Checkout({
           ? 'Stock is confirmed and reduced when the server places your order.'
           : 'Razorpay processes payment securely; order stock is updated only after server verification.'}
       </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => goToCheckoutStep(2)}
+        className="mt-4 min-h-12 items-center justify-center rounded-xl border border-primary px-4"
+      >
+        <Text className="text-sm font-bold text-primary">
+          Previous: Preview details
+        </Text>
+      </Pressable>
+        </>
+      ) : null}
           </PageContainer>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1529,6 +1718,15 @@ export default function Checkout({
         onConfirm={handleConfirmRemove}
       />
     </>
+  );
+}
+
+function PreviewRow({ label, value }) {
+  return (
+    <View className="flex-row gap-3">
+      <Text className="w-24 text-xs text-muted">{label}</Text>
+      <Text className="flex-1 text-xs font-semibold text-text">{value}</Text>
+    </View>
   );
 }
 
