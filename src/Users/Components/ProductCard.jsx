@@ -24,6 +24,7 @@ import HeartIcon from 'lucide-react-native/icons/heart';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import ProductQuickView from './ProductQuickView';
+import { colors } from '../../theme/colors';
 import {
   formatPrice,
   getAvailableStock,
@@ -517,9 +518,9 @@ function AddToCartPill({
               </>
             ) : (
               <>
-                <Stop offset="0%" stopColor="#821446" />
-                <Stop offset="48%" stopColor="#54062A" />
-                <Stop offset="100%" stopColor="#310117" />
+                <Stop offset="0%" stopColor={colors['primary-light']} />
+                <Stop offset="45%" stopColor={colors.primary} />
+                <Stop offset="100%" stopColor={colors['primary-dark']} />
               </>
             )}
           </LinearGradient>
@@ -532,9 +533,9 @@ function AddToCartPill({
             ) : (
               <>
                 <Stop offset="0%" stopColor="#FFF0BA" />
-                <Stop offset="28%" stopColor="#CC973A" />
-                <Stop offset="62%" stopColor="#F8E3A3" />
-                <Stop offset="100%" stopColor="#A97423" />
+                <Stop offset="30%" stopColor={colors.secondary} />
+                <Stop offset="65%" stopColor={colors['secondary-light']} />
+                <Stop offset="100%" stopColor={colors['secondary-dark']} />
               </>
             )}
           </LinearGradient>
@@ -626,15 +627,15 @@ function QuickViewButton({ productName, onPress, uid }) {
       >
         <Defs>
           <LinearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <Stop offset="0%" stopColor="#801445" />
-            <Stop offset="50%" stopColor="#520629" />
-            <Stop offset="100%" stopColor="#300116" />
+            <Stop offset="0%" stopColor={colors['primary-light']} />
+            <Stop offset="45%" stopColor={colors.primary} />
+            <Stop offset="100%" stopColor={colors['primary-dark']} />
           </LinearGradient>
           <LinearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FFF0BA" />
-            <Stop offset="34%" stopColor="#CC973A" />
-            <Stop offset="68%" stopColor="#F6E09E" />
-            <Stop offset="100%" stopColor="#A97423" />
+            <Stop offset="34%" stopColor={colors.secondary} />
+            <Stop offset="68%" stopColor={colors['secondary-light']} />
+            <Stop offset="100%" stopColor={colors['secondary-dark']} />
           </LinearGradient>
           <LinearGradient id={glossId} x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
@@ -1203,7 +1204,7 @@ const styles = StyleSheet.create({
     gap: 4.5,
     borderRadius: 999,
     paddingHorizontal: 8,
-    shadowColor: '#4A0825',
+    shadowColor: colors['primary-dark'],
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.24,
     shadowRadius: 5,
@@ -1238,7 +1239,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#4A0825',
+    shadowColor: colors['primary-dark'],
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.24,
     shadowRadius: 5,
