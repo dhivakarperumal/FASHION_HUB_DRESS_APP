@@ -554,11 +554,9 @@ export default function AddProducts({ onNavigate, user, product = null }) {
 
   const handleMrpChange = (value) => {
     setMrp(value);
-    if (sellingPriceInput.trim() === '') {
-      setSellingPriceInput(value);
-      return;
+    if (sellingPriceInput.trim() !== '') {
+      updateOfferFromSellingPrice(sellingPriceInput, discountType, Number(value));
     }
-    updateOfferFromSellingPrice(sellingPriceInput, discountType, Number(value));
   };
 
   const handleOfferChange = (value) => {
@@ -1005,7 +1003,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
             )}
           </Section>
 
-          <Section title="Pricing and offer" subtitle="The final selling price is calculated automatically.">
+          <Section title="Pricing and offer" subtitle="Enter the selling price to calculate the offer automatically.">
             <View className="gap-4">
               <Field label="Retailer MRP (₹)" value={mrp} onChangeText={handleMrpChange} keyboardType="decimal-pad" placeholder="0.00" />
               <ChoiceField

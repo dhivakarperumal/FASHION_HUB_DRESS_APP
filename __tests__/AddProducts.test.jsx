@@ -92,6 +92,7 @@ test('loads category options and submits a product with uploaded images', async 
 
     const sellingPriceInput = renderer.root.findAllByType(TextInput)
       .find((input) => input.props.accessibilityLabel === 'Selling price (₹)');
+    expect(sellingPriceInput.props.value).toBe('');
     ReactTestRenderer.act(() => {
       sellingPriceInput.props.onChangeText('900');
     });
