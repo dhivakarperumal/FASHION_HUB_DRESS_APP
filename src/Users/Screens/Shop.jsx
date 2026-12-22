@@ -31,6 +31,7 @@ import {
 } from '../utils/catalog';
 
 const PRODUCTS_PER_PAGE = 6;
+const SHOP_SCROLL_CONTENT_STYLE = { paddingBottom: 160 };
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Popular' },
@@ -308,7 +309,7 @@ export default function Shop({
       <ScrollView
         ref={scrollViewRef}
         className="flex-1"
-        contentContainerClassName="pb-40"
+        contentContainerStyle={SHOP_SCROLL_CONTENT_STYLE}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
