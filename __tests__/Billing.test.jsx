@@ -43,7 +43,15 @@ test('prints a shop order receipt from its billing card', async () => {
   api.get.mockImplementation((path, config) => {
     if (path === '/receipt-settings') {
       return Promise.resolve({
-        data: { logoUrl: 'data:image/png;base64,TE9HTw==' },
+        data: {
+          logoUrl: 'data:image/png;base64,TE9HTw==',
+          shopName: 'Fashion Hub Test Studio',
+          address: '145 Park Road, Erode',
+          gstNumber: '33TEST1234',
+          phone: '9876543210',
+          email: 'shop@example.com',
+          footerMessage: 'Thank you from Test Studio',
+        },
       });
     }
     return Promise.resolve({
@@ -70,6 +78,13 @@ test('prints a shop order receipt from its billing card', async () => {
   expect(RNPrint.print.mock.calls[0][0].html).toContain(
     '<img class="brand-logo" src="data:image/png;base64,TE9HTw==" alt="Shop logo">',
   );
+  const printedHtml = RNPrint.print.mock.calls[0][0].html;
+  expect(printedHtml).toContain('<h1 class="brand-shop-name">Fashion Hub Test Studio</h1>');
+  expect(printedHtml).toContain('145 Park Road, Erode');
+  expect(printedHtml).toContain('GSTIN: 33TEST1234');
+  expect(printedHtml).toContain('Phone: 9876543210');
+  expect(printedHtml).toContain('Email: shop@example.com');
+  expect(printedHtml).toContain('Thank you from Test Studio');
   expect(api.get).toHaveBeenCalledWith('/orders', { params: { status: 'all' } });
   expect(api.get).toHaveBeenCalledWith('/receipt-settings');
 });

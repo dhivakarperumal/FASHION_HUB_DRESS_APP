@@ -159,6 +159,7 @@ export default function Login({
   onContinueAsGuest,
   storageError,
   onRegister,
+  onWelcome,
   notice,
   initialIdentifier = '',
 }) {
@@ -685,6 +686,16 @@ export default function Login({
                 </View>
               </Pressable>
             ) : null}
+            {onWelcome ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Go to welcome screen"
+                onPress={onWelcome}
+                style={styles.welcomeButton}
+              >
+                <Text style={styles.welcomeButtonText}>Back to Welcome Screen</Text>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -991,6 +1002,18 @@ const styles = StyleSheet.create({
   },
   guestButtonArrow: {
     marginLeft: 6,
+  },
+  welcomeButton: {
+    alignSelf: 'center',
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  welcomeButtonText: {
+    color: '#776779',
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   buttonPressed: {
     opacity: 0.88,

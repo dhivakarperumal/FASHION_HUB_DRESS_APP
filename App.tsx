@@ -52,6 +52,7 @@ import CodeSettingsScreen from './src/Admin/Settings/CodeSettings';
 import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
 import AuthSkeleton from './src/Auth/AuthSkeleton';
+import WelcomeScreen from './src/WelcomeScreen/WelcomeScreen';
 import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
 import { clearScreenCache } from './src/Users/utils/screenCache';
@@ -90,6 +91,7 @@ const COLORS = {
   border: colors.border,
   success: colors.success,
 };
+const WELCOME_SEEN_KEY = 'fashionhub_welcome_seen';
 
 const ROUTES = {
   Dashboard: {
@@ -331,6 +333,7 @@ function AdminApp() {
   const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
   const [authNotice, setAuthNotice] = useState('');
   const [authIdentifier, setAuthIdentifier] = useState('');
+  const [showWelcome, setShowWelcome] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -449,9 +452,10 @@ function AdminApp() {
 
     const restoreSession = async () => {
       try {
-        const [token, savedUser] = await Promise.all([
+        const [token, savedUser, welcomeSeen] = await Promise.all([
           AsyncStorage.getItem('userToken'),
           AsyncStorage.getItem('userData'),
+          AsyncStorage.getItem(WELCOME_SEEN_KEY),
         ]);
 
         if (token && savedUser) {
@@ -462,6 +466,7 @@ function AdminApp() {
 
           setTokenCache(token);
           if (active) {
+            setShowWelcome(false);
             setUser(parsedUser);
             setRouteAndCache('Dashboard');
           }
@@ -471,7 +476,10 @@ function AdminApp() {
             AsyncStorage.removeItem('userToken'),
             AsyncStorage.removeItem('userData'),
           ]);
-          if (active) setRouteAndCache('Login');
+          if (active) {
+            setShowWelcome(welcomeSeen !== 'true');
+            setRouteAndCache('Login');
+          }
         }
       } catch (error) {
         clearTokenCache();
@@ -488,6 +496,7 @@ function AdminApp() {
             : 'Unable to clear the saved sign-in session.';
         }
         if (active) {
+          setShowWelcome(false);
           setSessionError(restoreError);
           setRouteAndCache('Login');
         }
@@ -650,6 +659,21 @@ function AdminApp() {
     setGuestMode(true);
     setAuthScreen('login');
     setSessionError('');
+  };
+
+  const continueFromWelcome = async (asGuest = false) => {
+    try {
+      await AsyncStorage.setItem(WELCOME_SEEN_KEY, 'true');
+    } catch (error) {
+      showToast({
+        type: 'error',
+        title: 'Could not save welcome preference',
+        message: error instanceof Error ? error.message : 'Please try again.',
+      });
+      return;
+    }
+    setShowWelcome(false);
+    if (asGuest) handleContinueAsGuest();
   };
 
   const handleRequireLogin = () => {
@@ -1000,6 +1024,15 @@ function AdminApp() {
     return <AuthSkeleton variant={authScreen} />;
   }
 
+  if (showWelcome && !user) {
+    return (
+      <WelcomeScreen
+        onGetStarted={() => continueFromWelcome()}
+        onContinueAsGuest={() => continueFromWelcome(true)}
+      />
+    );
+  }
+
   if ((!user && !guestMode) || (user && route === 'Login')) {
     if (authScreen === 'register') {
       return (
@@ -1019,6 +1052,7 @@ function AdminApp() {
           setAuthIdentifier('');
           setAuthScreen('register');
         }}
+        onWelcome={() => setShowWelcome(true)}
         storageError={sessionError}
         notice={authNotice}
         initialIdentifier={authIdentifier}

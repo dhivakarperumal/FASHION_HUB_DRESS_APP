@@ -145,6 +145,24 @@ test('renders only Google in the social row and a separate Continue as Guest but
   act(() => screen.unmount());
 });
 
+test('navigates back to the welcome screen from login', async () => {
+  const onWelcome = jest.fn();
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} onWelcome={onWelcome} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  act(() => {
+    screen.root.findByProps({ accessibilityLabel: 'Go to welcome screen' }).props.onPress();
+  });
+  expect(onWelcome).toHaveBeenCalledTimes(1);
+  act(() => screen.unmount());
+});
+
 test('increases scroll padding when the keyboard opens', async () => {
   const listeners = {};
   const addListenerSpy = jest.spyOn(Keyboard, 'addListener')
