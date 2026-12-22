@@ -21,11 +21,9 @@ buildscript {
 apply plugin: "com.facebook.react.rootproject"
 
 gradle.beforeProject { project ->
-    if (project.name == "react-native-image-picker") {
-        project.plugins.withId("com.android.library") {
-            project.androidComponents.finalizeDsl {
-                it.compileSdk = rootProject.ext.compileSdkVersion
-            }
+    project.plugins.withId("com.android.library") {
+        project.androidComponents.finalizeDsl {
+            it.compileSdk = rootProject.ext.compileSdkVersion
         }
     }
 }
