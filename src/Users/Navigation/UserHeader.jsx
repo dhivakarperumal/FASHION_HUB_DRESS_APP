@@ -45,7 +45,7 @@ import {
 
 const HEADER_WHITE = '#FFFFFF';
 const ORB_SIZE = 38;
-const LOGO_FALLBACK = require('../../Images/logo.jpeg');
+const LOGO_FALLBACK = require('../../Images/mobilelogoapp.png');
 const MAX_SEARCH_RESULTS = 6;
 
 function ShiningOrb({ idPrefix }) {

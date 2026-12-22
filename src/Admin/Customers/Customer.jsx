@@ -133,9 +133,9 @@ function normalizeOrders(data) {
       : order.order_status || 'Order Placed';
     return {
       id: `order-${order.id}`,
-      name: customer.name || 'Customer',
-      phone: customer.phone || '',
-      email: customer.email || '',
+      name: order.customer_name || customer.name || 'Customer',
+      phone: customer.phone || order.customer_phone || '',
+      email: customer.email || order.customer_email || '',
       record: order.order_no || `Order #${order.id ?? '—'}`,
       status,
       totalAmount: total,
@@ -223,7 +223,7 @@ export default function Customer({ onNavigate, onBack }) {
     try {
       const [usersResult, ordersResult, billsResult] = await Promise.allSettled([
         api.get('/auth/users', { params: { excludeLoanCustomers: true, includeCurrentAdmin: true } }),
-        api.get('/tack-orders'),
+        api.get('/orders', { params: { status: 'all' } }),
         api.get('/billings'),
       ]);
       setLists({

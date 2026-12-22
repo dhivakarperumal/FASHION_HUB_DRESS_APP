@@ -1295,7 +1295,7 @@ function SidebarDrawer({
             <View style={styles.drawerBrand}>
               <View style={styles.drawerLogo}>
                 <Image
-                  source={require('./src/Images/logo.jpeg')}
+                  source={require('./src/Images/mobilelogoapp.png')}
                   style={styles.drawerLogoImage}
                   resizeMode="cover"
                   accessible={false}
