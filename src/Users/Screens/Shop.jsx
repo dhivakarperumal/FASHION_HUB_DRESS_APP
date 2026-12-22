@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
+import ChevronLeftIcon from 'lucide-react-native/icons/chevron-left';
+import ChevronRightIcon from 'lucide-react-native/icons/chevron-right';
 import CheckIcon from 'lucide-react-native/icons/check';
 import SearchIcon from 'lucide-react-native/icons/search';
 import SlidersHorizontalIcon from 'lucide-react-native/icons/sliders-horizontal';
@@ -27,6 +29,8 @@ import {
   getProductSizes,
   getProductVariants,
 } from '../utils/catalog';
+
+const PRODUCTS_PER_PAGE = 6;
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Popular' },
@@ -60,16 +64,35 @@ function matchesGender(productGender, selectedGender) {
   return gender === selected;
 }
 
+function getPaginationItems(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const items = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) items.push('ellipsis-start');
+  for (let page = start; page <= end; page += 1) {
+    items.push(page);
+  }
+  if (end < totalPages - 1) items.push('ellipsis-end');
+  items.push(totalPages);
+  return items;
+}
+
 export default function Shop({
   onAddToCart,
   onBuyNow,
   onOpenProduct,
   onToggleWishlist,
   wishlistIds,
+  pendingWishlistIds,
+  addingCartIds,
   initialCategory,
   initialGender,
   initialSearch,
 }) {
+  const scrollViewRef = useRef(null);
   const { products, isLoading, error, retry } = useProducts();
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState(initialSearch || '');
@@ -84,6 +107,7 @@ export default function Shop({
   const [offersOnly, setOffersOnly] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [sortVisible, setSortVisible] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const categories = useMemo(
     () => ['All', ...getProductCategories(products)],
@@ -208,6 +232,41 @@ export default function Shop({
     (offersOnly ? 1 : 0);
   const selectedSort =
     SORT_OPTIONS.find(option => option.value === sortBy) || SORT_OPTIONS[0];
+  const totalPages = Math.max(
+    1,
+    Math.ceil(visibleProducts.length / PRODUCTS_PER_PAGE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
+    return visibleProducts.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
+  }, [safePage, visibleProducts]);
+  const paginationItems = useMemo(
+    () => getPaginationItems(safePage, totalPages),
+    [safePage, totalPages],
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    category,
+    gender,
+    offersOnly,
+    priceLimit,
+    rating,
+    search,
+    selectedColors,
+    selectedSizes,
+    sortBy,
+    subcategory,
+  ]);
+
+  const goToPage = page => {
+    const nextPage = Math.min(Math.max(1, page), totalPages);
+    if (nextPage === safePage) return;
+    setCurrentPage(nextPage);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
 
   const toggleOption = (value, setOptions) => {
     setOptions(current =>
@@ -247,6 +306,7 @@ export default function Shop({
   return (
     <>
       <ScrollView
+        ref={scrollViewRef}
         className="flex-1"
         contentContainerClassName="pb-28"
         keyboardShouldPersistTaps="handled"
@@ -317,41 +377,6 @@ export default function Shop({
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          className="mt-4"
-          contentContainerClassName="gap-2"
-          showsHorizontalScrollIndicator={false}
-        >
-          {categories.map(item => {
-            const selected = category === item;
-            return (
-              <Pressable
-                key={item}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setCategory(item);
-                  setSubcategory('All');
-                }}
-                className={`rounded-full border px-4 py-2.5 ${
-                  selected
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-surface'
-                }`}
-              >
-                <Text
-                  className={`text-xs font-semibold ${
-                    selected ? 'text-surface' : 'text-text'
-                  }`}
-                >
-                  {item === 'All' ? `All (${products.length})` : item}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
         {error && products.length ? (
           <Text accessibilityRole="alert" className="mt-4 text-sm text-danger">
             {error}
@@ -374,12 +399,8 @@ export default function Shop({
           </View>
         ) : visibleProducts.length ? (
           <>
-            <Text className="mb-3 mt-4 text-sm font-bold text-primary-dark">
-              {visibleProducts.length}{' '}
-              {visibleProducts.length === 1 ? 'product' : 'products'}
-            </Text>
-            <View className="flex-row flex-wrap justify-between gap-y-3">
-              {visibleProducts.map((product, index) => (
+            <View className="mt-4 flex-row flex-wrap justify-between gap-y-3">
+              {paginatedProducts.map((product, index) => (
                 <ProductCard
                   key={
                     product.id ?? product.product_id ?? `${product.name}-${index}`
@@ -392,9 +413,78 @@ export default function Shop({
                   isWishlisted={wishlistIds?.has(
                     String(product.id ?? product.product_id),
                   )}
+                  isWishlistPending={pendingWishlistIds?.has(
+                    String(product.id ?? product.product_id),
+                  )}
+                  isAddingToCart={addingCartIds?.has(
+                    String(product.id ?? product.product_id),
+                  )}
                   style={styles.productCard}
                 />
               ))}
+            </View>
+
+            <View
+              accessibilityLabel="Shop pagination"
+              className="mt-5 flex-row items-center justify-center gap-2"
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous page"
+                accessibilityState={{ disabled: safePage <= 1 }}
+                disabled={safePage <= 1}
+                onPress={() => goToPage(safePage - 1)}
+                className={`h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface ${
+                  safePage <= 1 ? 'opacity-40' : ''
+                }`}
+              >
+                <ChevronLeftIcon color={colors.primary} size={18} />
+              </Pressable>
+
+              {paginationItems.map(item =>
+                typeof item === 'number' ? (
+                  <Pressable
+                    key={item}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Page ${item}`}
+                    accessibilityState={{ selected: item === safePage }}
+                    onPress={() => goToPage(item)}
+                    className={`h-10 min-w-10 items-center justify-center rounded-xl border px-3 ${
+                      item === safePage
+                        ? 'border-primary bg-primary'
+                        : 'border-border bg-surface'
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-bold ${
+                        item === safePage ? 'text-surface' : 'text-text'
+                      }`}
+                    >
+                      {item}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text
+                    key={item}
+                    className="px-1 text-sm font-semibold text-muted"
+                  >
+                    …
+                  </Text>
+                ),
+              )}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next page"
+                accessibilityState={{ disabled: safePage >= totalPages }}
+                disabled={safePage >= totalPages}
+                onPress={() => goToPage(safePage + 1)}
+                className={`h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface ${
+                  safePage >= totalPages ? 'opacity-40' : ''
+                }`}
+              >
+                <ChevronRightIcon color={colors.primary} size={18} />
+              </Pressable>
             </View>
           </>
         ) : (

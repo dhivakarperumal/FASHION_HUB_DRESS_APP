@@ -18,6 +18,8 @@ export default function ProductCarouselSection({
   onOpenProduct,
   onToggleWishlist,
   wishlistIds,
+  pendingWishlistIds,
+  addingCartIds,
 }) {
   const { width: screenWidth } = useWindowDimensions();
   const [carouselWidth, setCarouselWidth] = useState(0);
@@ -78,6 +80,12 @@ export default function ProductCarouselSection({
               onOpenProduct={onOpenProduct}
               onToggleWishlist={onToggleWishlist}
               isWishlisted={wishlistIds?.has(
+                String(product.id ?? product.product_id),
+              )}
+              isWishlistPending={pendingWishlistIds?.has(
+                String(product.id ?? product.product_id),
+              )}
+              isAddingToCart={addingCartIds?.has(
                 String(product.id ?? product.product_id),
               )}
               isDuplicate={index >= products.length}

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -265,16 +267,20 @@ export default function Account({
 
   return (
     <>
-      <ScrollView
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
-        contentContainerClassName="pb-10"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
-        }
       >
-        <PageContainer className="pt-4">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="pb-10"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refreshAccount} />
+          }
+        >
+          <PageContainer className="pt-4">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit your profile"
@@ -357,11 +363,7 @@ export default function Account({
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => selectSection(id)}
-                className={`min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border px-1 py-3 shadow-sm ${
-                  selected
-                    ? 'border-secondary bg-secondary-light/25'
-                    : 'border-secondary-light bg-surface'
-                }`}
+                className="min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border border-secondary-light bg-surface px-1 py-3 shadow-sm"
               >
                 <Icon color={colors.primary} size={21} strokeWidth={2.5} />
                 <Text
@@ -448,8 +450,9 @@ export default function Account({
             Sign out of your account
           </Text>
         </Pressable>
-        </PageContainer>
-      </ScrollView>
+          </PageContainer>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <Modal
         visible={logoutVisible}

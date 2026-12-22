@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -12,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CheckIcon from 'lucide-react-native/icons/check';
 import CircleAlertIcon from 'lucide-react-native/icons/circle-alert';

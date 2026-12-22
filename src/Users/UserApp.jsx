@@ -190,11 +190,15 @@ export default function UserApp({
     search: '',
   });
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
+  const [pendingWishlistIds, setPendingWishlistIds] = useState(() => new Set());
+  const [addingCartIds, setAddingCartIds] = useState(() => new Set());
   const [wishlistRefreshKey, setWishlistRefreshKey] = useState(0);
   const [wishlistActionError, setWishlistActionError] = useState('');
   const userId = user?.user_id ?? user?.id;
   const cartCount = cartItems.length;
   const cartFetchVersion = React.useRef(0);
+  const pendingWishlistRef = React.useRef(new Set());
+  const addingCartRef = React.useRef(new Set());
 
   const fetchCart = React.useCallback(async () => {
     const requestVersion = ++cartFetchVersion.current;
@@ -429,6 +433,12 @@ export default function UserApp({
       quantity: nextQuantity,
     };
 
+    const productIdKey = String(productId);
+    if (addingCartRef.current.has(productIdKey)) {
+      return false;
+    }
+    addingCartRef.current.add(productIdKey);
+    setAddingCartIds(current => new Set(current).add(productIdKey));
     setCartActionError('');
     try {
       if (existing) {
@@ -457,6 +467,14 @@ export default function UserApp({
         showToast({ type: 'error', title: 'Cart update failed', message });
       }
       return false;
+    } finally {
+      addingCartRef.current.delete(productIdKey);
+      setAddingCartIds(current => {
+        if (!current.has(productIdKey)) return current;
+        const next = new Set(current);
+        next.delete(productIdKey);
+        return next;
+      });
     }
   };
 
@@ -528,16 +546,22 @@ export default function UserApp({
       return;
     }
 
+    const productIdKey = String(productId);
+    if (pendingWishlistRef.current.has(productIdKey)) {
+      return;
+    }
+    pendingWishlistRef.current.add(productIdKey);
+    setPendingWishlistIds(current => new Set(current).add(productIdKey));
     setWishlistActionError('');
     const itemName = product?.name || 'Item';
     try {
-      if (wishlistIds.has(String(productId))) {
+      if (wishlistIds.has(productIdKey)) {
         await api.delete(
           `/wishlist/${encodeURIComponent(userId)}/${productId}`,
         );
         setWishlistIds(current => {
           const next = new Set(current);
-          next.delete(String(productId));
+          next.delete(productIdKey);
           return next;
         });
         showToast({
@@ -590,7 +614,7 @@ export default function UserApp({
           email: user?.email || '',
           price,
         });
-        setWishlistIds(current => new Set(current).add(String(productId)));
+        setWishlistIds(current => new Set(current).add(productIdKey));
         showToast({
           type: 'success',
           title: 'Added to wishlist',
@@ -604,6 +628,14 @@ export default function UserApp({
         error?.message || 'Could not update your wishlist. Please try again.';
       setWishlistActionError(message);
       showToast({ type: 'error', title: 'Wishlist failed', message });
+    } finally {
+      pendingWishlistRef.current.delete(productIdKey);
+      setPendingWishlistIds(current => {
+        if (!current.has(productIdKey)) return current;
+        const next = new Set(current);
+        next.delete(productIdKey);
+        return next;
+      });
     }
   };
 
@@ -689,6 +721,8 @@ export default function UserApp({
               onOpenProduct={openProduct}
               onToggleWishlist={toggleWishlist}
               wishlistIds={wishlistIds}
+              pendingWishlistIds={pendingWishlistIds}
+              addingCartIds={addingCartIds}
             />
           ) : route === 'Cart' ? (
             <Cart
@@ -727,6 +761,7 @@ export default function UserApp({
               onBuyNow={buyNow}
               onOpenProduct={openProduct}
               onToggleWishlist={toggleWishlist}
+              pendingWishlistIds={pendingWishlistIds}
               onNavigate={navigate}
               refreshKey={wishlistRefreshKey}
               onRefreshIndicators={() =>
@@ -768,6 +803,12 @@ export default function UserApp({
                 isWishlisted={wishlistIds.has(
                   String(getProductId(selectedProduct)),
                 )}
+                isWishlistPending={pendingWishlistIds.has(
+                  String(getProductId(selectedProduct)),
+                )}
+                isAddingToCart={addingCartIds.has(
+                  String(getProductId(selectedProduct)),
+                )}
               />
             ) : (
               <Home
@@ -777,6 +818,8 @@ export default function UserApp({
                 onOpenProduct={openProduct}
                 onToggleWishlist={toggleWishlist}
                 wishlistIds={wishlistIds}
+                pendingWishlistIds={pendingWishlistIds}
+                addingCartIds={addingCartIds}
               />
             )}
           </PageContainer>

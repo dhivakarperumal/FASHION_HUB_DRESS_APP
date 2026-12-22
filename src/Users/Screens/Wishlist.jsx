@@ -87,6 +87,7 @@ export default function Wishlist({
   onAddToCart,
   onOpenProduct,
   onToggleWishlist,
+  pendingWishlistIds,
   onNavigate,
   onRefreshIndicators,
   refreshKey,
@@ -386,15 +387,24 @@ export default function Wishlist({
                           accessibilityLabel={`Remove ${
                             item.name || 'product'
                           } from wishlist`}
+                          accessibilityState={{
+                            disabled: Boolean(pendingWishlistIds?.has(String(productId))),
+                            busy: Boolean(pendingWishlistIds?.has(String(productId))),
+                          }}
+                          disabled={Boolean(pendingWishlistIds?.has(String(productId)))}
                           hitSlop={8}
                           onPress={() => setItemToRemove(product)}
                           className="rounded-lg p-1.5 active:bg-danger/10"
                         >
-                          <Trash2Icon
-                            color={colors.danger}
-                            size={18}
-                            strokeWidth={2}
-                          />
+                          {pendingWishlistIds?.has(String(productId)) ? (
+                            <ActivityIndicator color={colors.danger} size="small" />
+                          ) : (
+                            <Trash2Icon
+                              color={colors.danger}
+                              size={18}
+                              strokeWidth={2}
+                            />
+                          )}
                         </Pressable>
                       </View>
                     );
@@ -452,7 +462,7 @@ export default function Wishlist({
                   />
                 )}
                 <Text className="text-sm font-bold text-primary">
-                  {addingAll ? 'Adding items...' : 'Add All to Cart'}
+                  {addingAll ? 'Adding to Cart…' : 'Add All to Cart'}
                 </Text>
               </Pressable>
               <Pressable

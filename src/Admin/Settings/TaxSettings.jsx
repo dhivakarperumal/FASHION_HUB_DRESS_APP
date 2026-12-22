@@ -1,11 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 
 function normalizeSettings(data) {
   const rate = Number(data?.rate);
@@ -29,31 +40,47 @@ export default function TaxSettings({ onBack }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    api.get('/tax-settings')
-      .then(({ data }) => {
-        const normalized = normalizeSettings(data);
-        if (active) {
-          setSettings(normalized);
-          setSavedSettings(normalized);
-        }
-      })
-      .catch(requestError => {
-        if (!active) return;
-        console.error('Failed to load tax settings:', requestError);
-        setError(requestError?.message || 'Could not load tax settings.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [retryKey]);
+  }, []);
+
+  const loadSettings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const { data } = await api.get('/tax-settings');
+      const normalized = normalizeSettings(data);
+      if (mountedRef.current) {
+        setSettings(normalized);
+        setSavedSettings(normalized);
+        setError('');
+      }
+    } catch (requestError) {
+      if (!mountedRef.current) return;
+      console.error('Failed to load tax settings:', requestError);
+      const message = requestError?.message || 'Could not load tax settings.';
+      if (silent) {
+        showToast({ type: 'error', title: 'Refresh failed', message });
+      } else {
+        setError(message);
+      }
+    } finally {
+      if (mountedRef.current && !silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings, retryKey]);
+
+  const refreshControl = useAdminRefresh(() => loadSettings({ silent: true }));
 
   const hasChanges = Boolean(
     settings &&
@@ -97,7 +124,11 @@ export default function TaxSettings({ onBack }) {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Tax Settings"
         subtitle="Configure GST for checkout"
@@ -106,6 +137,7 @@ export default function TaxSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
+        refreshControl={refreshControl}
         contentContainerClassName="px-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
         keyboardShouldPersistTaps="handled"
@@ -212,6 +244,7 @@ export default function TaxSettings({ onBack }) {
           ) : null}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

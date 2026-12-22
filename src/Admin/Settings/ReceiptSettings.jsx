@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -24,6 +26,8 @@ import {
   saveReceiptSettings,
 } from './receiptSettingsApi';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 
 const RECEIPT_FIELDS = [
   { key: 'shopName', label: 'Studio Name', placeholder: 'Fashion Hub & Dress Studio', required: true },
@@ -43,6 +47,7 @@ function resolveLogoUri(value) {
 
 export default function ReceiptSettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [settings, setSettings] = useState({ ...DEFAULT_RECEIPT_SETTINGS });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,29 +60,46 @@ export default function ReceiptSettings({ onBack }) {
     () => `BILL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
     [],
   );
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    getReceiptSettings()
-      .then(data => {
-        if (active) {
-          setSettings(data);
-        }
-      })
-      .catch(requestError => {
-        if (!active) return;
-        console.error('Failed to load receipt settings:', requestError);
-        setError(requestError?.message || 'Could not load receipt settings.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [retryKey]);
+  }, []);
+
+  const loadSettings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const data = await getReceiptSettings();
+      if (mountedRef.current) {
+        setSettings(data);
+        setLogoLoadFailed(false);
+        setError('');
+      }
+    } catch (requestError) {
+      if (!mountedRef.current) return;
+      console.error('Failed to load receipt settings:', requestError);
+      const message = requestError?.message || 'Could not load receipt settings.';
+      if (silent) {
+        showToast({ type: 'error', title: 'Refresh failed', message });
+      } else {
+        setError(message);
+      }
+    } finally {
+      if (mountedRef.current && !silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings, retryKey]);
+
+  const refreshControl = useAdminRefresh(() => loadSettings({ silent: true }));
 
   const logoUri = resolveLogoUri(settings.logoUrl);
 
@@ -182,7 +204,11 @@ export default function ReceiptSettings({ onBack }) {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Receipt Settings"
         subtitle="Configure details shown on printed bills"
@@ -191,8 +217,11 @@ export default function ReceiptSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
+        refreshControl={refreshControl}
         contentContainerClassName="gap-4 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -346,6 +375,7 @@ export default function ReceiptSettings({ onBack }) {
           </>
         )}
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

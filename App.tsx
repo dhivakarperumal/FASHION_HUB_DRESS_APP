@@ -51,11 +51,12 @@ import DeliverySettingsScreen from './src/Admin/Settings/DeliverySettings';
 import CodeSettingsScreen from './src/Admin/Settings/CodeSettings';
 import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
+import AuthSkeleton from './src/Auth/AuthSkeleton';
 import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
 import { clearScreenCache } from './src/Users/utils/screenCache';
-import { SkeletonBlock } from './src/Users/Components/Skeleton';
 import { ToastProvider, showToast } from './src/Users/Components/Toast';
+import Alert, { CustomAlertProvider } from './src/Components/CustomAlert';
 import { clearTokenCache, setTokenCache } from './src/api';
 import HouseIcon from 'lucide-react-native/icons/house';
 import PackageIcon from 'lucide-react-native/icons/package';
@@ -309,8 +310,10 @@ function App() {
     <SafeAreaProvider>
       <SkeletonProvider>
         <ToastProvider>
+          <CustomAlertProvider>
             <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
-          <AdminApp />
+            <AdminApp />
+          </CustomAlertProvider>
         </ToastProvider>
       </SkeletonProvider>
     </SafeAreaProvider>
@@ -332,6 +335,7 @@ function AdminApp() {
   const [sessionError, setSessionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [visitedRoutes, setVisitedRoutes] = useState<Route[]>(['Dashboard']);
+  const [routeHistory, setRouteHistory] = useState<Route[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshRequests, setRefreshRequests] = useState<Record<string, number>>({});
   const [stockInitialStatus, setStockInitialStatus] = useState('All');
@@ -393,6 +397,14 @@ function AdminApp() {
     || isReportsRoute
     || isReviewsRoute;
   const hideTopHeader = hidePageHeading || route === 'Profile' || hasImageHeader;
+  const hideBottomBar =
+    hidePageHeading
+    || route === 'CreateBill'
+    || route === 'HomeSectionSettings'
+    || route === 'TaxSettings'
+    || route === 'ReceiptSettings'
+    || route === 'DeliverySettings'
+    || route === 'CodeSettings';
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -491,25 +503,73 @@ function AdminApp() {
   }, [setRouteAndCache]);
 
   useEffect(() => {
-    if ((user && route !== 'Login') || authScreen !== 'register') {
+    if (guestMode || (user && !isAdminRole(user.role))) {
       return undefined;
     }
 
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        setAuthScreen('login');
+        if (!sessionReady) return true;
+        if (sidebarOpen) {
+          setSidebarOpen(false);
+          return true;
+        }
+        if (authScreen === 'register' && route === 'Login') {
+          setAuthScreen('login');
+          return true;
+        }
+        if (route === 'Login' || route === 'Dashboard') {
+          Alert.alert(
+            'Exit app?',
+            'Are you sure you want to close Fashion Hub?',
+            [
+              { text: 'Stay', style: 'cancel' },
+              { text: 'Exit', style: 'destructive', onPress: () => BackHandler.exitApp() },
+            ],
+          );
+          return true;
+        }
+
+        if (routeHistory.length > 0) {
+          const nextRoute = routeHistory[routeHistory.length - 1];
+          const nextHistory = routeHistory.slice(0, -1);
+          setRouteHistory(nextHistory);
+          setPreviousRoute(nextHistory[nextHistory.length - 1] || 'Dashboard');
+          setEditingProduct(null);
+          setSelectedProduct(null);
+          setSelectedOrder(null);
+          setRouteAndCache(nextRoute);
+          return true;
+        }
+
+        setRouteHistory([]);
+        setPreviousRoute('More');
+        setRouteAndCache('Dashboard');
         return true;
       },
     );
 
     return () => subscription.remove();
-  }, [authScreen, route, user]);
+  }, [authScreen, guestMode, route, routeHistory, sessionReady, setRouteAndCache, sidebarOpen, user]);
 
   const navigate = (destination: string) => {
     const nextRoute: Route = isRoute(destination) ? destination : 'Dashboard';
-    if (nextRoute !== route && route !== 'Login') {
-      setPreviousRoute(route);
+    if (nextRoute !== route) {
+      if (nextRoute === 'Dashboard' || nextRoute === 'Login') {
+        setRouteHistory([]);
+        setPreviousRoute('More');
+      } else if (
+        nextRoute === previousRoute &&
+        routeHistory[routeHistory.length - 1] === nextRoute
+      ) {
+        const nextHistory = routeHistory.slice(0, -1);
+        setRouteHistory(nextHistory);
+        setPreviousRoute(nextHistory[nextHistory.length - 1] || 'Dashboard');
+      } else if (route !== 'Login') {
+        setRouteHistory(current => [...current, route].slice(-30));
+        setPreviousRoute(route);
+      }
     }
     if (nextRoute === 'Stock') {
       setStockInitialStatus('All');
@@ -523,6 +583,7 @@ function AdminApp() {
 
   const showLowStock = () => {
     if (route !== 'Login' && route !== 'Stock') {
+      setRouteHistory(current => [...current, route].slice(-30));
       setPreviousRoute(route);
     }
     setEditingProduct(null);
@@ -534,18 +595,30 @@ function AdminApp() {
   };
 
   const showProductDetails = (product: ProductRecord) => {
+    if (route !== 'ProductDetails') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedProduct(product);
     setRouteAndCache('ProductDetails');
     setSidebarOpen(false);
   };
 
   const showOrderDetails = (order: Record<string, unknown>) => {
+    if (route !== 'OrderDetails') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedOrder(order);
     setRouteAndCache('OrderDetails');
     setSidebarOpen(false);
   };
 
   const editProduct = (product: ProductRecord) => {
+    if (route !== 'AddProduct') {
+      setRouteHistory(current => [...current, route].slice(-30));
+      setPreviousRoute(route);
+    }
     setSelectedProduct(null);
     setEditingProduct(product);
     setRouteAndCache('AddProduct');
@@ -583,17 +656,14 @@ function AdminApp() {
     setGuestMode(false);
     setAuthScreen('login');
     setAuthNotice('');
+    setRouteHistory([]);
+    setPreviousRoute('More');
     setRouteAndCache('Login');
   };
 
   const handleRegistrationComplete = (identifier: string) => {
     setAuthIdentifier(identifier);
     setAuthNotice('Registration successful. Please sign in.');
-    showToast({
-      type: 'success',
-      title: 'Account created',
-      message: 'Registration successful. Please sign in.',
-    });
     setAuthScreen('login');
   };
 
@@ -927,30 +997,7 @@ function AdminApp() {
   };
 
   if (!sessionReady) {
-    return (
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading sign-in"
-        className="flex-1 items-center justify-center bg-background px-5"
-      >
-        <View className="w-full max-w-[440px]">
-          <View className="mb-7 items-center">
-            <SkeletonBlock className="h-[78px] w-[78px] rounded-[24px]" />
-            <SkeletonBlock className="mt-4 h-6 w-40" />
-            <SkeletonBlock className="mt-2 h-4 w-32" />
-          </View>
-          <View className="rounded-[26px] border border-border bg-surface px-5 py-6">
-            <SkeletonBlock className="h-7 w-48" />
-            <SkeletonBlock className="mt-3 h-4 w-3/4" />
-            <SkeletonBlock className="mt-7 h-3 w-36" />
-            <SkeletonBlock className="mt-2 h-[52px] w-full rounded-xl" />
-            <SkeletonBlock className="mt-5 h-3 w-20" />
-            <SkeletonBlock className="mt-2 h-[52px] w-full rounded-xl" />
-            <SkeletonBlock className="mt-5 h-[50px] w-full rounded-xl" />
-          </View>
-        </View>
-      </View>
-    );
+    return <AuthSkeleton variant={authScreen} />;
   }
 
   if ((!user && !guestMode) || (user && route === 'Login')) {
@@ -1061,7 +1108,7 @@ function AdminApp() {
           </Pressable>
         </View>
       ) : null}
-      {!hidePageHeading && route !== 'CreateBill' && (
+      {!hideBottomBar && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
           activeRoute={route}

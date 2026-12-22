@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { ScrollView } from 'react-native';
+import { ScrollView, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { expect, jest, test, beforeEach } from '@jest/globals';
 import api from '../src/api';
@@ -193,6 +193,16 @@ test('home section order changes save through the web settings endpoint', async 
       .find(node => node.props.accessibilityLabel === 'Order for New Arrivals')
       .props.onChangeText('2');
   });
+  const inputsBeforeSave = screen.root.findAll(
+    node =>
+      node.type === TextInput &&
+      typeof node.props.accessibilityLabel === 'string' &&
+      node.props.accessibilityLabel.startsWith('Order for '),
+  );
+  expect(inputsBeforeSave.map(input => input.props.accessibilityLabel)).toEqual([
+    'Order for New Arrivals',
+    'Order for Featured',
+  ]);
   await act(async () => {
     await screen.root
       .find(node => node.props.accessibilityLabel === 'Save home section settings')
@@ -205,6 +215,16 @@ test('home section order changes save through the web settings endpoint', async 
       { id: 1, label: 'New Arrivals', position: 2, visible: true },
     ],
   });
+  const inputsAfterSave = screen.root.findAll(
+    node =>
+      node.type === TextInput &&
+      typeof node.props.accessibilityLabel === 'string' &&
+      node.props.accessibilityLabel.startsWith('Order for '),
+  );
+  expect(inputsAfterSave.map(input => input.props.accessibilityLabel)).toEqual([
+    'Order for Featured',
+    'Order for New Arrivals',
+  ]);
 });
 
 test('tax settings save GST values through the web settings endpoint', async () => {
@@ -334,4 +354,86 @@ test('delivery settings save delivery charges through the web settings endpoint'
     ...initialSettings,
     baseCharge: 40,
   });
+});
+
+test('all five settings pages support pull-to-refresh', async () => {
+  const cases = [
+    [
+      <HomeSectionSettings onBack={jest.fn()} />,
+      '/home-section-settings',
+      [{ id: 1, label: 'New Arrivals', position: 1, visible: true }],
+    ],
+    [
+      <TaxSettings onBack={jest.fn()} />,
+      '/tax-settings',
+      { enabled: false, rate: 0, mode: 'Tax Exclusive' },
+    ],
+    [
+      <ReceiptSettings onBack={jest.fn()} />,
+      '/receipt-settings',
+      {
+        shopName: 'Studio',
+        logoUrl: '',
+        address: '',
+        gstNumber: '',
+        phone: '',
+        email: '',
+        footerMessage: '',
+      },
+    ],
+    [
+      <DeliverySettings onBack={jest.fn()} />,
+      '/delivery-settings',
+      {
+        baseCharge: 0,
+        freeDeliveryMinimum: 0,
+        perKmCharge: 0,
+        maxDeliveryDistance: 15,
+        deliveryArea: 'Local',
+        expressDelivery: false,
+        expressCharge: 0,
+        estimatedDelivery: '3-7 business days',
+        storeLatitude: null,
+        storeLongitude: null,
+      },
+    ],
+    [
+      <CodeSettings onBack={jest.fn()} />,
+      '/code-settings',
+      {
+        shopPrefix: 'FH',
+        separator: '-',
+        codes: {
+          product: { prefix: 'DR', digits: 3 },
+          tackOrder: { prefix: 'OR', digits: 4 },
+          billing: { prefix: 'BL', digits: 4 },
+          customer: { prefix: 'CU', digits: 4 },
+          category: { prefix: 'CT', digits: 3 },
+          fabric: { prefix: 'FB', digits: 3 },
+        },
+      },
+    ],
+  ];
+
+  for (const [page, endpoint, responseData] of cases) {
+    api.get.mockReset();
+    api.get.mockResolvedValue({ data: responseData });
+    let screen;
+    await act(async () => {
+      screen = renderScreen(page);
+    });
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenLastCalledWith(endpoint);
+
+    const scrollView = screen.root.findByType(ScrollView);
+    expect(scrollView.props.refreshControl).toBeTruthy();
+
+    await act(async () => {
+      await scrollView.props.refreshControl.props.onRefresh();
+    });
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenLastCalledWith(endpoint);
+
+    act(() => screen.unmount());
+  }
 });

@@ -1,7 +1,7 @@
-import { Alert } from 'react-native';
 import RNPrint from 'react-native-print';
 import api, { API_BASE_URL } from '../../api';
 import { getReceiptSettings } from '../Settings/receiptSettingsApi';
+import Alert from '../../Components/CustomAlert';
 
 function parseObject(value) {
   if (!value) return {};

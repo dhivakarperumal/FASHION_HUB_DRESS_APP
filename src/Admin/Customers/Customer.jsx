@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Easing,
   KeyboardAvoidingView,
@@ -13,6 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import FileTextIcon from 'lucide-react-native/icons/file-text';

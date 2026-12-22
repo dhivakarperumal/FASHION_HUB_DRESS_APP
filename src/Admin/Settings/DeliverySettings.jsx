@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -17,6 +19,8 @@ import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../Users/ut
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 
 function normalizeSettings(data) {
   const numericFields = [
@@ -70,6 +74,7 @@ function formatCurrency(value) {
 
 export default function DeliverySettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [settings, setSettings] = useState(null);
   const [savedSettings, setSavedSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -80,31 +85,48 @@ export default function DeliverySettings({ onBack }) {
   const [storeAddressError, setStoreAddressError] = useState('');
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    api.get('/delivery-settings')
-      .then(({ data }) => {
-        const normalized = normalizeSettings(data);
-        if (active) {
-          setSettings(normalized);
-          setSavedSettings(normalized);
-        }
-      })
-      .catch(requestError => {
-        if (!active) return;
-        console.error('Failed to load delivery settings:', requestError);
-        setError(requestError?.message || 'Could not load delivery settings.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [retryKey]);
+  }, []);
+
+  const loadSettings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const { data } = await api.get('/delivery-settings');
+      const normalized = normalizeSettings(data);
+      if (mountedRef.current) {
+        setSettings(normalized);
+        setSavedSettings(normalized);
+        setStoreAddressError('');
+        setError('');
+      }
+    } catch (requestError) {
+      if (!mountedRef.current) return;
+      console.error('Failed to load delivery settings:', requestError);
+      const message = requestError?.message || 'Could not load delivery settings.';
+      if (silent) {
+        showToast({ type: 'error', title: 'Refresh failed', message });
+      } else {
+        setError(message);
+      }
+    } finally {
+      if (mountedRef.current && !silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings, retryKey]);
+
+  const refreshControl = useAdminRefresh(() => loadSettings({ silent: true }));
 
   useEffect(() => {
     const latitude = Number(settings?.storeLatitude);
@@ -331,7 +353,11 @@ export default function DeliverySettings({ onBack }) {
   );
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Delivery Charges"
         subtitle="Configure delivery pricing and service area"
@@ -340,8 +366,11 @@ export default function DeliverySettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
+        refreshControl={refreshControl}
         contentContainerClassName="gap-4 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -535,6 +564,7 @@ export default function DeliverySettings({ onBack }) {
           </>
         ) : null}
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

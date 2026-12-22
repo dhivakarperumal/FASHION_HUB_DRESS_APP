@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Pressable,
@@ -11,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import ActivityIcon from 'lucide-react-native/icons/activity';
 import BookmarkIcon from 'lucide-react-native/icons/bookmark';
 import ChevronLeftIcon from 'lucide-react-native/icons/chevron-left';

@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Alert from '../../Components/CustomAlert';
 import { launchImageLibrary } from 'react-native-image-picker';
 import CheckIcon from 'lucide-react-native/icons/check';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
@@ -807,7 +809,11 @@ export default function AddProducts({ onNavigate, user, product = null }) {
   const isSaveDisabled = saving || loadingOptions || loadingProduct;
 
   return (
-    <View className="flex-1 w-full">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1 w-full">
       <ImagePageHeader
         title={productId ? 'Edit Product' : 'Add Product'}
         subtitle={productId ? 'Update your product listing.' : 'Create a complete dress listing.'}
@@ -1139,6 +1145,7 @@ export default function AddProducts({ onNavigate, user, product = null }) {
         </View>
       </ScrollView>
       <OptionModal choice={choice} onClose={() => setChoice(null)} />
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

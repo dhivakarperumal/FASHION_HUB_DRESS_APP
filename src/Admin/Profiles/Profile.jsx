@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -164,7 +166,11 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
     || 'U';
 
   return (
-    <View className="flex-1">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1"
+    >
+      <View className="flex-1">
       <ImagePageHeader
         title="My Profile"
         subtitle="Manage your account information"
@@ -384,6 +390,7 @@ export default function Profile({ user, onNavigate, onBack, onLogout, onUserUpda
           </View>
         </View>
       </Modal>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

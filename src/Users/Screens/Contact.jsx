@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Linking,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -120,16 +122,20 @@ export default function Contact() {
   };
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       className="flex-1"
-      contentContainerClassName="pb-10"
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
-      }
     >
-      <PageContainer className="pt-4">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="pb-10"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refreshContent} />
+        }
+      >
+        <PageContainer className="pt-4">
       <View className="rounded-2xl border border-secondary/50 bg-surface p-4">
         <Text className="mb-3 text-lg font-extrabold text-primary">Our Contact Details</Text>
         <View className="gap-3">
@@ -273,7 +279,8 @@ export default function Contact() {
           );
         })}
       </View>
-      </PageContainer>
-    </ScrollView>
+        </PageContainer>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

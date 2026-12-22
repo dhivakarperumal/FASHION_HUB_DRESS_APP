@@ -1,11 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ImagePageHeader from '../Commencomponents/ImagePageHeader';
 import api from '../../api';
 import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
+import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 
 function normalizeSections(sections) {
   if (!Array.isArray(sections)) {
@@ -20,75 +31,104 @@ function normalizeSections(sections) {
     }));
 }
 
+function buildOrderDrafts(sections) {
+  return sections.reduce((drafts, section) => {
+    drafts[section.id] = String(section.position);
+    return drafts;
+  }, {});
+}
+
+function reorderByDrafts(sections, orderDrafts) {
+  return [...sections]
+    .map(section => {
+      const targetPosition = Number(orderDrafts[section.id]);
+      const originalPosition = section.position;
+      const changed = targetPosition !== originalPosition;
+      const tieBreaker = !changed ? 0 : targetPosition > originalPosition ? 1 : -1;
+      return { section, targetPosition, tieBreaker, originalPosition };
+    })
+    .sort((first, second) => {
+      if (first.targetPosition !== second.targetPosition) {
+        return first.targetPosition - second.targetPosition;
+      }
+      if (first.tieBreaker !== second.tieBreaker) {
+        return first.tieBreaker - second.tieBreaker;
+      }
+      return first.originalPosition - second.originalPosition;
+    })
+    .map(({ section }, index) => ({
+      ...section,
+      position: index + 1,
+    }));
+}
+
 export default function HomeSectionSettings({ onBack }) {
   const insets = useSafeAreaInsets();
+  const keyboardBottomPadding = useKeyboardBottomPadding();
   const [sections, setSections] = useState([]);
   const [savedSections, setSavedSections] = useState([]);
+  const [orderDrafts, setOrderDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    api.get('/home-section-settings')
-      .then(({ data }) => {
-        const normalized = normalizeSections(data);
-        if (active) {
-          setSections(normalized);
-          setSavedSections(normalized);
-        }
-      })
-      .catch(requestError => {
-        if (!active) return;
-        console.error('Failed to load home section settings:', requestError);
-        setError(requestError?.message || 'Could not load home section settings.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [retryKey]);
+  }, []);
 
-  const hasChanges =
-    JSON.stringify(sections) !== JSON.stringify(savedSections);
+  const loadSections = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const { data } = await api.get('/home-section-settings');
+      const normalized = normalizeSections(data);
+      if (mountedRef.current) {
+        setSections(normalized);
+        setSavedSections(normalized);
+        setOrderDrafts(buildOrderDrafts(normalized));
+        setError('');
+      }
+    } catch (requestError) {
+      if (!mountedRef.current) return;
+      console.error('Failed to load home section settings:', requestError);
+      const message = requestError?.message || 'Could not load home section settings.';
+      if (silent) {
+        showToast({ type: 'error', title: 'Refresh failed', message });
+      } else {
+        setError(message);
+      }
+    } finally {
+      if (mountedRef.current && !silent) setLoading(false);
+    }
+  }, []);
 
-  const setSectionPosition = (id, value) => {
-    const targetPosition = Number(value);
-    if (
-      !Number.isSafeInteger(targetPosition) ||
-      targetPosition < 1 ||
-      targetPosition > sections.length
-    ) return;
+  useEffect(() => {
+    loadSections();
+  }, [loadSections, retryKey]);
 
-    setSections(current => {
-      const selectedSection = current.find(section => section.id === id);
-      if (!selectedSection) return current;
-      const currentPosition = selectedSection.position;
-      if (currentPosition === targetPosition) return current;
-      return current.map(section => {
-        if (section.id === id) return { ...section, position: targetPosition };
-        if (
-          targetPosition < currentPosition &&
-          section.position >= targetPosition &&
-          section.position < currentPosition
-        ) {
-          return { ...section, position: section.position + 1 };
-        }
-        if (
-          targetPosition > currentPosition &&
-          section.position > currentPosition &&
-          section.position <= targetPosition
-        ) {
-          return { ...section, position: section.position - 1 };
-        }
-        return section;
-      }).sort((first, second) => first.position - second.position);
-    });
+  const refreshControl = useAdminRefresh(() => loadSections({ silent: true }));
+
+  const hasOrderChanges = sections.some(
+    section => String(orderDrafts[section.id] ?? section.position) !== String(section.position),
+  );
+  const hasVisibilityChanges =
+    JSON.stringify(sections.map(({ id, visible }) => ({ id, visible }))) !==
+    JSON.stringify(savedSections.map(({ id, visible }) => ({ id, visible })));
+  const hasChanges = hasOrderChanges || hasVisibilityChanges;
+
+  const setSectionOrderDraft = (id, value) => {
+    const digitsOnly = value.replace(/[^0-9]/g, '');
+    setOrderDrafts(current => ({
+      ...current,
+      [id]: digitsOnly,
+    }));
   };
 
   const toggleVisibility = id => {
@@ -101,13 +141,34 @@ export default function HomeSectionSettings({ onBack }) {
 
   const saveSettings = useCallback(async () => {
     if (!hasChanges || saving) return;
+
+    const invalidSection = sections.find(section => {
+      const rawValue = String(orderDrafts[section.id] ?? '').trim();
+      const targetPosition = Number(rawValue);
+      return (
+        !rawValue ||
+        !Number.isSafeInteger(targetPosition) ||
+        targetPosition < 1 ||
+        targetPosition > sections.length
+      );
+    });
+    if (invalidSection) {
+      showToast({
+        type: 'error',
+        title: 'Invalid order',
+        message: `Enter an order between 1 and ${sections.length} for ${invalidSection.label || 'each section'}.`,
+      });
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = normalizeSections(sections);
+      const payload = reorderByDrafts(sections, orderDrafts);
       const { data } = await api.put('/home-section-settings', { sections: payload });
       const normalized = normalizeSections(data);
       setSections(normalized);
       setSavedSections(normalized);
+      setOrderDrafts(buildOrderDrafts(normalized));
       showToast({ type: 'success', title: 'Settings saved', message: 'Home page section settings updated.' });
     } catch (requestError) {
       console.error('Failed to save home section settings:', requestError);
@@ -119,10 +180,14 @@ export default function HomeSectionSettings({ onBack }) {
     } finally {
       setSaving(false);
     }
-  }, [hasChanges, saving, sections]);
+  }, [hasChanges, orderDrafts, saving, sections]);
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      className="flex-1"
+    >
+      <View className="flex-1 bg-background">
       <ImagePageHeader
         title="Home Page Sections"
         subtitle="Set section order and homepage visibility"
@@ -131,8 +196,12 @@ export default function HomeSectionSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
+        refreshControl={refreshControl}
         contentContainerClassName="gap-3 px-4"
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 112, 128) }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),
+        }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View className="rounded-2xl border border-border bg-surface p-4">
@@ -179,8 +248,8 @@ export default function HomeSectionSettings({ onBack }) {
                   </View>
                   <TextInput
                     accessibilityLabel={`Order for ${section.label}`}
-                    value={String(section.position)}
-                    onChangeText={value => setSectionPosition(section.id, value)}
+                    value={String(orderDrafts[section.id] ?? section.position)}
+                    onChangeText={value => setSectionOrderDraft(section.id, value)}
                     keyboardType="number-pad"
                     selectTextOnFocus
                     className="h-10 w-12 rounded-lg border border-border bg-background text-center text-sm font-bold text-primary"
@@ -222,6 +291,7 @@ export default function HomeSectionSettings({ onBack }) {
           ) : null}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
