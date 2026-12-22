@@ -80,7 +80,7 @@ const SECTIONS = [
 const QUICK_LINKS = [
   { id: 'profile', label: 'My Profile', Icon: UserRoundIcon },
   { id: 'orders', label: 'My Orders', Icon: ShoppingBagIcon },
-  { id: 'track', label: 'Track Order', Icon: PackageSearchIcon },
+  { id: 'password', label: 'Change Password', Icon: KeyRoundIcon },
   { id: 'address', label: 'My Address', Icon: MapPinIcon },
 ];
 
@@ -367,12 +367,22 @@ export default function Account({
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => selectSection(id)}
-                className="min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border border-secondary-light bg-surface px-1 py-3 shadow-sm"
+                className={`min-h-[82px] min-w-0 flex-1 items-center justify-center rounded-2xl border px-1 py-3 ${
+                  selected
+                    ? 'border-secondary bg-secondary-light/25 shadow-md'
+                    : 'border-secondary-light bg-surface shadow-sm'
+                }`}
               >
-                <Icon color={colors.primary} size={21} strokeWidth={2.5} />
+                <Icon
+                  color={selected ? colors.primaryDark : colors.primary}
+                  size={21}
+                  strokeWidth={2.5}
+                />
                 <Text
                   numberOfLines={1}
-                  className="mt-2 text-center text-[9px] font-bold text-primary-dark"
+                  className={`mt-2 text-center text-[9px] font-bold ${
+                    selected ? 'text-primary' : 'text-primary-dark'
+                  }`}
                 >
                   {label}
                 </Text>
@@ -383,13 +393,21 @@ export default function Account({
 
         <Pressable
           accessibilityRole="tab"
-          accessibilityState={{ selected: activeSection === 'password' }}
-          onPress={() => selectSection('password')}
-          className="mt-3 flex-row items-center self-end rounded-full border border-secondary-light bg-surface px-3 py-1.5"
+          accessibilityLabel="Track order"
+          accessibilityState={{ selected: activeSection === 'track' }}
+          onPress={() => selectSection('track')}
+          className={`mt-3 flex-row items-center self-end rounded-full border px-3 py-1.5 ${
+            activeSection === 'track'
+              ? 'border-secondary bg-secondary-light/25 shadow-sm'
+              : 'border-secondary-light bg-surface'
+          }`}
         >
-          <KeyRoundIcon color={colors.primary} size={13} />
+          <PackageSearchIcon
+            color={activeSection === 'track' ? colors.primaryDark : colors.primary}
+            size={13}
+          />
           <Text className="ml-1.5 text-[10px] font-bold text-primary-dark">
-            Change password
+            Track order
           </Text>
         </Pressable>
 

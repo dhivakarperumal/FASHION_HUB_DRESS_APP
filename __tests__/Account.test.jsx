@@ -127,7 +127,7 @@ test('refreshes profile and orders when pulling on the Orders tab', async () => 
   ).toHaveLength(initialOrderRequests + 1);
 });
 
-test('does not apply a special visual style to the active account tab', async () => {
+test('highlights the active account tab and swaps password and track-order positions', async () => {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
@@ -144,11 +144,17 @@ test('does not apply a special visual style to the active account tab', async ()
   );
   const quickLinkTabs = tabs.slice(0, 4);
   expect(quickLinkTabs[0].props.accessibilityState.selected).toBe(true);
-  quickLinkTabs.forEach(tab => {
-    expect(tab.props.className).toContain('border-secondary-light');
-    expect(tab.props.className).not.toContain('bg-secondary-light/25');
-    expect(tab.props.className).not.toContain('border-secondary ');
+  expect(quickLinkTabs[0].props.className).toContain('bg-secondary-light/25');
+  expect(quickLinkTabs[0].props.className).toContain('border-secondary');
+  expect(quickLinkTabs[1].props.className).toContain('border-secondary-light');
+  expect(quickLinkTabs[2].props.className).toContain('border-secondary-light');
+  expect(quickLinkTabs[3].props.className).toContain('border-secondary-light');
+
+  const trackOrderTab = renderer.root.findByProps({
+    accessibilityLabel: 'Track order',
   });
+  expect(trackOrderTab.props.accessibilityState.selected).toBe(false);
+  expect(trackOrderTab.props.className).toContain('border-secondary-light');
 
   act(() => renderer.unmount());
 });
