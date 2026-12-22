@@ -470,8 +470,8 @@ function AddToCartPill({
   const w = Math.max(size.width, 40);
   const h = Math.max(size.height, 32);
   const r = h / 2;
-  const bgId = `${uid}_atcBg`;
-  const rimId = `${uid}_atcRim`;
+  const bgId = isOutOfStock ? `${uid}_atcBgOff` : `${uid}_atcBgOn`;
+  const rimId = isOutOfStock ? `${uid}_atcRimOff` : `${uid}_atcRimOn`;
   const glossId = `${uid}_atcGloss`;
 
   return (
@@ -510,40 +510,46 @@ function AddToCartPill({
         pointerEvents="none"
       >
         <Defs>
-          <LinearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
-            {isOutOfStock ? (
-              <>
-                <Stop offset="0%" stopColor="#ECE3DF" />
-                <Stop offset="100%" stopColor="#D8CAC3" />
-              </>
-            ) : (
-              <>
-                <Stop offset="0%" stopColor={colors['primary-light']} />
-                <Stop offset="45%" stopColor={colors.primary} />
-                <Stop offset="100%" stopColor={colors['primary-dark']} />
-              </>
-            )}
-          </LinearGradient>
-          <LinearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
-            {isOutOfStock ? (
-              <>
-                <Stop offset="0%" stopColor="#D6C7C0" />
-                <Stop offset="100%" stopColor="#BCA9A0" />
-              </>
-            ) : (
-              <>
-                <Stop offset="0%" stopColor="#FFF0BA" />
-                <Stop offset="30%" stopColor={colors.secondary} />
-                <Stop offset="65%" stopColor={colors['secondary-light']} />
-                <Stop offset="100%" stopColor={colors['secondary-dark']} />
-              </>
-            )}
-          </LinearGradient>
+          {isOutOfStock ? (
+            <LinearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#ECE3DF" />
+              <Stop offset="100%" stopColor="#D8CAC3" />
+            </LinearGradient>
+          ) : (
+            <LinearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={colors['primary-light']} />
+              <Stop offset="45%" stopColor={colors.primary} />
+              <Stop offset="100%" stopColor={colors['primary-dark']} />
+            </LinearGradient>
+          )}
+          {isOutOfStock ? (
+            <LinearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#D6C7C0" />
+              <Stop offset="100%" stopColor="#BCA9A0" />
+            </LinearGradient>
+          ) : (
+            <LinearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFF0BA" />
+              <Stop offset="30%" stopColor={colors.secondary} />
+              <Stop offset="65%" stopColor={colors['secondary-light']} />
+              <Stop offset="100%" stopColor={colors['secondary-dark']} />
+            </LinearGradient>
+          )}
           <LinearGradient id={glossId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.24" />
+            <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
             <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
         </Defs>
+        {/* Solid fallback pill so background is never transparent */}
+        <Rect
+          x="1"
+          y="1"
+          width={w - 2}
+          height={h - 2}
+          rx={r - 1}
+          ry={r - 1}
+          fill={isOutOfStock ? '#E2D6D0' : colors.primary}
+        />
         {/* Outer glossy pill with metallic gold rim */}
         <Rect
           x="1"
@@ -627,9 +633,9 @@ function QuickViewButton({ productName, onPress, uid }) {
       >
         <Defs>
           <LinearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <Stop offset="0%" stopColor={colors['primary-light']} />
-            <Stop offset="45%" stopColor={colors.primary} />
-            <Stop offset="100%" stopColor={colors['primary-dark']} />
+            <Stop offset="0%" stopColor={colors.surface} />
+            <Stop offset="55%" stopColor={colors.background} />
+            <Stop offset="100%" stopColor="#F5E9DE" />
           </LinearGradient>
           <LinearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FFF0BA" />
@@ -638,10 +644,11 @@ function QuickViewButton({ productName, onPress, uid }) {
             <Stop offset="100%" stopColor={colors['secondary-dark']} />
           </LinearGradient>
           <LinearGradient id={glossId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+            <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
             <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
         </Defs>
+        <Circle cx="17" cy="17" r="15.8" fill={colors.background} />
         <Circle
           cx="17"
           cy="17"
@@ -655,7 +662,7 @@ function QuickViewButton({ productName, onPress, uid }) {
           fill={`url(#${glossId})`}
         />
       </Svg>
-      <EyeIcon color="#FFFFFF" size={14.5} strokeWidth={2.1} />
+      <EyeIcon color={colors['primary-dark']} size={14.5} strokeWidth={2.1} />
     </Pressable>
   );
 }
@@ -1204,6 +1211,7 @@ const styles = StyleSheet.create({
     gap: 4.5,
     borderRadius: 999,
     paddingHorizontal: 8,
+    backgroundColor: colors.primary,
     shadowColor: colors['primary-dark'],
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.24,
@@ -1211,6 +1219,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   addToCartDisabled: {
+    backgroundColor: '#E2D6D0',
     shadowOpacity: 0.08,
     elevation: 1,
   },
@@ -1239,10 +1248,11 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors['primary-dark'],
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.24,
-    shadowRadius: 5,
+    backgroundColor: colors.background,
+    shadowColor: '#5B3A26',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
     elevation: 3,
   },
   sparkleWrap: {
