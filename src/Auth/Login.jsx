@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
-  Circle,
   Defs,
   Ellipse,
   LinearGradient,
@@ -33,6 +33,7 @@ import api, { setTokenCache } from '../api';
 import Alert from '../Components/CustomAlert';
 import AuthBrandHeader from './AuthBrandHeader';
 import useKeyboardBottomPadding from './useKeyboardBottomPadding';
+import { googleAuthError, signInWithGoogle } from '../services/googleAuth';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 
@@ -74,7 +75,7 @@ function CheckMarkIcon() {
   );
 }
 
-function GoogleCircleButton({ onPress }) {
+function GoogleCircleButton({ onPress, disabled, loading }) {
   const [pressed, setPressed] = useState(false);
 
   return (
@@ -82,38 +83,66 @@ function GoogleCircleButton({ onPress }) {
       accessibilityRole="button"
       accessibilityLabel="Continue with Google"
       onPress={onPress}
+      disabled={disabled}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      style={[styles.socialButton, pressed && styles.buttonPressed]}
+      style={[
+        styles.socialButton,
+        pressed && styles.buttonPressed,
+        disabled && styles.socialButtonDisabled,
+      ]}
     >
       <View style={styles.socialSvgWrap} pointerEvents="none">
-        <Svg width={56} height={56} viewBox="0 0 56 56">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 400 50"
+          preserveAspectRatio="none"
+        >
           <Defs>
-            <RadialGradient id="fhGoogleFill" cx="38%" cy="28%" r="72%">
-              <Stop offset="0%" stopColor="#FFFFFF" />
-              <Stop offset="76%" stopColor="#FCF8FD" />
-              <Stop offset="100%" stopColor="#F1E4F4" />
-            </RadialGradient>
-            <LinearGradient id="fhGoogleRim" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#F8DE98" />
-              <Stop offset="28%" stopColor="#C88E38" />
-              <Stop offset="56%" stopColor="#FFF2C4" />
-              <Stop offset="84%" stopColor="#B67A27" />
-              <Stop offset="100%" stopColor="#F4D380" />
+            <LinearGradient id="fhGoogleGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <Stop offset="48%" stopColor="#FFF9EF" stopOpacity="0.96" />
+              <Stop offset="100%" stopColor="#F5E8D1" stopOpacity="0.92" />
+            </LinearGradient>
+            <LinearGradient id="fhGoogleGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#E8D3A5" />
+              <Stop offset="28%" stopColor="#B99A61" />
+              <Stop offset="56%" stopColor="#F1DFB2" />
+              <Stop offset="84%" stopColor="#A9854D" />
+              <Stop offset="100%" stopColor="#D6BC82" />
             </LinearGradient>
           </Defs>
-          <Circle
-            cx="28"
-            cy="28"
-            r="26.2"
-            fill="url(#fhGoogleFill)"
-            stroke="url(#fhGoogleRim)"
+          <Rect
+            x="1"
+            y="1"
+            width="398"
+            height="48"
+            rx="24"
+            fill="url(#fhGoogleGlass)"
+            stroke="url(#fhGoogleGold)"
             strokeWidth="1.6"
+          />
+          <Rect
+            x="5"
+            y="3"
+            width="390"
+            height="18"
+            rx="9"
+            fill="#FFFFFF"
+            opacity="0.28"
           />
         </Svg>
       </View>
-      <View style={styles.socialIconCenter} pointerEvents="none">
-        <GoogleIcon />
+      <View style={styles.socialButtonContent} pointerEvents="none">
+        {loading ? (
+          <ActivityIndicator color="#4285F4" size="small" />
+        ) : (
+          <GoogleIcon />
+        )}
+        <Text style={styles.socialButtonText}>
+          {loading ? 'Signing in...' : 'Continue with Google'}
+        </Text>
       </View>
     </Pressable>
   );
@@ -165,14 +194,17 @@ export default function Login({
 }) {
   const keyboardBottomPadding = useKeyboardBottomPadding();
   const loginRequestInFlight = useRef(false);
+  const googleRequestInFlight = useRef(false);
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const [signInPressed, setSignInPressed] = useState(false);
   const [guestPressed, setGuestPressed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
   const [signInSize, setSignInSize] = useState({ width: 0, height: 0 });
 
@@ -186,6 +218,28 @@ export default function Login({
       );
     }
   }, []);
+
+  const refreshLogin = async () => {
+    if (isSubmitting || refreshing) return;
+    setRefreshing(true);
+    setPassword('');
+    setShowPassword(false);
+    setFocusedField(null);
+    try {
+      const savedIdentifier = await AsyncStorage.getItem(
+        REMEMBERED_IDENTIFIER_KEY,
+      );
+      setIdentifier(initialIdentifier || savedIdentifier || '');
+      setRememberMe(Boolean(savedIdentifier));
+    } catch (error) {
+      Alert.alert(
+        'Could not refresh sign-in details',
+        error?.message || 'Please try again.',
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleSignInLayout = useCallback((event) => {
     const { width, height } = event.nativeEvent.layout;
@@ -234,11 +288,48 @@ export default function Login({
     };
   }, [initialIdentifier]);
 
-  const handleGoogleSignIn = () => {
-    Alert.alert(
-      'Google sign-in',
-      'Google sign-in is not available yet. Please sign in with your email or mobile number.',
-    );
+  const handleGoogleSignIn = async () => {
+    if (googleRequestInFlight.current) return;
+
+    if (!onLogin) {
+      Alert.alert(
+        'Google login failed',
+        'Sign-in is not connected to the app session.',
+      );
+      return;
+    }
+
+    googleRequestInFlight.current = true;
+    setIsGoogleSubmitting(true);
+
+    try {
+      const googleUser = await signInWithGoogle();
+      if (!googleUser) return;
+
+      const { data } = await api.post('/auth/google-login', {
+        credential: googleUser.idToken,
+      });
+      if (!data?.user || typeof data.token !== 'string' || !data.token) {
+        throw new Error('The server returned an invalid Google sign-in response.');
+      }
+
+      await AsyncStorage.setMany({
+        userToken: data.token,
+        userData: JSON.stringify(data.user),
+      });
+
+      setTokenCache(data.token);
+      await onLogin(data.user, data.token);
+    } catch (error) {
+      const message =
+        error?.data?.message ||
+        error?.message ||
+        googleAuthError(error);
+      Alert.alert('Google login failed', message);
+    } finally {
+      googleRequestInFlight.current = false;
+      setIsGoogleSubmitting(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -355,6 +446,13 @@ export default function Login({
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refreshLogin}
+              enabled={!isSubmitting}
+            />
+          }
         >
           <View style={styles.container}>
             <AuthBrandHeader />
@@ -637,8 +735,82 @@ export default function Login({
                   </View>
 
                   <View style={styles.socialRow}>
-                    <GoogleCircleButton onPress={handleGoogleSignIn} />
+                    <GoogleCircleButton
+                      onPress={handleGoogleSignIn}
+                      disabled={isSubmitting || isGoogleSubmitting}
+                      loading={isGoogleSubmitting}
+                    />
                   </View>
+
+                  {onContinueAsGuest ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue as guest"
+                      onPress={onContinueAsGuest}
+                      onPressIn={() => setGuestPressed(true)}
+                      onPressOut={() => setGuestPressed(false)}
+                      style={[
+                        styles.guestButton,
+                        guestPressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <View style={styles.guestSvgWrap} pointerEvents="none">
+                        <Svg
+                          width="100%"
+                          height="100%"
+                          viewBox="0 0 400 46"
+                          preserveAspectRatio="none"
+                        >
+                          <Defs>
+                            <LinearGradient
+                              id="fhGuestLavender"
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="100%"
+                            >
+                              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+                              <Stop offset="55%" stopColor="#F8EFFA" stopOpacity="0.94" />
+                              <Stop offset="100%" stopColor="#EAD8EF" stopOpacity="0.92" />
+                            </LinearGradient>
+                            <LinearGradient
+                              id="fhGuestPurple"
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="100%"
+                            >
+                              <Stop offset="0%" stopColor="#CDAED6" />
+                              <Stop offset="50%" stopColor="#8A4B94" />
+                              <Stop offset="100%" stopColor="#B98BC2" />
+                            </LinearGradient>
+                          </Defs>
+                          <Rect
+                            x="1"
+                            y="1"
+                            width="398"
+                            height="44"
+                            rx="22"
+                            fill="url(#fhGuestLavender)"
+                            stroke="url(#fhGuestPurple)"
+                            strokeWidth="1.4"
+                          />
+                        </Svg>
+                      </View>
+                      <View style={styles.guestButtonContent}>
+                        <View style={styles.guestIconBadge}>
+                          <UserRoundIcon color="#5A135E" size={15} strokeWidth={2} />
+                        </View>
+                        <Text style={styles.guestButtonText}>Continue as Guest</Text>
+                        <ArrowRightIcon
+                          color="#5A135E"
+                          size={15}
+                          strokeWidth={2.2}
+                          style={styles.guestButtonArrow}
+                        />
+                      </View>
+                    </Pressable>
+                  ) : null}
 
                   {onRegister ? (
                     <View style={styles.registerRow}>
@@ -664,28 +836,6 @@ export default function Login({
                 </View>
               </View>
             </View>
-
-            {onContinueAsGuest ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Continue as guest"
-                onPress={onContinueAsGuest}
-                onPressIn={() => setGuestPressed(true)}
-                onPressOut={() => setGuestPressed(false)}
-                style={[styles.guestButton, guestPressed && styles.buttonPressed]}
-              >
-                <View style={styles.guestButtonContent}>
-                  <UserRoundIcon color="#5A135E" size={16} strokeWidth={2} />
-                  <Text style={styles.guestButtonText}>Continue as Guest</Text>
-                  <ArrowRightIcon
-                    color="#5A135E"
-                    size={15}
-                    strokeWidth={2.2}
-                    style={styles.guestButtonArrow}
-                  />
-                </View>
-              </Pressable>
-            ) : null}
             {onWelcome ? (
               <Pressable
                 accessibilityRole="button"
@@ -897,7 +1047,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   dividerRow: {
-    marginTop: 22,
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -913,18 +1063,18 @@ const styles = StyleSheet.create({
     color: '#3F1A45',
   },
   socialRow: {
-    marginTop: 16,
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
   socialButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: '100%',
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
     shadowColor: '#8B5C94',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
@@ -935,14 +1085,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    width: 56,
-    height: 56,
+    right: 0,
+    bottom: 0,
   },
-  socialIconCenter: {
-    width: 56,
-    height: 56,
+  socialButtonContent: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  socialButtonText: {
+    marginLeft: 12,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#202124',
+  },
+  socialButtonDisabled: {
+    opacity: 0.72,
   },
   registerRow: {
     marginTop: 22,
@@ -972,14 +1130,12 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   guestButton: {
-    marginTop: 16,
-    alignSelf: 'center',
-    height: 44,
-    paddingHorizontal: 22,
+    marginTop: 14,
+    width: '100%',
+    height: 46,
+    paddingHorizontal: 16,
     borderRadius: 22,
-    borderWidth: 1.2,
-    borderColor: 'rgba(184, 134, 62, 0.55)',
-    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#8B4A96',
@@ -988,14 +1144,31 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  guestSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   guestButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  guestIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(138, 75, 148, 0.28)',
+  },
   guestButtonText: {
-    marginLeft: 8,
-    fontSize: 13.5,
+    marginLeft: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: '#4E0C54',
     letterSpacing: 0.2,
