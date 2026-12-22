@@ -11,7 +11,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
 import LocateFixedIcon from 'lucide-react-native/icons/locate-fixed';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
@@ -204,7 +203,6 @@ export default function Checkout({
   onNavigationLockChange,
   onOrderComplete,
 }) {
-  const insets = useSafeAreaInsets();
   const userId = user?.user_id ?? user?.id;
   const addressesKey = addressesCacheKey(userId);
   const [pricing, setPricing] = useState(
@@ -1600,25 +1598,27 @@ export default function Checkout({
             }
             amount={taxAmount}
           />
-          <PriceRow
-            label="Delivery total"
-            amount={deliveryCharge}
-            loading={pricingLoading}
-          />
           {deliveryCharge !== null && pricing.delivery ? (
-            <View className="ml-3 gap-1">
-              <PriceRow label="Base delivery" amount={baseCharge || 0} small />
-              <PriceRow
-                label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
-                amount={distanceCharge || 0}
-                small
-              />
-              <PriceRow
-                label="Express delivery"
-                amount={expressCharge || 0}
-                small
-              />
-            </View>
+            <>
+              <PriceRow label="Delivery total" amount={deliveryCharge} />
+              <View className="ml-3 gap-1">
+                <PriceRow
+                  label="Base delivery"
+                  amount={baseCharge || 0}
+                  small
+                />
+                <PriceRow
+                  label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
+                  amount={distanceCharge || 0}
+                  small
+                />
+                <PriceRow
+                  label="Express delivery"
+                  amount={expressCharge || 0}
+                  small
+                />
+              </View>
+            </>
           ) : null}
           {pricing.tax && taxAmount !== null ? (
             <Text className="text-right text-[10px] leading-4 text-muted">
@@ -1692,10 +1692,7 @@ export default function Checkout({
       ) : null}
           </PageContainer>
         </ScrollView>
-        <View
-          className="border-t border-border bg-surface px-4 pt-3"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-        >
+        <View className="border-t border-border bg-surface px-4 pb-3 pt-3">
           {checkoutStep === 1 ? (
             <Pressable
               accessibilityRole="button"
