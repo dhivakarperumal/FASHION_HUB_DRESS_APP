@@ -781,6 +781,13 @@ export default function Checkout({
           email: address.email,
           contact: address.phone,
         },
+        config: {
+          display: {
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
         notes: { checkout_reference: reference },
         theme: { color: colors.primary },
       });
