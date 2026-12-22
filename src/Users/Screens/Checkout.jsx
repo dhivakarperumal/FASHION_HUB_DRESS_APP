@@ -1325,6 +1325,68 @@ export default function Checkout({
               })}
             </View>
           </View>
+
+          <View className="mt-3 rounded-xl border border-border bg-background p-3">
+            <Text className="text-xs font-extrabold uppercase tracking-wider text-primary">
+              Order summary
+            </Text>
+            <View className="mt-3 gap-2">
+              <PriceRow label="Subtotal" amount={subtotal} />
+              {activeCoupon ? (
+                <PriceRow
+                  label={`Coupon (${activeCoupon.code})`}
+                  amount={-discountAmount}
+                  discount
+                />
+              ) : (
+                <PriceRow label="Coupon" value="No coupon applied" />
+              )}
+              <PriceRow
+                label="Subtotal after coupon"
+                amount={discountedSubtotal}
+              />
+              <PriceRow
+                label={
+                  !pricing.tax
+                    ? 'GST'
+                    : pricing.tax.enabled
+                      ? `GST (${pricing.tax.rate}%, ${pricing.tax.mode === 'Tax Inclusive' ? 'inclusive' : 'exclusive'})`
+                      : 'GST (disabled)'
+                }
+                amount={taxAmount}
+              />
+              {deliveryCharge !== null && pricing.delivery ? (
+                <>
+                  <PriceRow label="Delivery total" amount={deliveryCharge} />
+                  <View className="ml-3 gap-1">
+                    <PriceRow
+                      label="Base delivery"
+                      amount={baseCharge || 0}
+                      small
+                    />
+                    <PriceRow
+                      label={`Distance${distanceKm !== null ? ` (${distanceKm.toFixed(2)} km)` : ''}`}
+                      amount={distanceCharge || 0}
+                      small
+                    />
+                    <PriceRow
+                      label="Express delivery"
+                      amount={expressCharge || 0}
+                      small
+                    />
+                  </View>
+                </>
+              ) : null}
+              <View className="mt-1 border-t border-border pt-3">
+                <PriceRow
+                  label="Order total"
+                  amount={orderTotal}
+                  prominent
+                  loading={pricingLoading}
+                />
+              </View>
+            </View>
+          </View>
         </CheckoutSection>
       ) : null}
 
