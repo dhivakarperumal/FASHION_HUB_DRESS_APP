@@ -641,7 +641,6 @@ function Section({ title, subtitle, Icon, children }) {
       </View>
       <View className="gap-4 p-4">{children}      </View>
       </View>
-    </KeyboardAvoidingView>
   );
 }
 
