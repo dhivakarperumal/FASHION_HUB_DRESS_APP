@@ -92,6 +92,48 @@ function GoogleCircleButton({ onPress, disabled, loading }) {
         disabled && styles.socialButtonDisabled,
       ]}
     >
+      <View style={styles.socialSvgWrap} pointerEvents="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 400 50"
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <LinearGradient id="fhGoogleGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <Stop offset="48%" stopColor="#FFF9EF" stopOpacity="0.96" />
+              <Stop offset="100%" stopColor="#F5E8D1" stopOpacity="0.92" />
+            </LinearGradient>
+            <LinearGradient id="fhGoogleGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#E8D3A5" />
+              <Stop offset="28%" stopColor="#B99A61" />
+              <Stop offset="56%" stopColor="#F1DFB2" />
+              <Stop offset="84%" stopColor="#A9854D" />
+              <Stop offset="100%" stopColor="#D6BC82" />
+            </LinearGradient>
+          </Defs>
+          <Rect
+            x="1"
+            y="1"
+            width="398"
+            height="48"
+            rx="24"
+            fill="url(#fhGoogleGlass)"
+            stroke="url(#fhGoogleGold)"
+            strokeWidth="1.6"
+          />
+          <Rect
+            x="5"
+            y="3"
+            width="390"
+            height="18"
+            rx="9"
+            fill="#FFFFFF"
+            opacity="0.28"
+          />
+        </Svg>
+      </View>
       <View style={styles.socialButtonContent} pointerEvents="none">
         {loading ? (
           <ActivityIndicator color="#4285F4" size="small" />
@@ -973,14 +1015,19 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#D9CFDA',
+    backgroundColor: 'transparent',
     shadowColor: '#8B5C94',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
     elevation: 4,
+  },
+  socialSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   socialButtonContent: {
     flexDirection: 'row',
