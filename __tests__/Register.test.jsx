@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { TextInput } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import Register from '../src/Auth/Register';
 import api from '../src/api';
@@ -117,4 +117,51 @@ test('does not send registration when passwords do not match', async () => {
   expect(alert.props.accessibilityLabel).toBe('Check details');
   expect(JSON.stringify(screen.toJSON())).toContain('Passwords do not match.');
   act(() => screen.unmount());
+});
+
+test('renders matching pill button and expands bottom padding for the keyboard', async () => {
+  const listeners = {};
+  const addListenerSpy = jest.spyOn(Keyboard, 'addListener')
+    .mockImplementation((eventName, handler) => {
+      listeners[eventName] = handler;
+      return { remove: jest.fn() };
+    });
+
+  let screen;
+  await act(() => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Register onBackToLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  const submitButton = screen.root.find(
+    node => node.props.accessibilityLabel === 'Create account',
+  );
+  expect(StyleSheet.flatten(submitButton.props.style)).toEqual(
+    expect.objectContaining({
+      width: '100%',
+      height: 50,
+      borderRadius: 25,
+      backgroundColor: '#560542',
+    }),
+  );
+
+  const fieldIcons = screen.root.findAll(
+    node => node.props.color === '#5A135E' && node.props.size === 19,
+  );
+  expect(fieldIcons).toHaveLength(5);
+
+  const scrollView = screen.root.findByType(ScrollView);
+  const showEvent = listeners.keyboardDidShow ? 'keyboardDidShow' : 'keyboardWillShow';
+  const hideEvent = listeners.keyboardDidHide ? 'keyboardDidHide' : 'keyboardWillHide';
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
+  act(() => listeners[showEvent]({ endCoordinates: { height: 310 } }));
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(342);
+  act(() => listeners[hideEvent]());
+  expect(StyleSheet.flatten(scrollView.props.contentContainerStyle).paddingBottom).toBe(32);
+
+  act(() => screen.unmount());
+  addListenerSpy.mockRestore();
 });
