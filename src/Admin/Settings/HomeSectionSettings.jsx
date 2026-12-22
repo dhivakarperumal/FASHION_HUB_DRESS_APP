@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,6 +16,7 @@ import { colors } from '../../theme/colors';
 import { showToast } from '../../Users/Components/Toast';
 import SettingsFormSkeleton from './SettingsFormSkeleton';
 import useKeyboardBottomPadding from '../../Auth/useKeyboardBottomPadding';
+import useAdminRefresh from '../hooks/useAdminRefresh';
 
 function normalizeSections(sections) {
   if (!Array.isArray(sections)) {
@@ -71,32 +72,48 @@ export default function HomeSectionSettings({ onBack }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    api.get('/home-section-settings')
-      .then(({ data }) => {
-        const normalized = normalizeSections(data);
-        if (active) {
-          setSections(normalized);
-          setSavedSections(normalized);
-          setOrderDrafts(buildOrderDrafts(normalized));
-        }
-      })
-      .catch(requestError => {
-        if (!active) return;
-        console.error('Failed to load home section settings:', requestError);
-        setError(requestError?.message || 'Could not load home section settings.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, [retryKey]);
+  }, []);
+
+  const loadSections = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const { data } = await api.get('/home-section-settings');
+      const normalized = normalizeSections(data);
+      if (mountedRef.current) {
+        setSections(normalized);
+        setSavedSections(normalized);
+        setOrderDrafts(buildOrderDrafts(normalized));
+        setError('');
+      }
+    } catch (requestError) {
+      if (!mountedRef.current) return;
+      console.error('Failed to load home section settings:', requestError);
+      const message = requestError?.message || 'Could not load home section settings.';
+      if (silent) {
+        showToast({ type: 'error', title: 'Refresh failed', message });
+      } else {
+        setError(message);
+      }
+    } finally {
+      if (mountedRef.current && !silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSections();
+  }, [loadSections, retryKey]);
+
+  const refreshControl = useAdminRefresh(() => loadSections({ silent: true }));
 
   const hasOrderChanges = sections.some(
     section => String(orderDrafts[section.id] ?? section.position) !== String(section.position),
@@ -179,6 +196,7 @@ export default function HomeSectionSettings({ onBack }) {
       />
       <ScrollView
         className="flex-1"
+        refreshControl={refreshControl}
         contentContainerClassName="gap-3 px-4"
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom + 112, 128, keyboardBottomPadding),

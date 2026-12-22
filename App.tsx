@@ -51,10 +51,10 @@ import DeliverySettingsScreen from './src/Admin/Settings/DeliverySettings';
 import CodeSettingsScreen from './src/Admin/Settings/CodeSettings';
 import Login from './src/Auth/Login';
 import Register from './src/Auth/Register';
+import AuthSkeleton from './src/Auth/AuthSkeleton';
 import { isAdminRole } from './src/Auth/authRoles';
 import UserApp from './src/Users/UserApp';
 import { clearScreenCache } from './src/Users/utils/screenCache';
-import { SkeletonBlock } from './src/Users/Components/Skeleton';
 import { ToastProvider, showToast } from './src/Users/Components/Toast';
 import Alert, { CustomAlertProvider } from './src/Components/CustomAlert';
 import { clearTokenCache, setTokenCache } from './src/api';
@@ -994,30 +994,7 @@ function AdminApp() {
   };
 
   if (!sessionReady) {
-    return (
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading sign-in"
-        className="flex-1 items-center justify-center bg-background px-5"
-      >
-        <View className="w-full max-w-[440px]">
-          <View className="mb-7 items-center">
-            <SkeletonBlock className="h-[78px] w-[78px] rounded-[24px]" />
-            <SkeletonBlock className="mt-4 h-6 w-40" />
-            <SkeletonBlock className="mt-2 h-4 w-32" />
-          </View>
-          <View className="rounded-[26px] border border-border bg-surface px-5 py-6">
-            <SkeletonBlock className="h-7 w-48" />
-            <SkeletonBlock className="mt-3 h-4 w-3/4" />
-            <SkeletonBlock className="mt-7 h-3 w-36" />
-            <SkeletonBlock className="mt-2 h-[52px] w-full rounded-xl" />
-            <SkeletonBlock className="mt-5 h-3 w-20" />
-            <SkeletonBlock className="mt-2 h-[52px] w-full rounded-xl" />
-            <SkeletonBlock className="mt-5 h-[50px] w-full rounded-xl" />
-          </View>
-        </View>
-      </View>
-    );
+    return <AuthSkeleton variant={authScreen} />;
   }
 
   if ((!user && !guestMode) || (user && route === 'Login')) {

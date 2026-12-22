@@ -355,3 +355,85 @@ test('delivery settings save delivery charges through the web settings endpoint'
     baseCharge: 40,
   });
 });
+
+test('all five settings pages support pull-to-refresh', async () => {
+  const cases = [
+    [
+      <HomeSectionSettings onBack={jest.fn()} />,
+      '/home-section-settings',
+      [{ id: 1, label: 'New Arrivals', position: 1, visible: true }],
+    ],
+    [
+      <TaxSettings onBack={jest.fn()} />,
+      '/tax-settings',
+      { enabled: false, rate: 0, mode: 'Tax Exclusive' },
+    ],
+    [
+      <ReceiptSettings onBack={jest.fn()} />,
+      '/receipt-settings',
+      {
+        shopName: 'Studio',
+        logoUrl: '',
+        address: '',
+        gstNumber: '',
+        phone: '',
+        email: '',
+        footerMessage: '',
+      },
+    ],
+    [
+      <DeliverySettings onBack={jest.fn()} />,
+      '/delivery-settings',
+      {
+        baseCharge: 0,
+        freeDeliveryMinimum: 0,
+        perKmCharge: 0,
+        maxDeliveryDistance: 15,
+        deliveryArea: 'Local',
+        expressDelivery: false,
+        expressCharge: 0,
+        estimatedDelivery: '3-7 business days',
+        storeLatitude: null,
+        storeLongitude: null,
+      },
+    ],
+    [
+      <CodeSettings onBack={jest.fn()} />,
+      '/code-settings',
+      {
+        shopPrefix: 'FH',
+        separator: '-',
+        codes: {
+          product: { prefix: 'DR', digits: 3 },
+          tackOrder: { prefix: 'OR', digits: 4 },
+          billing: { prefix: 'BL', digits: 4 },
+          customer: { prefix: 'CU', digits: 4 },
+          category: { prefix: 'CT', digits: 3 },
+          fabric: { prefix: 'FB', digits: 3 },
+        },
+      },
+    ],
+  ];
+
+  for (const [page, endpoint, responseData] of cases) {
+    api.get.mockReset();
+    api.get.mockResolvedValue({ data: responseData });
+    let screen;
+    await act(async () => {
+      screen = renderScreen(page);
+    });
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenLastCalledWith(endpoint);
+
+    const scrollView = screen.root.findByType(ScrollView);
+    expect(scrollView.props.refreshControl).toBeTruthy();
+
+    await act(async () => {
+      await scrollView.props.refreshControl.props.onRefresh();
+    });
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenLastCalledWith(endpoint);
+
+    act(() => screen.unmount());
+  }
+});
