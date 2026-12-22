@@ -397,6 +397,14 @@ function AdminApp() {
     || isReportsRoute
     || isReviewsRoute;
   const hideTopHeader = hidePageHeading || route === 'Profile' || hasImageHeader;
+  const hideBottomBar =
+    hidePageHeading
+    || route === 'CreateBill'
+    || route === 'HomeSectionSettings'
+    || route === 'TaxSettings'
+    || route === 'ReceiptSettings'
+    || route === 'DeliverySettings'
+    || route === 'CodeSettings';
   const activeRoutePage = route === 'AddProduct' && editingProduct
     ? { title: 'Edit Product', subtitle: 'Update your product listing.' }
     : ROUTES[route] || ROUTES.Dashboard;
@@ -1120,7 +1128,7 @@ function AdminApp() {
           </Pressable>
         </View>
       ) : null}
-      {!hidePageHeading && route !== 'CreateBill' && (
+      {!hideBottomBar && (
         <Bottombar
           activeTab={ACTIVE_TAB_BY_ROUTE[route] || 'More'}
           activeRoute={route}
