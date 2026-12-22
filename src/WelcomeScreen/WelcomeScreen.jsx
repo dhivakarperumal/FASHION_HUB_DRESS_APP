@@ -418,12 +418,7 @@ export default function WelcomeScreen({ onGetStarted }) {
                 })}
               </View>
 
-              <View style={styles.counterGroup}>
-                {!lastSlide ? <Text style={styles.swipeHint}>Swipe</Text> : null}
-                <Text style={styles.stepCounter}>
-                  {`0${activeSlide + 1} / 0${SLIDES.length}`}
-                </Text>
-              </View>
+              {!lastSlide ? <Text style={styles.swipeHint}>Swipe</Text> : null}
             </View>
 
             {lastSlide ? (
@@ -628,22 +623,11 @@ const styles = StyleSheet.create({
     width: 26,
     backgroundColor: '#F2CE74',
   },
-  counterGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   swipeHint: {
     color: 'rgba(255, 244, 224, 0.56)',
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 0.8,
-    marginRight: 10,
-  },
-  stepCounter: {
-    color: 'rgba(244, 221, 167, 0.74)',
-    fontSize: 11.5,
-    fontWeight: '700',
-    letterSpacing: 1.2,
   },
   primaryButton: {
     width: '100%',
