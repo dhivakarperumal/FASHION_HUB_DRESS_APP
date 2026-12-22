@@ -179,6 +179,13 @@ test('renders only Google in the social row and a separate Continue as Guest but
   expect(socialButtons.map(node => node.props.accessibilityLabel)).toEqual([
     'Continue with Google',
   ]);
+  expect(StyleSheet.flatten(socialButtons[0].props.style)).toEqual(
+    expect.objectContaining({
+      width: '100%',
+      height: 50,
+      borderRadius: 25,
+    }),
+  );
 
   const guestButton = screen.root.find(
     node =>
