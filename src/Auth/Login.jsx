@@ -33,7 +33,7 @@ import api, { setTokenCache } from '../api';
 import Alert from '../Components/CustomAlert';
 import AuthBrandHeader from './AuthBrandHeader';
 import useKeyboardBottomPadding from './useKeyboardBottomPadding';
-import { googleAuthError, signInWithGoogle } from '../services/googleAuth';
+import { googleAuthError, signInWithGoogle } from './googleAuth';
 
 const REMEMBERED_IDENTIFIER_KEY = 'fashionhub_remembered_identifier';
 

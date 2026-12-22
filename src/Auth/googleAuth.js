@@ -4,7 +4,7 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { initializeGoogleSignIn as configureGoogleSignIn } from '../config/googleConfig';
+import { initializeGoogleSignIn as configureGoogleSignIn } from './googleConfig';
 
 export function googleAuthError(error) {
   if (isErrorWithCode(error)) {

@@ -10,7 +10,7 @@ import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
 import { CustomAlertProvider } from '../src/Components/CustomAlert';
-import { signInWithGoogle } from '../src/services/googleAuth';
+import { signInWithGoogle } from '../src/Auth/googleAuth';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
@@ -18,7 +18,7 @@ jest.mock('../src/api', () => ({
   setTokenCache: jest.fn(),
 }));
 
-jest.mock('../src/services/googleAuth', () => ({
+jest.mock('../src/Auth/googleAuth', () => ({
   __esModule: true,
   googleAuthError: jest.fn(error => error?.message || 'Google sign-in failed.'),
   signInWithGoogle: jest.fn(),
