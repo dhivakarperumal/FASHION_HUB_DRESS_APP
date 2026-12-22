@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -82,6 +83,7 @@ export default function Register({ onBackToLogin, onRegistered }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const [submitPressed, setSubmitPressed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
   const [submitSize, setSubmitSize] = useState({ width: 0, height: 0 });
 
@@ -109,6 +111,23 @@ export default function Register({ onBackToLogin, onRegistered }) {
 
   const updateField = (field, value) => {
     setForm(current => ({ ...current, [field]: value }));
+  };
+
+  const refreshRegistration = async () => {
+    if (isSubmitting || refreshing) return;
+    setRefreshing(true);
+    setForm({
+      username: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+    });
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setFocusedField(null);
+    await Promise.resolve();
+    setRefreshing(false);
   };
 
   const validateForm = () => {
@@ -228,6 +247,13 @@ export default function Register({ onBackToLogin, onRegistered }) {
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refreshRegistration}
+              enabled={!isSubmitting}
+            />
+          }
         >
           <View style={styles.container}>
             <AuthBrandHeader />

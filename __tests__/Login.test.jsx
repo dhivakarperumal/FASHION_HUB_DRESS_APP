@@ -1,16 +1,33 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Keyboard, ScrollView, StyleSheet } from 'react-native';
+import {
+  Keyboard,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import { expect, jest, test } from '@jest/globals';
 import api from '../src/api';
 import Login from '../src/Auth/Login';
 import { CustomAlertProvider } from '../src/Components/CustomAlert';
+import { signInWithGoogle } from '../src/services/googleAuth';
 
 jest.mock('../src/api', () => ({
   __esModule: true,
   default: { post: jest.fn() },
   setTokenCache: jest.fn(),
 }));
+
+jest.mock('../src/services/googleAuth', () => ({
+  __esModule: true,
+  googleAuthError: jest.fn(error => error?.message || 'Google sign-in failed.'),
+  signInWithGoogle: jest.fn(),
+}));
+
+const serializeRenderer = screen =>
+  JSON.stringify(screen.toJSON(), (key, value) =>
+    key === '_owner' ? undefined : value,
+  );
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -68,10 +85,40 @@ test('login validation uses the branded custom alert dialog', async () => {
 
   const alert = screen.root.find(node => node.props.accessibilityRole === 'alertdialog');
   expect(alert.props.accessibilityLabel).toBe('Sign in required');
-  expect(JSON.stringify(screen.toJSON())).toContain(
+  expect(serializeRenderer(screen)).toContain(
     'Enter your email or mobile number and password to continue.',
   );
   expect(api.post).not.toHaveBeenCalled();
+
+  act(() => screen.unmount());
+});
+
+test('pull-to-refresh resets the sign-in form', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Login onLogin={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  act(() => {
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Password',
+    ).props.onChangeText('secret');
+  });
+
+  const refreshControl = screen.root.findByType(RefreshControl);
+  await act(async () => {
+    await refreshControl.props.onRefresh();
+  });
+
+  expect(
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Password',
+    ).props.value,
+  ).toBe('');
 
   act(() => screen.unmount());
 });
@@ -102,7 +149,7 @@ test('renders the correct field icons and full-width sign-in button', async () =
       backgroundColor: '#560542',
     }),
   );
-  const rendered = JSON.stringify(screen.toJSON());
+  const rendered = serializeRenderer(screen);
   expect(rendered).not.toContain('Forgot Password?');
   expect(rendered).not.toContain('Welcome Back');
   expect(rendered).not.toContain('Sign in with your Fashion Hub account to continue.');
@@ -132,6 +179,14 @@ test('renders only Google in the social row and a separate Continue as Guest but
   expect(socialButtons.map(node => node.props.accessibilityLabel)).toEqual([
     'Continue with Google',
   ]);
+  expect(StyleSheet.flatten(socialButtons[0].props.style)).toEqual(
+    expect.objectContaining({
+      width: '100%',
+      height: 50,
+      borderRadius: 25,
+    }),
+  );
+  expect(serializeRenderer(screen)).toContain('Continue with Google');
 
   const guestButton = screen.root.find(
     node =>
@@ -145,21 +200,35 @@ test('renders only Google in the social row and a separate Continue as Guest but
   act(() => screen.unmount());
 });
 
-test('navigates back to the welcome screen from login', async () => {
-  const onWelcome = jest.fn();
+test('completes Google sign-in through the app session', async () => {
+  const onLogin = jest.fn();
+  const user = { id: 'google-user', name: 'Google User', role: 'user' };
+  const token = 'google-token';
+  signInWithGoogle.mockResolvedValue({ idToken: 'google-id-token' });
+  api.post.mockResolvedValue({ data: { user, token } });
+
   let screen;
   await act(async () => {
     screen = ReactTestRenderer.create(
       <CustomAlertProvider>
-        <Login onLogin={jest.fn()} onWelcome={onWelcome} />
+        <Login onLogin={onLogin} />
       </CustomAlertProvider>,
     );
   });
 
-  act(() => {
-    screen.root.findByProps({ accessibilityLabel: 'Go to welcome screen' }).props.onPress();
+  const googleButton = screen.root.find(
+    node => node.props.accessibilityLabel === 'Continue with Google',
+  );
+  await act(async () => {
+    await googleButton.props.onPress();
   });
-  expect(onWelcome).toHaveBeenCalledTimes(1);
+
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  expect(api.post).toHaveBeenCalledWith('/auth/google-login', {
+    credential: 'google-id-token',
+  });
+  expect(onLogin).toHaveBeenCalledWith(user, token);
+
   act(() => screen.unmount());
 });
 
@@ -210,8 +279,8 @@ test('keeps the Fashion Hub logo at a compact explicit size', async () => {
   expect(logo.props.style).toEqual(
     expect.objectContaining({ width: 118, height: 116 }),
   );
-  expect(JSON.stringify(screen.toJSON())).toContain('FASHION');
-  expect(JSON.stringify(screen.toJSON())).toContain('HUB');
+  expect(serializeRenderer(screen)).toContain('FASHION');
+  expect(serializeRenderer(screen)).toContain('HUB');
 
   act(() => screen.unmount());
 });

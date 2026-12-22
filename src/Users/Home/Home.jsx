@@ -183,7 +183,7 @@ export default function Home({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="pb-28 pt-5"
+      contentContainerClassName="pb-36 pt-5"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={refreshHome} />

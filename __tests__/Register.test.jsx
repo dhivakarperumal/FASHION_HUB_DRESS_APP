@@ -1,6 +1,12 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Keyboard, ScrollView, StyleSheet, TextInput } from 'react-native';
+import {
+  Keyboard,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+} from 'react-native';
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import Register from '../src/Auth/Register';
 import api from '../src/api';
@@ -10,6 +16,11 @@ jest.mock('../src/api', () => ({
   __esModule: true,
   default: { post: jest.fn() },
 }));
+
+const serializeRenderer = screen =>
+  JSON.stringify(screen.toJSON(), (key, value) =>
+    key === '_owner' ? undefined : value,
+  );
 
 jest.mock('lucide-react-native/icons/arrow-right', () => ({
   __esModule: true,
@@ -103,6 +114,7 @@ test('does not send registration when passwords do not match', async () => {
       </CustomAlertProvider>,
     );
   });
+
   fillValidForm(screen, 'Different123');
 
   await act(async () => {
@@ -115,7 +127,37 @@ test('does not send registration when passwords do not match', async () => {
   expect(api.post).not.toHaveBeenCalled();
   const alert = screen.root.find(node => node.props.accessibilityRole === 'alertdialog');
   expect(alert.props.accessibilityLabel).toBe('Check details');
-  expect(JSON.stringify(screen.toJSON())).toContain('Passwords do not match.');
+  expect(serializeRenderer(screen)).toContain('Passwords do not match.');
+  act(() => screen.unmount());
+});
+
+test('pull-to-refresh resets the registration form', async () => {
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CustomAlertProvider>
+        <Register onBackToLogin={jest.fn()} onRegistered={jest.fn()} />
+      </CustomAlertProvider>,
+    );
+  });
+
+  act(() => {
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Full name',
+    ).props.onChangeText('Test User');
+  });
+
+  const refreshControl = screen.root.findByType(RefreshControl);
+  await act(async () => {
+    await refreshControl.props.onRefresh();
+  });
+
+  expect(
+    screen.root.find(
+      node => node.props.accessibilityLabel === 'Full name',
+    ).props.value,
+  ).toBe('');
+
   act(() => screen.unmount());
 });
 
