@@ -144,8 +144,8 @@ test('highlights the active account tab and swaps password and track-order posit
   );
   const quickLinkTabs = tabs.slice(0, 4);
   expect(quickLinkTabs[0].props.accessibilityState.selected).toBe(true);
-  expect(quickLinkTabs[0].props.className).toContain('bg-[#FFF7E8]');
-  expect(quickLinkTabs[0].props.className).toContain('border-secondary');
+  expect(quickLinkTabs[0].props.className).toContain('bg-primary/10');
+  expect(quickLinkTabs[0].props.className).toContain('border-primary');
   expect(quickLinkTabs[1].props.className).toContain('border-secondary-light');
   expect(quickLinkTabs[2].props.className).toContain('border-secondary-light');
   expect(quickLinkTabs[3].props.className).toContain('border-secondary-light');

@@ -369,7 +369,7 @@ export default function Account({
                 onPress={() => selectSection(id)}
                 className={`min-h-[82px] min-w-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border px-1 py-3 ${
                   selected
-                    ? 'border-secondary bg-[#FFF7E8] shadow-md'
+                    ? 'border-primary bg-primary/10 shadow-md'
                     : 'border-secondary-light bg-surface shadow-sm'
                 }`}
               >
