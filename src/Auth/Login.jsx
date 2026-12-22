@@ -75,18 +75,19 @@ function CheckMarkIcon() {
 }
 
 function GoogleCircleButton({ onPress }) {
+  const [pressed, setPressed] = useState(false);
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Continue with Google"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.socialButton,
-        pressed && styles.buttonPressed,
-      ]}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[styles.socialButton, pressed && styles.buttonPressed]}
     >
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg width={54} height={54} viewBox="0 0 54 54">
+      <View style={styles.socialSvgWrap} pointerEvents="none">
+        <Svg width={56} height={56} viewBox="0 0 56 56">
           <Defs>
             <RadialGradient id="fhGoogleFill" cx="38%" cy="28%" r="72%">
               <Stop offset="0%" stopColor="#FFFFFF" />
@@ -102,16 +103,18 @@ function GoogleCircleButton({ onPress }) {
             </LinearGradient>
           </Defs>
           <Circle
-            cx="27"
-            cy="27"
-            r="25.2"
+            cx="28"
+            cy="28"
+            r="26.2"
             fill="url(#fhGoogleFill)"
             stroke="url(#fhGoogleRim)"
             strokeWidth="1.6"
           />
         </Svg>
       </View>
-      <GoogleIcon />
+      <View style={styles.socialIconCenter} pointerEvents="none">
+        <GoogleIcon />
+      </View>
     </Pressable>
   );
 }
@@ -119,32 +122,34 @@ function GoogleCircleButton({ onPress }) {
 function IconBadge({ children, idSuffix }) {
   return (
     <View style={styles.fieldIconBadge}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg width={42} height={42} viewBox="0 0 42 42">
+      <View style={styles.badgeSvgWrap} pointerEvents="none">
+        <Svg width={38} height={38} viewBox="0 0 38 38">
           <Defs>
             <LinearGradient id={`fhBadgeBg${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-              <Stop offset="55%" stopColor="#F5E6F9" stopOpacity="0.92" />
-              <Stop offset="100%" stopColor="#EAD3F2" stopOpacity="0.94" />
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <Stop offset="55%" stopColor="#F5E6F9" stopOpacity="0.94" />
+              <Stop offset="100%" stopColor="#E8D0F1" stopOpacity="0.96" />
             </LinearGradient>
             <LinearGradient id={`fhBadgeRim${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-              <Stop offset="100%" stopColor="#D3AEDF" stopOpacity="0.72" />
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+              <Stop offset="100%" stopColor="#D2ACE0" stopOpacity="0.72" />
             </LinearGradient>
           </Defs>
           <Rect
-            x="0.75"
-            y="0.75"
-            width="40.5"
-            height="40.5"
-            rx="12"
+            x="0.7"
+            y="0.7"
+            width="36.6"
+            height="36.6"
+            rx="18.3"
             fill={`url(#fhBadgeBg${idSuffix})`}
             stroke={`url(#fhBadgeRim${idSuffix})`}
-            strokeWidth="1.2"
+            strokeWidth="1.1"
           />
         </Svg>
       </View>
-      {children}
+      <View style={styles.badgeIconCenter} pointerEvents="none">
+        {children}
+      </View>
     </View>
   );
 }
@@ -164,6 +169,7 @@ export default function Login({
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+  const [signInPressed, setSignInPressed] = useState(false);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
   const [signInSize, setSignInSize] = useState({ width: 0, height: 0 });
 
@@ -224,12 +230,6 @@ export default function Login({
       active = false;
     };
   }, [initialIdentifier]);
-
-  const handleForgotPassword = () => {
-    const message =
-      'Contact Fashion Hub studio support or your administrator to reset your password.';
-    Alert.alert('Password reset', message);
-  };
 
   const handleGoogleSignIn = () => {
     Alert.alert(
@@ -435,18 +435,16 @@ export default function Login({
                   </Text>
 
                   <View style={styles.fieldGroup}>
-                    <View style={styles.labelRow}>
-                      <IconBadge idSuffix="Email">
-                        <MailIcon color="#5A135E" size={20} strokeWidth={1.9} />
-                      </IconBadge>
-                      <Text style={styles.fieldLabel}>Email or Mobile Number</Text>
-                    </View>
+                    <Text style={styles.fieldLabel}>Email or Mobile Number</Text>
                     <View
                       style={[
                         styles.inputPill,
                         focusedField === 'identifier' && styles.inputPillFocused,
                       ]}
                     >
+                      <IconBadge idSuffix="Email">
+                        <MailIcon color="#5A135E" size={19} strokeWidth={1.9} />
+                      </IconBadge>
                       <TextInput
                         accessibilityLabel="Email or mobile number"
                         autoCapitalize="none"
@@ -466,31 +464,16 @@ export default function Login({
                   </View>
 
                   <View style={styles.fieldGroup}>
-                    <View style={styles.labelRowBetween}>
-                      <View style={styles.labelRowLeft}>
-                        <IconBadge idSuffix="Lock">
-                          <LockKeyholeIcon color="#5A135E" size={20} strokeWidth={1.9} />
-                        </IconBadge>
-                        <Text style={styles.fieldLabel}>Password</Text>
-                      </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={handleForgotPassword}
-                        hitSlop={6}
-                        style={({ pressed }) => [
-                          styles.forgotButton,
-                          pressed && styles.pressedFade,
-                        ]}
-                      >
-                        <Text style={styles.forgotText}>Forgot Password?</Text>
-                      </Pressable>
-                    </View>
+                    <Text style={styles.fieldLabel}>Password</Text>
                     <View
                       style={[
                         styles.inputPill,
                         focusedField === 'password' && styles.inputPillFocused,
                       ]}
                     >
+                      <IconBadge idSuffix="Lock">
+                        <LockKeyholeIcon color="#5A135E" size={19} strokeWidth={1.9} />
+                      </IconBadge>
                       <TextInput
                         accessibilityLabel="Password"
                         autoCapitalize="none"
@@ -511,10 +494,7 @@ export default function Login({
                         accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                         onPress={() => setShowPassword((visible) => !visible)}
                         hitSlop={8}
-                        style={({ pressed }) => [
-                          styles.eyeButton,
-                          pressed && styles.pressedFade,
-                        ]}
+                        style={styles.eyeButton}
                       >
                         {showPassword ? (
                           <EyeIcon color="#470A4D" size={20} strokeWidth={2} />
@@ -529,20 +509,19 @@ export default function Login({
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: rememberMe }}
                     onPress={() => setRememberMe((remembered) => !remembered)}
-                    style={({ pressed }) => [
-                      styles.rememberRow,
-                      pressed && styles.pressedFade,
-                    ]}
+                    style={styles.rememberPressable}
                   >
-                    <View
-                      style={[
-                        styles.checkbox,
-                        rememberMe ? styles.checkboxChecked : styles.checkboxUnchecked,
-                      ]}
-                    >
-                      {rememberMe ? <CheckMarkIcon /> : null}
+                    <View style={styles.rememberRow}>
+                      <View
+                        style={[
+                          styles.checkbox,
+                          rememberMe ? styles.checkboxChecked : styles.checkboxUnchecked,
+                        ]}
+                      >
+                        {rememberMe ? <CheckMarkIcon /> : null}
+                      </View>
+                      <Text style={styles.rememberText}>Remember me</Text>
                     </View>
-                    <Text style={styles.rememberText}>Remember me</Text>
                   </Pressable>
 
                   <Pressable
@@ -550,16 +529,18 @@ export default function Login({
                     accessibilityLabel="Sign in"
                     disabled={isSubmitting}
                     onPress={handleSubmit}
+                    onPressIn={() => setSignInPressed(true)}
+                    onPressOut={() => setSignInPressed(false)}
                     onLayout={handleSignInLayout}
-                    style={({ pressed }) => [
+                    style={[
                       styles.signInOuter,
                       !hasBtnSize && styles.signInFallbackBorder,
                       isSubmitting && styles.signInDisabled,
-                      pressed && styles.buttonPressed,
+                      signInPressed && styles.buttonPressed,
                     ]}
                   >
                     {hasBtnSize ? (
-                      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                      <View style={styles.signInSvgWrap} pointerEvents="none">
                         <Svg
                           width={btnW}
                           height={btnH}
@@ -668,18 +649,17 @@ export default function Login({
                         accessibilityRole="button"
                         onPress={onRegister}
                         hitSlop={6}
-                        style={({ pressed }) => [
-                          styles.registerLinkButton,
-                          pressed && styles.pressedFade,
-                        ]}
+                        style={styles.registerLinkPressable}
                       >
-                        <Text style={styles.registerLinkText}>Create Account</Text>
-                        <ArrowRightIcon
-                          color="#4A054D"
-                          size={16}
-                          strokeWidth={2.4}
-                          style={styles.registerArrow}
-                        />
+                        <View style={styles.registerLinkContent}>
+                          <Text style={styles.registerLinkText}>Create Account</Text>
+                          <ArrowRightIcon
+                            color="#4A054D"
+                            size={16}
+                            strokeWidth={2.4}
+                            style={styles.registerArrow}
+                          />
+                        </View>
                       </Pressable>
                     </View>
                   ) : null}
@@ -731,13 +711,13 @@ const styles = StyleSheet.create({
   cardInner: {
     paddingHorizontal: 22,
     paddingTop: 24,
-    paddingBottom: 22,
+    paddingBottom: 24,
   },
   welcomeTitle: {
     fontFamily: SERIF_FONT,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '700',
-    lineHeight: 36,
+    lineHeight: 34,
     color: '#310035',
     letterSpacing: -0.2,
   },
@@ -751,67 +731,54 @@ const styles = StyleSheet.create({
   fieldGroup: {
     marginTop: 18,
   },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  labelRowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    zIndex: 2,
-  },
-  labelRowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  fieldIconBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F6EAF9',
-    shadowColor: '#8D4D9A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
-    elevation: 3,
-    zIndex: 3,
-  },
   fieldLabel: {
-    marginLeft: 10,
-    marginBottom: 14,
+    marginLeft: 6,
+    marginBottom: 7,
     fontSize: 13,
     fontWeight: '700',
     color: '#3F1045',
   },
-  forgotButton: {
-    marginBottom: 14,
-    paddingVertical: 2,
-  },
-  forgotText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#691373',
-  },
   inputPill: {
-    marginTop: -20,
-    height: 48,
-    zIndex: 1,
+    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: 'rgba(138, 102, 148, 0.5)',
-    backgroundColor: 'rgba(255, 255, 255, 0.56)',
-    paddingLeft: 52,
+    backgroundColor: 'rgba(255, 255, 255, 0.62)',
+    paddingLeft: 6,
     paddingRight: 10,
   },
   inputPillFocused: {
     borderColor: '#7A1A78',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  fieldIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5E8F9',
+    marginRight: 10,
+    shadowColor: '#8D4D9A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  badgeSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 38,
+    height: 38,
+  },
+  badgeIconCenter: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   textInput: {
     flex: 1,
@@ -829,12 +796,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginLeft: 4,
   },
-  rememberRow: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+  rememberPressable: {
+    marginTop: 16,
     alignSelf: 'flex-start',
     paddingVertical: 4,
+  },
+  rememberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   checkbox: {
     width: 21,
@@ -849,7 +818,7 @@ const styles = StyleSheet.create({
     borderColor: '#691071',
   },
   checkboxUnchecked: {
-    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
     borderWidth: 1.5,
     borderColor: '#9A6EA3',
   },
@@ -860,10 +829,10 @@ const styles = StyleSheet.create({
     color: '#6B1371',
   },
   signInOuter: {
-    marginTop: 14,
+    marginTop: 18,
     width: '100%',
-    height: 54,
-    borderRadius: 27,
+    height: 58,
+    borderRadius: 29,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#560542',
@@ -872,6 +841,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.36,
     shadowRadius: 14,
     elevation: 7,
+  },
+  signInSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   signInFallbackBorder: {
     borderWidth: 2,
@@ -901,7 +877,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   dividerRow: {
-    marginTop: 18,
+    marginTop: 22,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -917,15 +893,15 @@ const styles = StyleSheet.create({
     color: '#3F1A45',
   },
   socialRow: {
-    marginTop: 14,
+    marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
   socialButton: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
@@ -935,8 +911,21 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
+  socialSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 56,
+    height: 56,
+  },
+  socialIconCenter: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   registerRow: {
-    marginTop: 18,
+    marginTop: 22,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -946,11 +935,13 @@ const styles = StyleSheet.create({
     color: '#2D1B30',
     fontWeight: '400',
   },
-  registerLinkButton: {
+  registerLinkPressable: {
     marginLeft: 6,
+    paddingVertical: 2,
+  },
+  registerLinkContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 2,
   },
   registerLinkText: {
     fontSize: 13.5,
@@ -963,8 +954,5 @@ const styles = StyleSheet.create({
   buttonPressed: {
     opacity: 0.88,
     transform: [{ scale: 0.985 }],
-  },
-  pressedFade: {
-    opacity: 0.72,
   },
 });

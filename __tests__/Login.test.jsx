@@ -83,24 +83,22 @@ test('renders the correct field icons and full-width sign-in button', async () =
   });
 
   const fieldIcons = screen.root.findAll(
-    node => node.props.color === '#5A135E' && node.props.size === 20,
+    node => node.props.color === '#5A135E' && node.props.size === 19,
   );
   expect(fieldIcons).toHaveLength(2);
 
   const signInButton = screen.root.find(
     node => node.props.accessibilityLabel === 'Sign in',
   );
-  const signInStyles = signInButton.props.style({ pressed: false });
-  expect(signInStyles).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        width: '100%',
-        height: 54,
-        borderRadius: 27,
-        backgroundColor: '#560542',
-      }),
-    ]),
+  expect(StyleSheet.flatten(signInButton.props.style)).toEqual(
+    expect.objectContaining({
+      width: '100%',
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: '#560542',
+    }),
   );
+  expect(JSON.stringify(screen.toJSON())).not.toContain('Forgot Password?');
 
   act(() => screen.unmount());
 });
@@ -171,7 +169,7 @@ test('keeps the Fashion Hub logo at a compact explicit size', async () => {
     node => node.props.accessibilityLabel === 'Fashion Hub logo',
   );
   expect(logo.props.style).toEqual(
-    expect.objectContaining({ width: 126, height: 122 }),
+    expect.objectContaining({ width: 118, height: 116 }),
   );
   expect(JSON.stringify(screen.toJSON())).toContain('FASHION');
   expect(JSON.stringify(screen.toJSON())).toContain('HUB');
