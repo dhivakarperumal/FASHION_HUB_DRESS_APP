@@ -263,7 +263,7 @@ test('increases scroll padding when the keyboard opens', async () => {
   addListenerSpy.mockRestore();
 });
 
-test('keeps the Fashion Hub logo at a compact explicit size', async () => {
+test('uses the Fashion Hub PNG logo at a compact explicit size', async () => {
   let screen;
   await act(async () => {
     screen = ReactTestRenderer.create(
@@ -279,8 +279,8 @@ test('keeps the Fashion Hub logo at a compact explicit size', async () => {
   expect(logo.props.style).toEqual(
     expect.objectContaining({ width: 118, height: 116 }),
   );
-  expect(serializeRenderer(screen)).toContain('FASHION');
-  expect(serializeRenderer(screen)).toContain('HUB');
+  expect(logo.props.source).toBeTruthy();
+  expect(logo.props.resizeMode).toBe('contain');
 
   act(() => screen.unmount());
 });
