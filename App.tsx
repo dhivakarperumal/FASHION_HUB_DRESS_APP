@@ -1047,7 +1047,6 @@ function AdminApp() {
           setAuthIdentifier('');
           setAuthScreen('register');
         }}
-        onWelcome={() => setShowWelcome(true)}
         storageError={sessionError}
         notice={authNotice}
         initialIdentifier={authIdentifier}
