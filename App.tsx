@@ -1025,12 +1025,7 @@ function AdminApp() {
   }
 
   if (showWelcome && !user) {
-    return (
-      <WelcomeScreen
-        onGetStarted={() => continueFromWelcome()}
-        onContinueAsGuest={() => continueFromWelcome(true)}
-      />
-    );
+    return <WelcomeScreen onGetStarted={() => continueFromWelcome(true)} />;
   }
 
   if ((!user && !guestMode) || (user && route === 'Login')) {
