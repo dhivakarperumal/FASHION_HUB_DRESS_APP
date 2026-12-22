@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Modal,
   Pressable,
@@ -46,6 +47,7 @@ export default function ProductQuickView({
   onOpenProduct,
   onAddToCart,
   onBuyNow,
+  isAddingToCart = false,
 }) {
   const insets = useSafeAreaInsets();
   const [variantIndex, setVariantIndex] = useState(0);
@@ -54,7 +56,9 @@ export default function ProductQuickView({
   const [imageIndex, setImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitAction, setSubmitAction] = useState('');
   const [submitError, setSubmitError] = useState('');
+  const busy = submitting || isAddingToCart;
   const productId = getProductId(product);
 
   const variants = useMemo(() => getProductVariants(product), [product]);
@@ -79,6 +83,7 @@ export default function ProductQuickView({
     setQuantity(1);
     setImageIndex(0);
     setImageFailed(false);
+    setSubmitAction('');
     setSubmitError('');
   }, [visible, productId]);
 
@@ -91,10 +96,11 @@ export default function ProductQuickView({
   };
 
   const submit = async action => {
-    if (stock === 0 || submitting) return;
+    if (stock === 0 || busy) return;
     const handler = action === 'buy' ? onBuyNow : onAddToCart;
     if (!handler) return;
     setSubmitting(true);
+    setSubmitAction(action);
     setSubmitError('');
     try {
       const succeeded = await handler(product, variant, size, safeQuantity);
@@ -109,6 +115,7 @@ export default function ProductQuickView({
       );
     } finally {
       setSubmitting(false);
+      setSubmitAction('');
     }
   };
 
@@ -322,43 +329,53 @@ export default function ProductQuickView({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add selected product option to cart"
-              accessibilityState={{ disabled: stock === 0 || submitting }}
-              disabled={stock === 0 || submitting}
+              accessibilityState={{ disabled: stock === 0 || busy, busy: busy && submitAction !== 'buy' }}
+              disabled={stock === 0 || busy}
               onPress={() => submit('add')}
               className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 ${
                 stock === 0 ? 'bg-border' : 'bg-primary'
-              }`}
+              } ${busy ? 'opacity-80' : ''}`}
             >
-              <ShoppingCartIcon color={stock === 0 ? '#806F76' : '#FFFFFF'} size={15} />
+              {busy && submitAction !== 'buy' ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <ShoppingCartIcon color={stock === 0 ? '#806F76' : '#FFFFFF'} size={15} />
+              )}
               <Text
+                numberOfLines={1}
                 className={`text-xs font-bold ${
                   stock === 0 ? 'text-muted' : 'text-surface'
                 }`}
               >
-                Add to Cart
+                {busy && submitAction !== 'buy' ? 'Adding to Cart…' : 'Add to Cart'}
               </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Buy selected product option now"
-              accessibilityState={{ disabled: stock === 0 || submitting }}
-              disabled={stock === 0 || submitting}
+              accessibilityState={{ disabled: stock === 0 || busy, busy: busy && submitAction === 'buy' }}
+              disabled={stock === 0 || busy}
               onPress={() => submit('buy')}
               className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 ${
                 stock === 0 ? 'bg-border' : 'bg-secondary'
-              }`}
+              } ${busy ? 'opacity-80' : ''}`}
             >
-              <ZapIcon
-                color={stock === 0 ? '#806F76' : '#4A1730'}
-                fill={stock === 0 ? 'transparent' : '#4A1730'}
-                size={15}
-              />
+              {busy && submitAction === 'buy' ? (
+                <ActivityIndicator color="#4A1730" size="small" />
+              ) : (
+                <ZapIcon
+                  color={stock === 0 ? '#806F76' : '#4A1730'}
+                  fill={stock === 0 ? 'transparent' : '#4A1730'}
+                  size={15}
+                />
+              )}
               <Text
+                numberOfLines={1}
                 className={`text-xs font-bold ${
                   stock === 0 ? 'text-muted' : 'text-primary-dark'
                 }`}
               >
-                Buy Now
+                {busy && submitAction === 'buy' ? 'Adding to Cart…' : 'Buy Now'}
               </Text>
             </Pressable>
           </View>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import ShirtIcon from 'lucide-react-native/icons/shirt';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
@@ -19,11 +19,15 @@ export default function ProductCard({
   onOpenProduct,
   onToggleWishlist,
   isWishlisted = false,
+  isWishlistPending = false,
+  isAddingToCart = false,
   isDuplicate = false,
   style,
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [quickViewVisible, setQuickViewVisible] = useState(false);
+  const [localWishlistPending, setLocalWishlistPending] = useState(false);
+  const wishlistBusy = isWishlistPending || localWishlistPending;
   const imageUri = getProductImageUri(product);
   const stock = getAvailableStock(product);
   const isOutOfStock = stock !== null && stock <= 0;
@@ -32,6 +36,16 @@ export default function ProductCard({
   const discount =
     mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const rating = Number(product?.rating ?? product?.ratings);
+
+  const handleToggleWishlist = async () => {
+    if (!onToggleWishlist || wishlistBusy) return;
+    setLocalWishlistPending(true);
+    try {
+      await onToggleWishlist(product);
+    } finally {
+      setLocalWishlistPending(false);
+    }
+  };
 
   return (
     <View
@@ -78,25 +92,49 @@ export default function ProductCard({
           </View>
         ) : null}
         {onToggleWishlist ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              isWishlisted
-                ? `Remove ${product?.name || 'item'} from wishlist`
-                : `Add ${product?.name || 'item'} to wishlist`
-            }
-            accessibilityState={{ selected: isWishlisted }}
-            onPress={() => onToggleWishlist(product)}
-            className={`absolute right-2.5 top-2.5 h-8 w-8 items-center justify-center rounded-full shadow-sm ${
-              isWishlisted ? 'bg-primary' : 'bg-surface/90'
-            }`}
-          >
-            <HeartIcon
-              color={isWishlisted ? '#FFFFFF' : '#4A1730'}
-              fill={isWishlisted ? '#FFFFFF' : 'transparent'}
-              size={15}
-            />
-          </Pressable>
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                wishlistBusy
+                  ? isWishlisted
+                    ? `Removing ${product?.name || 'item'} from wishlist`
+                    : `Adding ${product?.name || 'item'} to wishlist`
+                  : isWishlisted
+                    ? `Remove ${product?.name || 'item'} from wishlist`
+                    : `Add ${product?.name || 'item'} to wishlist`
+              }
+              accessibilityState={{ selected: isWishlisted, busy: wishlistBusy, disabled: wishlistBusy }}
+              disabled={wishlistBusy}
+              onPress={handleToggleWishlist}
+              className={`absolute right-2.5 top-2.5 h-8 w-8 items-center justify-center rounded-full shadow-sm ${
+                isWishlisted ? 'bg-primary' : 'bg-surface/90'
+              }`}
+            >
+              {wishlistBusy ? (
+                <ActivityIndicator
+                  color={isWishlisted ? '#FFFFFF' : '#7A284E'}
+                  size="small"
+                />
+              ) : (
+                <HeartIcon
+                  color={isWishlisted ? '#FFFFFF' : '#4A1730'}
+                  fill={isWishlisted ? '#FFFFFF' : 'transparent'}
+                  size={15}
+                />
+              )}
+            </Pressable>
+            {wishlistBusy ? (
+              <View className="absolute bottom-2 left-2 right-2 items-center">
+                <View className="flex-row items-center gap-1.5 rounded-full bg-primary-dark/90 px-2.5 py-1">
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <Text numberOfLines={1} className="text-[9px] font-bold text-surface">
+                    {isWishlisted ? 'Removing from wishlist…' : 'Adding to wishlist…'}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+          </>
         ) : null}
       </View>
       <View className="p-3">
@@ -156,24 +194,32 @@ export default function ProductCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Add ${product?.name || 'item'} to cart`}
-            accessibilityState={{ disabled: isOutOfStock }}
-            disabled={isOutOfStock}
+            accessibilityState={{ disabled: isOutOfStock || isAddingToCart, busy: isAddingToCart }}
+            disabled={isOutOfStock || isAddingToCart}
             onPress={() => setQuickViewVisible(true)}
             className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg px-1 ${
               isOutOfStock ? 'bg-border' : 'bg-primary'
-            }`}
+            } ${isAddingToCart ? 'opacity-80' : ''}`}
           >
-            <ShoppingCartIcon
-              color={isOutOfStock ? '#806F76' : '#FFFFFF'}
-              size={12}
-            />
+            {isAddingToCart ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <ShoppingCartIcon
+                color={isOutOfStock ? '#806F76' : '#FFFFFF'}
+                size={12}
+              />
+            )}
             <Text
               numberOfLines={1}
               className={`text-[9px] font-bold ${
                 isOutOfStock ? 'text-muted' : 'text-surface'
               }`}
             >
-              {isOutOfStock ? 'Unavailable' : 'Add to Cart'}
+              {isOutOfStock
+                ? 'Unavailable'
+                : isAddingToCart
+                  ? 'Adding…'
+                  : 'Add to Cart'}
             </Text>
           </Pressable>
           <Pressable
@@ -210,6 +256,7 @@ export default function ProductCard({
           onOpenProduct={onOpenProduct}
           onAddToCart={onAddToCart}
           onBuyNow={onBuyNow}
+          isAddingToCart={isAddingToCart}
         />
       ) : null}
     </View>

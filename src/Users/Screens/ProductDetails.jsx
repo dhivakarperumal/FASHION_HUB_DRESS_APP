@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -75,6 +76,8 @@ export default function ProductDetails({
   onBuyNow,
   onToggleWishlist,
   isWishlisted = false,
+  isWishlistPending = false,
+  isAddingToCart = false,
 }) {
   const productId = getProductId(initialProduct);
   const detailKey = productDetailCacheKey(productId);
@@ -99,7 +102,11 @@ export default function ProductDetails({
   const [imageIndex, setImageIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState('');
+  const [localWishlistPending, setLocalWishlistPending] = useState(false);
   const refreshRequests = useRef({ token: 0, pending: new Set() });
+  const cartBusy = Boolean(submittingAction) || isAddingToCart;
+  const wishlistBusy = isWishlistPending || localWishlistPending;
 
   const finishRefresh = useCallback((token, section) => {
     const request = refreshRequests.current;
@@ -260,10 +267,26 @@ export default function ProductDetails({
     setImageFailed(false);
   };
 
-  const handleAction = action => {
-    if (stock === 0) return;
+  const handleAction = async action => {
+    if (stock === 0 || cartBusy) return;
     const handler = action === 'buy' ? onBuyNow : onAddToCart;
-    handler?.(product, variant, size, safeQuantity);
+    if (!handler) return;
+    setSubmittingAction(action);
+    try {
+      await handler(product, variant, size, safeQuantity);
+    } finally {
+      setSubmittingAction('');
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    if (!onToggleWishlist || wishlistBusy) return;
+    setLocalWishlistPending(true);
+    try {
+      await onToggleWishlist(product);
+    } finally {
+      setLocalWishlistPending(false);
+    }
   };
 
   if (!product) {
@@ -449,67 +472,113 @@ export default function ProductDetails({
         <View className="mt-5 flex-row gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: stock === 0 }}
-            disabled={stock === 0}
+            accessibilityState={{
+              disabled: stock === 0 || cartBusy,
+              busy: cartBusy && submittingAction !== 'buy',
+            }}
+            disabled={stock === 0 || cartBusy}
             onPress={() => handleAction('add')}
-            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-2 ${
+            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2 ${
               stock === 0 ? 'bg-border' : 'bg-primary'
-            }`}
+            } ${cartBusy ? 'opacity-80' : ''}`}
           >
-            <ShoppingCartIcon
-              color={stock === 0 ? '#806F76' : '#FFFFFF'}
-              size={15}
-            />
+            {cartBusy && submittingAction !== 'buy' ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <ShoppingCartIcon
+                color={stock === 0 ? '#806F76' : '#FFFFFF'}
+                size={15}
+              />
+            )}
             <Text
+              numberOfLines={1}
               className={`text-xs font-bold ${
                 stock === 0 ? 'text-muted' : 'text-surface'
               }`}
             >
-              Add to Cart
+              {cartBusy && submittingAction !== 'buy'
+                ? 'Adding to Cart…'
+                : 'Add to Cart'}
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: stock === 0 }}
-            disabled={stock === 0}
+            accessibilityState={{
+              disabled: stock === 0 || cartBusy,
+              busy: cartBusy && submittingAction === 'buy',
+            }}
+            disabled={stock === 0 || cartBusy}
             onPress={() => handleAction('buy')}
-            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1 rounded-full px-2 ${
+            className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2 ${
               stock === 0 ? 'bg-border' : 'bg-secondary'
-            }`}
+            } ${cartBusy ? 'opacity-80' : ''}`}
           >
-            <ZapIcon
-              color={stock === 0 ? '#806F76' : '#4A1730'}
-              fill={stock === 0 ? 'transparent' : '#4A1730'}
-              size={15}
-            />
+            {cartBusy && submittingAction === 'buy' ? (
+              <ActivityIndicator color="#4A1730" size="small" />
+            ) : (
+              <ZapIcon
+                color={stock === 0 ? '#806F76' : '#4A1730'}
+                fill={stock === 0 ? 'transparent' : '#4A1730'}
+                size={15}
+              />
+            )}
             <Text
+              numberOfLines={1}
               className={`text-xs font-bold ${
                 stock === 0 ? 'text-muted' : 'text-primary-dark'
               }`}
             >
-              Buy Now
+              {cartBusy && submittingAction === 'buy'
+                ? 'Adding to Cart…'
+                : 'Buy Now'}
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              isWishlisted
-                ? 'Remove product from wishlist'
-                : 'Add product to wishlist'
+              wishlistBusy
+                ? isWishlisted
+                  ? 'Removing product from wishlist'
+                  : 'Adding product to wishlist'
+                : isWishlisted
+                  ? 'Remove product from wishlist'
+                  : 'Add product to wishlist'
             }
-            accessibilityState={{ selected: isWishlisted }}
-            onPress={() => onToggleWishlist?.(product)}
+            accessibilityState={{
+              selected: isWishlisted,
+              busy: wishlistBusy,
+              disabled: wishlistBusy,
+            }}
+            disabled={wishlistBusy}
+            onPress={handleToggleWishlist}
             className={`h-11 w-11 items-center justify-center rounded-full border border-secondary ${
               isWishlisted ? 'bg-primary' : 'bg-surface'
             }`}
           >
-            <HeartIcon
-              color={isWishlisted ? '#FFFFFF' : '#7A284E'}
-              fill={isWishlisted ? '#FFFFFF' : 'transparent'}
-              size={18}
-            />
+            {wishlistBusy ? (
+              <ActivityIndicator
+                color={isWishlisted ? '#FFFFFF' : '#7A284E'}
+                size="small"
+              />
+            ) : (
+              <HeartIcon
+                color={isWishlisted ? '#FFFFFF' : '#7A284E'}
+                fill={isWishlisted ? '#FFFFFF' : 'transparent'}
+                size={18}
+              />
+            )}
           </Pressable>
         </View>
+        {wishlistBusy ? (
+          <View className="mt-2.5 flex-row items-center justify-end gap-1.5">
+            <ActivityIndicator color="#7A284E" size="small" />
+            <Text className="text-xs font-semibold text-primary">
+              {isWishlisted
+                ? 'Removing from wishlist…'
+                : 'Adding to wishlist…'}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View className="mt-5 rounded-2xl border border-secondary/30 bg-surface p-4">
