@@ -741,28 +741,6 @@ export default function Login({
                     />
                   </View>
 
-                  {onRegister ? (
-                    <View style={styles.registerRow}>
-                      <Text style={styles.registerPrompt}>New to Fashion Hub?</Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={onRegister}
-                        hitSlop={6}
-                        style={styles.registerLinkPressable}
-                      >
-                        <View style={styles.registerLinkContent}>
-                          <Text style={styles.registerLinkText}>Create Account</Text>
-                          <ArrowRightIcon
-                            color="#4A054D"
-                            size={16}
-                            strokeWidth={2.4}
-                            style={styles.registerArrow}
-                          />
-                        </View>
-                      </Pressable>
-                    </View>
-                  ) : null}
-
                   {onContinueAsGuest ? (
                     <Pressable
                       accessibilityRole="button"
@@ -786,6 +764,28 @@ export default function Login({
                         />
                       </View>
                     </Pressable>
+                  ) : null}
+
+                  {onRegister ? (
+                    <View style={styles.registerRow}>
+                      <Text style={styles.registerPrompt}>New to Fashion Hub?</Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={onRegister}
+                        hitSlop={6}
+                        style={styles.registerLinkPressable}
+                      >
+                        <View style={styles.registerLinkContent}>
+                          <Text style={styles.registerLinkText}>Create Account</Text>
+                          <ArrowRightIcon
+                            color="#4A054D"
+                            size={16}
+                            strokeWidth={2.4}
+                            style={styles.registerArrow}
+                          />
+                        </View>
+                      </Pressable>
+                    </View>
                   ) : null}
                 </View>
               </View>
