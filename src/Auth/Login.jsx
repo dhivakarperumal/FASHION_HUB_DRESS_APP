@@ -753,8 +753,53 @@ export default function Login({
                         guestPressed && styles.buttonPressed,
                       ]}
                     >
+                      <View style={styles.guestSvgWrap} pointerEvents="none">
+                        <Svg
+                          width="100%"
+                          height="100%"
+                          viewBox="0 0 400 46"
+                          preserveAspectRatio="none"
+                        >
+                          <Defs>
+                            <LinearGradient
+                              id="fhGuestLavender"
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="100%"
+                            >
+                              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+                              <Stop offset="55%" stopColor="#F8EFFA" stopOpacity="0.94" />
+                              <Stop offset="100%" stopColor="#EAD8EF" stopOpacity="0.92" />
+                            </LinearGradient>
+                            <LinearGradient
+                              id="fhGuestPurple"
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="100%"
+                            >
+                              <Stop offset="0%" stopColor="#CDAED6" />
+                              <Stop offset="50%" stopColor="#8A4B94" />
+                              <Stop offset="100%" stopColor="#B98BC2" />
+                            </LinearGradient>
+                          </Defs>
+                          <Rect
+                            x="1"
+                            y="1"
+                            width="398"
+                            height="44"
+                            rx="22"
+                            fill="url(#fhGuestLavender)"
+                            stroke="url(#fhGuestPurple)"
+                            strokeWidth="1.4"
+                          />
+                        </Svg>
+                      </View>
                       <View style={styles.guestButtonContent}>
-                        <UserRoundIcon color="#5A135E" size={16} strokeWidth={2} />
+                        <View style={styles.guestIconBadge}>
+                          <UserRoundIcon color="#5A135E" size={15} strokeWidth={2} />
+                        </View>
                         <Text style={styles.guestButtonText}>Continue as Guest</Text>
                         <ArrowRightIcon
                           color="#5A135E"
@@ -1076,12 +1121,10 @@ const styles = StyleSheet.create({
   guestButton: {
     marginTop: 14,
     width: '100%',
-    height: 44,
+    height: 46,
     paddingHorizontal: 16,
     borderRadius: 22,
-    borderWidth: 1.2,
-    borderColor: 'rgba(184, 134, 62, 0.45)',
-    backgroundColor: 'rgba(255, 255, 255, 0.68)',
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#8B4A96',
@@ -1090,14 +1133,31 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  guestSvgWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   guestButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  guestIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(138, 75, 148, 0.28)',
+  },
   guestButtonText: {
-    marginLeft: 8,
-    fontSize: 13.5,
+    marginLeft: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: '#4E0C54',
     letterSpacing: 0.2,
