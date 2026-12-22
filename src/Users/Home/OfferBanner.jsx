@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import api from '../../api';
+import { getHomeImageUri } from './homeImages';
 import { SkeletonBlock } from '../Components/Skeleton';
 import {
   CACHE_KEYS,
@@ -95,7 +96,8 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
 
   if (!banner) return null;
 
-  const offerImageWidth = 176 * (1870 / 243);
+  const image = getHomeImageUri(banner.mobile_image || banner.image);
+  const offerImageWidth = 176 * (1920 / 308);
   const offerImageLeft = containerWidth > 0
     ? -(offerImageWidth - containerWidth)
     : 0;
@@ -117,7 +119,7 @@ export default function OfferBanner({ onNavigate, refreshKey }) {
       >
         <View accessibilityIgnoresInvertColors className="flex-1">
           <Image
-            source={require('../../Images/offer-gift-box.png')}
+            source={{ uri: image }}
             resizeMode="stretch"
             style={[
               styles.offerImage,
