@@ -762,31 +762,34 @@ export default function Login({
                       </Pressable>
                     </View>
                   ) : null}
+
+                  {onContinueAsGuest ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue as guest"
+                      onPress={onContinueAsGuest}
+                      onPressIn={() => setGuestPressed(true)}
+                      onPressOut={() => setGuestPressed(false)}
+                      style={[
+                        styles.guestButton,
+                        guestPressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <View style={styles.guestButtonContent}>
+                        <UserRoundIcon color="#5A135E" size={16} strokeWidth={2} />
+                        <Text style={styles.guestButtonText}>Continue as Guest</Text>
+                        <ArrowRightIcon
+                          color="#5A135E"
+                          size={15}
+                          strokeWidth={2.2}
+                          style={styles.guestButtonArrow}
+                        />
+                      </View>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
             </View>
-
-            {onContinueAsGuest ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Continue as guest"
-                onPress={onContinueAsGuest}
-                onPressIn={() => setGuestPressed(true)}
-                onPressOut={() => setGuestPressed(false)}
-                style={[styles.guestButton, guestPressed && styles.buttonPressed]}
-              >
-                <View style={styles.guestButtonContent}>
-                  <UserRoundIcon color="#5A135E" size={16} strokeWidth={2} />
-                  <Text style={styles.guestButtonText}>Continue as Guest</Text>
-                  <ArrowRightIcon
-                    color="#5A135E"
-                    size={15}
-                    strokeWidth={2.2}
-                    style={styles.guestButtonArrow}
-                  />
-                </View>
-              </Pressable>
-            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -988,7 +991,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   dividerRow: {
-    marginTop: 22,
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -1004,7 +1007,7 @@ const styles = StyleSheet.create({
     color: '#3F1A45',
   },
   socialRow: {
-    marginTop: 16,
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1071,14 +1074,14 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   guestButton: {
-    marginTop: 16,
-    alignSelf: 'center',
+    marginTop: 14,
+    width: '100%',
     height: 44,
-    paddingHorizontal: 22,
+    paddingHorizontal: 16,
     borderRadius: 22,
     borderWidth: 1.2,
-    borderColor: 'rgba(184, 134, 62, 0.55)',
-    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    borderColor: 'rgba(184, 134, 62, 0.45)',
+    backgroundColor: 'rgba(255, 255, 255, 0.68)',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#8B4A96',
