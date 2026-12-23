@@ -2,19 +2,24 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import HeartIcon from 'lucide-react-native/icons/heart';
 import ShoppingCartIcon from 'lucide-react-native/icons/shopping-cart';
 import ZapIcon from 'lucide-react-native/icons/zap';
+import Alert from '../../Components/CustomAlert';
 import api from '../../api';
+import ProductCard from '../Components/ProductCard';
 import ProductOptionsSelector from '../Components/ProductOptionsSelector';
 import { SkeletonBlock } from '../Components/Skeleton';
 import {
+  CACHE_KEYS,
   getCachedData,
   hasCachedData,
   productDetailCacheKey,
@@ -75,9 +80,15 @@ export default function ProductDetails({
   onAddToCart,
   onBuyNow,
   onToggleWishlist,
+  onOpenProduct,
+  onRequireLogin,
+  user,
   isWishlisted = false,
   isWishlistPending = false,
   isAddingToCart = false,
+  wishlistIds = new Set(),
+  pendingWishlistIds = new Set(),
+  addingCartIds = new Set(),
 }) {
   const productId = getProductId(initialProduct);
   const detailKey = productDetailCacheKey(productId);
@@ -96,6 +107,27 @@ export default function ProductDetails({
   );
   const [reviewsError, setReviewsError] = useState('');
   const [reviewsRetryKey, setReviewsRetryKey] = useState(0);
+  const [relatedProducts, setRelatedProducts] = useState(
+    () => getCachedData(CACHE_KEYS.PRODUCTS) || [],
+  );
+  const [relatedLoading, setRelatedLoading] = useState(
+    () => !hasCachedData(CACHE_KEYS.PRODUCTS),
+  );
+  const [relatedError, setRelatedError] = useState('');
+  const [relatedRetryKey, setRelatedRetryKey] = useState(0);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewName, setReviewName] = useState(
+    user?.username || user?.name || '',
+  );
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [hasSubmittedReview, setHasSubmittedReview] = useState(false);
+  const [reviewEligibilityLoading, setReviewEligibilityLoading] = useState(
+    () => Boolean(user),
+  );
+  const [reviewEligibilityError, setReviewEligibilityError] = useState('');
+  const [reviewSubmitError, setReviewSubmitError] = useState('');
   const [variantIndex, setVariantIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -120,7 +152,7 @@ export default function ProductDetails({
     const token = refreshRequests.current.token + 1;
     refreshRequests.current = {
       token,
-      pending: new Set(['product', 'reviews']),
+      pending: new Set(['product', 'reviews', 'related']),
     };
     setRefreshing(true);
     setRetryKey(current => current + 1);
@@ -238,6 +270,91 @@ export default function ProductDetails({
     };
   }, [finishRefresh, productId, reviewsKey, reviewsRetryKey]);
 
+  useEffect(() => {
+    let active = true;
+    const refreshToken = refreshRequests.current.token;
+    setRelatedError('');
+
+    if (!relatedRetryKey && hasCachedData(CACHE_KEYS.PRODUCTS)) {
+      setRelatedProducts(getCachedData(CACHE_KEYS.PRODUCTS));
+      setRelatedLoading(false);
+      if (refreshToken) finishRefresh(refreshToken, 'related');
+      return () => {
+        active = false;
+      };
+    }
+
+    setRelatedLoading(true);
+    api
+      .get('/products/public')
+      .then(({ data }) => {
+        if (!Array.isArray(data?.products)) {
+          throw new TypeError('The products response must contain a products array.');
+        }
+        setCachedData(CACHE_KEYS.PRODUCTS, data.products);
+        if (active) setRelatedProducts(data.products);
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Users] Could not load related products:', error);
+        setRelatedError(
+          error?.response?.data?.message ||
+            error?.message ||
+            'Related styles are unavailable right now.',
+        );
+      })
+      .finally(() => {
+        if (active) {
+          setRelatedLoading(false);
+          if (refreshToken) finishRefresh(refreshToken, 'related');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [finishRefresh, relatedRetryKey]);
+
+  useEffect(() => {
+    setReviewName(user?.username || user?.name || '');
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    setReviewEligibilityError('');
+
+    if (!user) {
+      setHasSubmittedReview(false);
+      setReviewEligibilityLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setReviewEligibilityLoading(true);
+    api
+      .get('/reviews/eligibility', { params: { product_id: productId } })
+      .then(({ data }) => {
+        if (active) setHasSubmittedReview(Boolean(data?.has_review));
+      })
+      .catch(error => {
+        if (!active) return;
+        console.error('[Users] Could not check review eligibility:', error);
+        setReviewEligibilityError(
+          error?.response?.data?.message ||
+            error?.message ||
+            'Could not check review eligibility.',
+        );
+      })
+      .finally(() => {
+        if (active) setReviewEligibilityLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [productId, user]);
+
   const variants = useMemo(() => getProductVariants(product), [product]);
   const variant = variants[variantIndex] || variants[0];
   const sizes = getProductSizes(variant, product);
@@ -258,6 +375,20 @@ export default function ProductDetails({
   const discount =
     mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const rating = Number(product?.rating ?? product?.ratings) || 0;
+  const relatedCategory = String(product?.category || '').trim().toLowerCase();
+  const filteredRelatedProducts = useMemo(() => {
+    if (!relatedCategory) return [];
+    return relatedProducts
+      .filter(item => {
+        const itemId = getProductId(item);
+        const itemCategory = String(item?.category || '').trim().toLowerCase();
+        return (
+          itemCategory === relatedCategory &&
+          String(itemId) !== String(productId)
+        );
+      })
+      .slice(0, 5);
+  }, [productId, relatedCategory, relatedProducts]);
 
   const changeVariant = index => {
     setVariantIndex(index);
@@ -286,6 +417,59 @@ export default function ProductDetails({
       await onToggleWishlist(product);
     } finally {
       setLocalWishlistPending(false);
+    }
+  };
+
+  const openReviewForm = () => {
+    if (!user) {
+      onRequireLogin?.();
+      return;
+    }
+    setReviewSubmitError('');
+    setShowReviewForm(true);
+  };
+
+  const submitReview = async () => {
+    if (!reviewName.trim() || !reviewComment.trim()) {
+      setReviewSubmitError('Please add your name and review.');
+      return;
+    }
+
+    setSubmittingReview(true);
+    setReviewSubmitError('');
+    try {
+      const response = await api.post('/reviews', {
+        user_name: reviewName.trim(),
+        product_id: Number(productId) || productId,
+        product_name: product?.name || 'Fashion item',
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+        status: 'Pending',
+      });
+      const submittedReview = response.data;
+      if (submittedReview?.status === 'Published') {
+        const published = [submittedReview, ...reviews];
+        setReviews(published);
+        setCachedData(reviewsKey, published);
+      }
+      setHasSubmittedReview(true);
+      setReviewComment('');
+      setShowReviewForm(false);
+      Alert.alert(
+        'Review submitted',
+        submittedReview?.status === 'Published'
+          ? 'Thank you for sharing your review.'
+          : 'Your review has been submitted and is awaiting approval.',
+      );
+    } catch (error) {
+      console.error('[Users] Could not submit product review:', error);
+      setReviewSubmitError(
+        error?.response?.data?.message ||
+          error?.message ||
+          'Could not submit your review.',
+      );
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -646,7 +830,7 @@ export default function ProductDetails({
       />
 
       <View className="mt-5 rounded-2xl border border-secondary/30 bg-surface p-4">
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center justify-between gap-3">
           <Text className="text-lg font-extrabold text-primary-dark">
             Customer reviews
           </Text>
@@ -654,6 +838,38 @@ export default function ProductDetails({
             <SkeletonBlock className="h-3 w-12 rounded-full" />
           ) : null}
         </View>
+        {reviewEligibilityError ? (
+          <Text accessibilityRole="alert" className="mt-2 text-xs text-danger">
+            {reviewEligibilityError}
+          </Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            hasSubmittedReview ? 'Review already submitted' : 'Write a review'
+          }
+          accessibilityState={{
+            disabled: reviewEligibilityLoading || hasSubmittedReview,
+            busy: reviewEligibilityLoading,
+          }}
+          disabled={reviewEligibilityLoading || hasSubmittedReview}
+          onPress={openReviewForm}
+          className={`mt-3 min-h-11 items-center justify-center rounded-full px-4 ${
+            hasSubmittedReview ? 'bg-border' : 'bg-primary'
+          }`}
+        >
+          <Text
+            className={`text-xs font-bold ${
+              hasSubmittedReview ? 'text-muted' : 'text-surface'
+            }`}
+          >
+            {reviewEligibilityLoading
+              ? 'Checking review eligibility…'
+              : hasSubmittedReview
+                ? 'Review already submitted'
+                : 'Write a review'}
+          </Text>
+        </Pressable>
         {reviewsError ? (
           <View className="mt-3">
             <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -714,6 +930,175 @@ export default function ProductDetails({
           </Text>
         )}
       </View>
+
+      <View className="mt-5 rounded-2xl border border-secondary/30 bg-surface p-4">
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            <Text className="text-lg font-extrabold text-primary-dark">
+              Related products
+            </Text>
+            <Text className="mt-1 text-xs text-muted">
+              More styles from {product.category || 'this collection'}
+            </Text>
+          </View>
+        </View>
+        {relatedLoading ? (
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading related products"
+            className="mt-3"
+          >
+            <SkeletonBlock className="h-64 w-56 rounded-2xl" />
+          </View>
+        ) : relatedError ? (
+          <View className="mt-3">
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {relatedError}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRelatedRetryKey(current => current + 1)}
+              className="mt-2 self-start"
+            >
+              <Text className="text-xs font-bold text-primary">Try again</Text>
+            </Pressable>
+          </View>
+        ) : filteredRelatedProducts.length ? (
+          <ScrollView
+            horizontal
+            className="mt-3"
+            contentContainerClassName="gap-3"
+            showsHorizontalScrollIndicator={false}
+            accessibilityLabel="Related products"
+          >
+            {filteredRelatedProducts.map(item => {
+              const itemId = getProductId(item);
+              return (
+                <ProductCard
+                  key={String(itemId)}
+                  product={item}
+                  onAddToCart={onAddToCart}
+                  onBuyNow={onBuyNow}
+                  onOpenProduct={onOpenProduct}
+                  onToggleWishlist={onToggleWishlist}
+                  isWishlisted={wishlistIds.has(String(itemId))}
+                  isWishlistPending={pendingWishlistIds.has(String(itemId))}
+                  isAddingToCart={addingCartIds.has(String(itemId))}
+                  style={{ width: 244 }}
+                />
+              );
+            })}
+          </ScrollView>
+        ) : (
+          <Text className="mt-3 text-sm text-muted">
+            No other styles are available in this category yet.
+          </Text>
+        )}
+      </View>
+
+      <Modal
+        visible={showReviewForm}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (!submittingReview) setShowReviewForm(false);
+        }}
+      >
+        <View className="flex-1 items-center justify-center bg-black/55 px-4">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close review form"
+            onPress={() => {
+              if (!submittingReview) setShowReviewForm(false);
+            }}
+            className="absolute inset-0"
+          />
+          <View className="w-full max-w-[480px] rounded-[24px] border border-secondary/40 bg-surface p-5">
+            <Text className="text-xl font-extrabold text-primary-dark">
+              Write a review
+            </Text>
+            <Text className="mt-1 text-xs text-muted">
+              Share your experience with {product.name || 'this style'}.
+            </Text>
+            <Text className="mt-4 text-xs font-bold text-text">Your name</Text>
+            <TextInput
+              accessibilityLabel="Review name"
+              value={reviewName}
+              onChangeText={setReviewName}
+              editable={!submittingReview}
+              className="mt-2 rounded-xl border border-border bg-background px-3 py-3 text-sm text-text"
+              placeholder="Enter your name"
+              placeholderTextColor="#806F76"
+            />
+            <Text className="mt-4 text-xs font-bold text-text">Your rating</Text>
+            <View className="mt-2 flex-row gap-2">
+              {[1, 2, 3, 4, 5].map(star => (
+                <Pressable
+                  key={star}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${star} star${star === 1 ? '' : 's'}`}
+                  accessibilityState={{ selected: reviewRating === star }}
+                  disabled={submittingReview}
+                  onPress={() => setReviewRating(star)}
+                  className="h-10 w-10 items-center justify-center rounded-full border border-secondary/40 bg-background"
+                >
+                  <Text
+                    className={`text-xl ${
+                      star <= reviewRating ? 'text-secondary' : 'text-border'
+                    }`}
+                  >
+                    ★
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text className="mt-4 text-xs font-bold text-text">Your review</Text>
+            <TextInput
+              accessibilityLabel="Review comment"
+              value={reviewComment}
+              onChangeText={setReviewComment}
+              editable={!submittingReview}
+              multiline
+              maxLength={2000}
+              textAlignVertical="top"
+              className="mt-2 min-h-28 rounded-xl border border-border bg-background px-3 py-3 text-sm text-text"
+              placeholder="Tell other shoppers about the fit, fabric and feel."
+              placeholderTextColor="#806F76"
+            />
+            {reviewSubmitError ? (
+              <Text accessibilityRole="alert" className="mt-3 text-xs text-danger">
+                {reviewSubmitError}
+              </Text>
+            ) : null}
+            <View className="mt-5 flex-row gap-2">
+              <Pressable
+                accessibilityRole="button"
+                disabled={submittingReview}
+                onPress={() => setShowReviewForm(false)}
+                className="min-h-11 flex-1 items-center justify-center rounded-full border border-secondary"
+              >
+                <Text className="text-xs font-bold text-primary-dark">Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ busy: submittingReview }}
+                disabled={submittingReview}
+                onPress={submitReview}
+                className="min-h-11 flex-1 items-center justify-center rounded-full bg-primary"
+              >
+                {submittingReview ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text className="text-xs font-bold text-surface">
+                    Submit review
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }

@@ -800,6 +800,9 @@ export default function UserApp({
                 onAddToCart={addToCart}
                 onBuyNow={buyNow}
                 onToggleWishlist={toggleWishlist}
+                onOpenProduct={openProduct}
+                onRequireLogin={onRequireLogin}
+                user={user}
                 isWishlisted={wishlistIds.has(
                   String(getProductId(selectedProduct)),
                 )}
@@ -809,6 +812,9 @@ export default function UserApp({
                 isAddingToCart={addingCartIds.has(
                   String(getProductId(selectedProduct)),
                 )}
+                wishlistIds={wishlistIds}
+                pendingWishlistIds={pendingWishlistIds}
+                addingCartIds={addingCartIds}
               />
             ) : (
               <Home
