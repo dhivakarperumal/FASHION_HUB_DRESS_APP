@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -38,6 +39,12 @@ import {
   getVariantAvailableStock,
   parseProductOptions,
 } from '../utils/catalog';
+
+const styles = StyleSheet.create({
+  relatedCard: {
+    width: 244,
+  },
+});
 
 function printable(value) {
   if (value === null || value === undefined || value === '') return '';
@@ -341,7 +348,8 @@ export default function ProductDetails({
         if (!active) return;
         console.error('[Users] Could not check review eligibility:', error);
         setReviewEligibilityError(
-          error?.response?.data?.message ||
+            error?.response?.data?.message ||
+              error?.data?.message ||
             error?.message ||
             'Could not check review eligibility.',
         );
@@ -465,6 +473,7 @@ export default function ProductDetails({
       console.error('[Users] Could not submit product review:', error);
       setReviewSubmitError(
         error?.response?.data?.message ||
+          error?.data?.message ||
           error?.message ||
           'Could not submit your review.',
       );
@@ -984,7 +993,7 @@ export default function ProductDetails({
                   isWishlisted={wishlistIds.has(String(itemId))}
                   isWishlistPending={pendingWishlistIds.has(String(itemId))}
                   isAddingToCart={addingCartIds.has(String(itemId))}
-                  style={{ width: 244 }}
+                  style={styles.relatedCard}
                 />
               );
             })}
@@ -1082,6 +1091,7 @@ export default function ProductDetails({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel="Submit review"
                 accessibilityState={{ busy: submittingReview }}
                 disabled={submittingReview}
                 onPress={submitReview}
