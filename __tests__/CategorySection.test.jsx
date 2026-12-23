@@ -70,3 +70,36 @@ test('shows three category cards at a time and auto-advances the carousel', asyn
   });
   expect(scrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
 });
+
+test('uses HTTPS for backend category URLs returned with HTTP', async () => {
+  api.get.mockResolvedValue({
+    data: [
+      {
+        id: 1,
+        name: 'Dresses',
+        status: 'Active',
+        images: ['http://fashionhub.example/uploads/categories/dresses.png'],
+      },
+    ],
+  });
+
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(
+      <CategorySection onNavigate={jest.fn()} />,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  const image = screen.root.findByProps({
+    accessibilityLabel: 'Dresses',
+  });
+  expect(image.props.source).toEqual({
+    uri: 'https://fashionhub.example/uploads/categories/dresses.png',
+  });
+
+  act(() => {
+    screen.unmount();
+  });
+});

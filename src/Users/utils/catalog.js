@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../api';
+import { resolveImageUrl } from './imageUrl';
 
 export function getProductId(product) {
   return product?.id ?? product?.product_id ?? product?.productId ?? product?.name;
@@ -148,34 +148,22 @@ function parseImages(images) {
   }
 }
 
-function resolveImageUri(image) {
-  const source =
-    typeof image === 'string'
-      ? image
-      : image?.url || image?.path || image?.src;
-  if (typeof source !== 'string' || !source.trim()) return null;
-  if (/^(https?:|data:|file:|content:)/i.test(source)) return source;
-
-  const origin = API_BASE_URL.replace(/\/api\/?$/i, '');
-  return `${origin}/${source.replace(/^\/+/, '')}`;
-}
-
 export function getProductImageUris(product, variant) {
   const variantImages = parseImages(variant?.images);
   const productImages = parseImages(product?.images);
   const images = variantImages.length ? variantImages : productImages;
-  const resolved = images.map(resolveImageUri).filter(Boolean);
+  const resolved = images.map(resolveImageUrl).filter(Boolean);
   if (resolved.length) return [...new Set(resolved)];
 
-  const fallback = resolveImageUri(product?.image);
+  const fallback = resolveImageUrl(product?.image);
   return fallback ? [fallback] : [];
 }
 
 export function getProductImageUri(product, variant) {
   const variantImage = parseImages(variant?.images)[0];
-  if (variantImage) return resolveImageUri(variantImage);
+  if (variantImage) return resolveImageUrl(variantImage);
 
-  const productImage = resolveImageUri(product?.image);
+  const productImage = resolveImageUrl(product?.image);
   return productImage || getProductImageUris(product)[0] || null;
 }
 

@@ -1,10 +1,19 @@
 import {
+  getProductImageUri,
   getProductSizes,
   getProductVariants,
   getVariantAvailableStock,
 } from '../src/Users/utils/catalog';
 
 describe('product option catalog helpers', () => {
+  test('uses HTTPS for backend images returned with an HTTP URL', () => {
+    expect(
+      getProductImageUri({
+        images: ['http://qdress.qtechx.com/uploads/products/dress.png'],
+      }),
+    ).toBe('https://qdress.qtechx.com/uploads/products/dress.png');
+  });
+
   test('normalizes color and size options from public product data', () => {
     const product = {
       colors: 'Navy, Rose',

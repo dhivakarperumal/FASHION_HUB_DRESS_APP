@@ -1,16 +1,7 @@
-import { API_BASE_URL } from '../../api';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 export function getHomeImageUri(image) {
-  const imagePath =
-    typeof image === 'string'
-      ? image.trim()
-      : image?.url || image?.path || image?.src || '';
-
-  if (!imagePath) return null;
-  if (/^(https?:|data:|file:|content:)/i.test(imagePath)) return imagePath;
-
-  const origin = API_BASE_URL.replace(/\/api\/?$/i, '');
-  return `${origin}/${imagePath.replace(/^\/+/, '')}`;
+  return resolveImageUrl(image);
 }
 
 export function getCategoryImage(category) {

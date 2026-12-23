@@ -96,6 +96,34 @@ test('uses each active banner mobile image for the hero slides', async () => {
   });
 });
 
+test('uses HTTPS for backend banner URLs returned with HTTP', async () => {
+  api.get.mockResolvedValue({
+    data: [
+      {
+        id: 1,
+        active: true,
+        type: 'hero',
+        image: 'http://fashionhub.example/uploads/banners/hero.png',
+      },
+    ],
+  });
+
+  let screen;
+  await act(async () => {
+    screen = ReactTestRenderer.create(<BannerSection onNavigate={jest.fn()} />);
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(screen.root.findByType(Image).props.source).toEqual({
+    uri: 'https://fashionhub.example/uploads/banners/hero.png',
+  });
+
+  act(() => {
+    screen.unmount();
+  });
+});
+
 test('does not render a static hero when the backend has no active banners', async () => {
   api.get.mockResolvedValue({ data: [] });
 
