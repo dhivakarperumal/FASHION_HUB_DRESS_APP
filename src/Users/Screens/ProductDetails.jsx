@@ -6,9 +6,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import HeartIcon from 'lucide-react-native/icons/heart';
@@ -39,12 +39,6 @@ import {
   getVariantAvailableStock,
   parseProductOptions,
 } from '../utils/catalog';
-
-const styles = StyleSheet.create({
-  relatedCard: {
-    width: 244,
-  },
-});
 
 function printable(value) {
   if (value === null || value === undefined || value === '') return '';
@@ -97,6 +91,7 @@ export default function ProductDetails({
   pendingWishlistIds = new Set(),
   addingCartIds = new Set(),
 }) {
+  const { width: windowWidth } = useWindowDimensions();
   const productId = getProductId(initialProduct);
   const detailKey = productDetailCacheKey(productId);
   const reviewsKey = productReviewsCacheKey(productId);
@@ -397,6 +392,14 @@ export default function ProductDetails({
       })
       .slice(0, 5);
   }, [productId, relatedCategory, relatedProducts]);
+  const relatedCardStyle = useMemo(() => {
+    const pageHorizontalPadding = windowWidth * 0.04;
+    const sectionContentWidth = windowWidth - pageHorizontalPadding * 2 - 32;
+    return {
+      width: Math.floor((sectionContentWidth - 12) / 2),
+      flexShrink: 0,
+    };
+  }, [windowWidth]);
 
   const changeVariant = index => {
     setVariantIndex(index);
@@ -993,7 +996,7 @@ export default function ProductDetails({
                   isWishlisted={wishlistIds.has(String(itemId))}
                   isWishlistPending={pendingWishlistIds.has(String(itemId))}
                   isAddingToCart={addingCartIds.has(String(itemId))}
-                  style={styles.relatedCard}
+                  style={relatedCardStyle}
                 />
               );
             })}
