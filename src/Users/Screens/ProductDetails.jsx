@@ -400,6 +400,10 @@ export default function ProductDetails({
       flexShrink: 0,
     };
   }, [windowWidth]);
+  const reviewCardWidth = useMemo(() => {
+    const pageHorizontalPadding = windowWidth * 0.04;
+    return Math.floor(windowWidth - pageHorizontalPadding * 2 - 32);
+  }, [windowWidth]);
 
   const changeVariant = index => {
     setVariantIndex(index);
@@ -896,36 +900,48 @@ export default function ProductDetails({
             </Pressable>
           </View>
         ) : reviews.length ? (
-          reviews.map(review => (
-            <View
-              key={review.id}
-              className="mt-3 rounded-xl border border-border p-3"
-            >
-              <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-bold text-primary-dark">
-                  {review.user_name || 'Customer'}
+          <ScrollView
+            horizontal
+            pagingEnabled
+            snapToInterval={reviewCardWidth + 12}
+            decelerationRate="fast"
+            contentContainerClassName="mt-3 gap-3"
+            showsHorizontalScrollIndicator={false}
+            nestedScrollEnabled
+            accessibilityLabel="Customer reviews"
+          >
+            {reviews.map(review => (
+              <View
+                key={review.id}
+                style={{ width: reviewCardWidth }}
+                className="rounded-xl border border-border p-3"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-sm font-bold text-primary-dark">
+                    {review.user_name || 'Customer'}
+                  </Text>
+                  <Text className="text-xs font-bold text-secondary">
+                    {'★'.repeat(
+                      Math.max(0, Math.min(5, Number(review.rating) || 0)),
+                    )}
+                  </Text>
+                </View>
+                <Text className="mt-2 text-sm leading-5 text-text">
+                  {review.comment || 'Shared their experience.'}
                 </Text>
-                <Text className="text-xs font-bold text-secondary">
-                  {'★'.repeat(
-                    Math.max(0, Math.min(5, Number(review.rating) || 0)),
-                  )}
-                </Text>
+                {review.review_image ? (
+                  <Image
+                    source={{
+                      uri: getProductImageUri({ image: review.review_image }),
+                    }}
+                    className="mt-3 h-44 w-full rounded-lg bg-background"
+                    resizeMode="cover"
+                    accessibilityLabel={`${review.user_name || 'Customer'} review image`}
+                  />
+                ) : null}
               </View>
-              <Text className="mt-2 text-sm leading-5 text-text">
-                {review.comment || 'Shared their experience.'}
-              </Text>
-              {review.review_image ? (
-                <Image
-                  source={{
-                    uri: getProductImageUri({ image: review.review_image }),
-                  }}
-                  className="mt-3 h-44 w-full rounded-lg bg-background"
-                  resizeMode="cover"
-                  accessibilityLabel={`${review.user_name || 'Customer'} review image`}
-                />
-              ) : null}
-            </View>
-          ))
+            ))}
+          </ScrollView>
         ) : reviewsLoading ? (
           <View
             accessibilityRole="progressbar"
